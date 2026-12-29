@@ -5,6 +5,8 @@ and subscriptions for other programs — Xray-core, mihomo, sing-box, mtg-multi 
 and is deployed by operators who upgrade in place. Judge findings by what
 breaks for those consumers and operators, not by style.
 
+Read the root `AGENTS.md` from the base branch before reviewing the diff.
+
 ## Severity
 
 Mark every finding with exactly one of these, at the start of the finding:
@@ -14,12 +16,12 @@ Mark every finding with exactly one of these, at the start of the finding:
 | CRITICAL | Security, data loss, corruption, or a severe production failure. |
 | HIGH | A significant functional or production issue. Everything under "What HIGH means here" is at least this. |
 | MEDIUM | A real bug, or a meaningful reliability or performance problem. |
-| LOW | A minor but legitimate issue, including an ordinary `CLAUDE.md` violation the change introduces — a source comment block over two lines, an addition the correct fix does not need (never its size alone), a test `CLAUDE.md` rejects outright. Never formatting or personal style. |
+| LOW | A minor but legitimate issue, including an ordinary `AGENTS.md` violation the change introduces — a source comment block over two lines, an addition the correct fix does not need (never its size alone), a test `AGENTS.md` rejects outright. Never formatting or personal style. |
 
 A CRITICAL or HIGH finding this pull request introduced or made worse is
 blocking: worth fixing before it merges. So is a check this change turned red,
 whatever the severity of its finding: the head cannot merge. Not every
-`CLAUDE.md` rule is LOW. The two listed below — the dispatch rule and the
+`AGENTS.md` rule is LOW. The two listed below — the dispatch rule and the
 migration rule — are HIGH, because each one passes every local test and breaks
 a real deployment.
 
@@ -154,7 +156,7 @@ the code already handles is not a finding at all.
   Those files being STALE after a source change is reportable; their style
   is not.
 - Missing tests for getters, constants, renames or pure map lookups —
-  `CLAUDE.md` rejects such tests outright.
+  `AGENTS.md` rejects such tests outright.
 - A missing or unreferenced i18n key.
   `frontend/src/test/i18n-dead-keys.test.ts` pins the 14 locale files in
   `internal/web/translation/` in both directions, so the `frontend` job is

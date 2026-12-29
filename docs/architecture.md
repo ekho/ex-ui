@@ -1,6 +1,6 @@
 # 3x-ui — Architecture & Code Map
 
-> Navigation map for contributors and AI coding agents (referenced from `CLAUDE.md`).
+> Navigation map for contributors and AI coding agents (referenced from `AGENTS.md`).
 > Goal: jump to the right file in one hop instead of grepping the whole tree.
 > Tracks the `main` branch — paths reflect the latest changes, so verify against the live
 > tree rather than a pinned release (Go module `github.com/mhsanaei/3x-ui/v3`).

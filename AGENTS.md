@@ -1,4 +1,4 @@
-# CLAUDE.md
+# AGENTS.md
 
 Operational guide for AI agents working in this repo. Long-form human docs:
 `CONTRIBUTING.md` (setup, testing philosophy) and `frontend/README.md`.
@@ -220,3 +220,20 @@ Common targets: `make gen` (regenerate Zod/OpenAPI), `make lint` (Go + frontend)
 1. `make verify` passes — its `gen-check` already runs `make gen` and fails on a
    dirty `frontend/src/generated` / `frontend/public/openapi.json`.
 2. Diff is focused; refactors are separate from feature work.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues at `ekho/ex-ui`.
+See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Use the five standard Matt Pocock triage labels.
+See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context repository with `GLOSSARY.md` and `docs/adr/`.
+See `docs/agents/domain.md`.

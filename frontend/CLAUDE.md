@@ -32,7 +32,7 @@ The `@` import alias maps to `src/`.
   Design's `Form` store.
 - Function components + hooks only; no class components.
 - Comments in committed TS/TSX: 2 lines MAX per comment block, spent on the
-  *why* a name cannot hold (same rule as root CLAUDE.md). HTML comments are fine.
+  *why* a name cannot hold (same rule as root AGENTS.md). HTML comments are fine.
 - TS strict; oxlint's `typescript/no-explicit-any` is an error. Build forms with React Hook
   Form's `useForm` + `FormField` from `@/components/form/rhf` (wrap the tree in
   `FormProvider`) and validate each field with
@@ -77,4 +77,4 @@ Only standalone bundles (login/subpage) need a new `.html` + `src/entries/*` +
   in `src/test/`; never add a story that only renders. Existing render-only
   stories stay: do not delete one that is the component's only check.
 - After `npm run build`, RESTART `go run .` (see the XUI_DEBUG gotcha in root
-  CLAUDE.md) before checking the panel.
+  AGENTS.md) before checking the panel.
