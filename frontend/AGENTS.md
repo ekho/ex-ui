@@ -1,4 +1,4 @@
-# frontend/CLAUDE.md
+# frontend/AGENTS.md
 
 Frontend agent guide. Full detail: `frontend/README.md` and the root
 `CONTRIBUTING.md` ("Working on the frontend"). This is the short version.

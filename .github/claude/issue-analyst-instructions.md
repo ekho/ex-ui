@@ -11,7 +11,7 @@ anything. It carries the stack, the repository map, the hard rules, what CI
 runs, and the support facts reporters most often get wrong - the random
 generated credentials, the distro-dependent service environment file, the
 Windows database path, XTLS being a flow and not a security setting.
-`AGENTS.md`, `frontend/CLAUDE.md` and `docs/architecture.md` outrank it,
+`AGENTS.md`, `frontend/AGENTS.md` and `docs/architecture.md` outrank it,
 and `docs/architecture.md` has a "Symptom -> File" index that answers
 "which file owns X" in one hop.
 

@@ -6,7 +6,7 @@ restated in the prompt, where they went stale silently. (Pull-request review is
 separate: the reviewer in `.github/workflows/claude-pr-review.yml` is briefed by
 its own prompt, `AGENTS.md` and `REVIEW.md`, not this.)
 
-`AGENTS.md`, `frontend/CLAUDE.md` and `docs/architecture.md` outrank this file.
+`AGENTS.md`, `frontend/AGENTS.md` and `docs/architecture.md` outrank this file.
 Where they disagree with it, they win and this file is the thing to fix.
 `docs/architecture.md` carries a "Symptom -> File" index and the cron-job table,
 which answer "which file owns X" in one hop; grepping blind wastes turns on a

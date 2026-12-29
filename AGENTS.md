@@ -74,7 +74,7 @@ file locations when it can answer in one hop.
     needs a `toolCase`, or `TestToolsHitDocumentedRoutes` fails. Niche routes
     stay reachable through `call_api` instead of getting their own tool.
   - `locale/` + `translation/` — i18n, 14 embedded locale JSON files.
-- `frontend/` — React + TS source (see `frontend/CLAUDE.md`).
+- `frontend/` — React + TS source (see `frontend/AGENTS.md`).
 - `tools/openapigen/` — Go generator that emits frontend types + Zod/JSON schemas
   into `frontend/src/generated/` from Go structs. The OpenAPI doc itself
   (`frontend/public/openapi.json`) is assembled from those + `endpoints.ts` by
@@ -176,7 +176,7 @@ file locations when it can answer in one hop.
   `XUI_NODE_E2E_BINARY` or `XUI_SCALE_TEST` is set — a green `go test ./...`
   does not mean those paths ran.
 
-## Frontend conventions (summary; full version in frontend/CLAUDE.md)
+## Frontend conventions (summary; full version in frontend/AGENTS.md)
 - Ant Design 6 only — no Tailwind/shadcn. Targeted tweaks, not rewrites.
 - TS strict; `@typescript-eslint/no-explicit-any` is an error. Zod schemas in
   `src/schemas/` are the source of truth; infer types with `z.infer`, never
