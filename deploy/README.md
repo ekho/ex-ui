@@ -1,5 +1,8 @@
 # Cloud deployment (unattended install)
 
+For **ex-ui** from source, see [local Docker Compose builds](compose/README.md).
+The unattended installer below still downloads upstream 3x-ui.
+
 Tooling to ship the 3x-ui panel via unattended install, with **per-instance
 credentials generated on first boot** (never `admin/admin`, never a shared
 session secret). Works on amd64 and arm64.

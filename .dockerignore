@@ -8,3 +8,7 @@ pgdata
 x-ui/
 *.db
 *.dump
+
+**/.env
+**/.env.*
+acme/

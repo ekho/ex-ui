@@ -1,0 +1,22 @@
+name: ex-ui
+
+services:
+  ex-ui:
+    build: ../..
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${EX_UI_PORT:-2053}:2053"
+    volumes:
+      - panel:/etc/x-ui
+      - cert:/root/cert
+      - acme:/root/.acme.sh
+    environment:
+      XUI_ENABLE_FAIL2BAN: "true"
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+
+volumes:
+  panel:
+  cert:
+  acme:

@@ -1,0 +1,29 @@
+name: ex-ui-postgres
+
+services:
+  ex-ui:
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      XUI_DB_TYPE: postgres
+      XUI_DB_DSN: postgres://exui@postgres:5432/exui?sslmode=disable
+      PGPASSWORD: ${EX_UI_POSTGRES_PASSWORD:?Set EX_UI_POSTGRES_PASSWORD}
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: exui
+      POSTGRES_DB: exui
+      POSTGRES_PASSWORD: ${EX_UI_POSTGRES_PASSWORD:?Set EX_UI_POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "exui", "-d", "exui"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pgdata:
