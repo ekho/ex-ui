@@ -4,9 +4,9 @@
 
 /* ex-ui documentation accent. */
 :root {
-  --color-fd-primary: hsl(190, 95%, 39%);
+  --color-fd-primary: hsl(190, 95%, 25%);
   --color-fd-primary-foreground: hsl(0, 0%, 100%);
-  --color-fd-ring: hsl(190, 95%, 39%);
+  --color-fd-ring: hsl(190, 95%, 25%);
 }
 
 .dark {
@@ -36,4 +36,9 @@ code,
 html > body[data-scroll-locked] {
   margin-inline-end: 0px !important;
   --removed-body-scroll-bar-size: 0px !important;
+}
+
+/* Keep the shell keyword legible against light code panels. */
+html:not(.dark) .shiki span[style*='--shiki-light:#d73a49'] {
+  color: #b32037;
 }

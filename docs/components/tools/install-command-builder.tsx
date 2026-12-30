@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 import { getInstallMessages } from '@/lib/install-i18n';
 import { buildInstallCommand } from '@/lib/xray/install';
 
-const accent = 'text-cyan-700 dark:text-cyan-300';
+const accent = 'text-cyan-800 dark:text-cyan-300';
 const field =
   'mt-1 block w-full min-w-0 rounded-lg border bg-fd-card p-2 text-sm text-fd-foreground disabled:opacity-60';
 

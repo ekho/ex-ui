@@ -52,7 +52,17 @@ For a local preview of the [GitHub Pages layout](../.github/workflows/docs-deplo
 ```bash
 DEPLOY_TARGET=static pnpm build
 cp -a out/en/. out/
-python3 -m http.server 3000 --bind 127.0.0.1 --directory out
+node scripts/check-export.mjs
+python3 -m http.server 4186 --bind 127.0.0.1 --directory out
+```
+
+The export check compares page paths, navigation and API operations across locales, then checks rendered links, anchors, images, sitemap and metadata. It cannot judge translation quality.
+
+With that server running, use another terminal in `docs/` to test both English URL forms, keyboard search, language switching, copy, layout and accessibility on representative pages.
+
+```bash
+pnpm exec playwright install --only-shell chromium
+node scripts/check-browser.mjs
 ```
 
 ## License

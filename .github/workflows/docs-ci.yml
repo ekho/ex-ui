@@ -69,3 +69,19 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+      - name: Check translations, navigation, links and metadata on the Pages export
+        env:
+          DEPLOY_TARGET: static
+          NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+        run: |
+          pnpm build
+          cp -a out/en/. out/
+          node scripts/check-export.mjs
+
+      - name: Check hydration, search, navigation and accessibility in Chromium
+        run: |
+          pnpm exec playwright install --with-deps --only-shell chromium
+          python3 -m http.server 4186 --bind 127.0.0.1 --directory out >/dev/null 2>&1 &
+          trap 'kill "$!"' EXIT
+          node scripts/check-browser.mjs

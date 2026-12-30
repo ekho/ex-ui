@@ -14,7 +14,8 @@ import { openapi } from '@/lib/openapi';
 import type { Metadata } from 'next';
 import type { ComponentProps } from 'react';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { productRepoUrl } from '@/lib/shared';
+import { docsPath, pageMetadata } from '@/lib/metadata';
+import { appName, productRepoUrl } from '@/lib/shared';
 import { localeDirection } from '@/lib/i18n';
 
 export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) {
@@ -76,11 +77,11 @@ export async function generateMetadata(
   const page = source.getPage(slug, lang);
   if (!page) notFound();
 
-  return {
-    title: page.data.title,
-    description: page.data.description,
-    openGraph: {
-      images: getPageImage(page).url,
-    },
-  };
+  return pageMetadata(
+    lang,
+    docsPath(page.slugs),
+    `${page.data.title} — ${appName}`,
+    page.data.description,
+    lang === 'en' ? getPageImage(page).url : undefined,
+  );
 }

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { RootProvider } from 'fumadocs-ui/provider/next';
+import { DocsProvider } from '@/components/docs-provider';
 import { Inter, Vazirmatn } from 'next/font/google';
 import '../global.css';
 import { appName, appTagline, siteUrl } from '@/lib/shared';
@@ -51,14 +51,14 @@ export default async function RootLayout({ params, children }: LayoutProps<'/[la
   return (
     <html lang={lang} dir={dir} className={fontClassName} suppressHydrationWarning>
       <body className="flex min-h-screen flex-col" suppressHydrationWarning>
-        <RootProvider
+        <DocsProvider
           dir={dir}
           i18n={provider(lang)}
           search={{ SearchDialog }}
           theme={{ enabled: false }}
         >
           {children}
-        </RootProvider>
+        </DocsProvider>
       </body>
     </html>
   );

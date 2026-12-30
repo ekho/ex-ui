@@ -1,3 +1,4 @@
+import { pageMetadata } from '@/lib/metadata';
 import Link from 'next/link';
 import { ArrowRight, CircleDot, GitFork, Tag } from 'lucide-react';
 import { GitHubIcon } from '@/components/icons';
@@ -10,6 +11,12 @@ import { getSiteMessages, type SiteMessages } from '@/lib/site-i18n';
 
 export function generateStaticParams() {
   return i18n.languages.map((lang) => ({ lang }));
+}
+
+export async function generateMetadata({ params }: PageProps<'/[lang]'>) {
+  const { lang } = await params;
+  const { tagline } = getSiteMessages(lang);
+  return pageMetadata(lang, '/', `${appName} — ${tagline}`, tagline);
 }
 
 export default async function HomePage({ params }: PageProps<'/[lang]'>) {

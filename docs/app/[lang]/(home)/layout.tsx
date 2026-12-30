@@ -16,7 +16,18 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
         {
           type: 'custom',
           secondary: true,
+          on: 'menu',
           children: <HomeLanguageSwitcher current={lang} />,
+        },
+        {
+          type: 'custom',
+          secondary: true,
+          on: 'nav',
+          children: (
+            <li>
+              <HomeLanguageSwitcher current={lang} />
+            </li>
+          ),
         },
       ]}
     >
