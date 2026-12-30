@@ -18,7 +18,6 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/version"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec/nodepb"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/entity"
@@ -285,27 +284,23 @@ func (a *ServerController) getXrayVersion(c *gin.Context) {
 
 // getPanelUpdateInfo retrieves the current and latest panel version.
 func (a *ServerController) getPanelUpdateInfo(c *gin.Context) {
-	var (
-		info *panel.PanelUpdateInfo
-		err  error
-	)
-	switch channel := strings.TrimSpace(c.Query("channel")); channel {
+	channel := strings.TrimSpace(c.Query("channel"))
+	var rc bool
+	switch channel {
 	case "":
-		info, err = a.panelService.GetUpdateInfo()
-	case string(version.ChannelStable):
-		info, err = a.panelService.GetUpdateInfoForChannel(version.ChannelStable)
-	case string(version.ChannelDev):
-		info, err = a.panelService.GetUpdateInfoForChannel(version.ChannelDev)
+		var err error
+		rc, err = a.settingService.GetRCChannelEnable()
+		if err != nil {
+			jsonMsg(c, "settings unavailable", err)
+			return
+		}
+	case "stable", "rc":
+		rc = channel == "rc"
 	default:
-		jsonMsg(c, "invalid data", fmt.Errorf("invalid update channel %q", channel))
+		jsonMsg(c, "invalid data", errors.New("invalid update channel"))
 		return
 	}
-	if err != nil {
-		logger.Debug("panel update check failed:", err)
-		c.JSON(http.StatusOK, entity.Msg{Success: false})
-		return
-	}
-	jsonObj(c, info, nil)
+	jsonObj(c, a.panelService.CheckReleases(c.Request.Context(), rc, c.Query("refresh") == "true"), nil)
 }
 
 const (
@@ -352,70 +347,22 @@ func (a *ServerController) installXray(c *gin.Context) {
 	jsonMsg(c, I18nWeb(c, "pages.index.xraySwitchVersionPopover"), err)
 }
 
-// updatePanel starts a panel self-update. With no "dev" form value it follows
-// this panel's own channel setting; an explicit "dev" (sent by the master node
-// updater) overrides it for this run. The response's runId identifies this
-// update for a later getUpdateStatus poll.
+// Keep the legacy endpoint so older masters receive a refusal in the negotiated format.
 func (a *ServerController) updatePanel(c *gin.Context) {
-	var runID int64
-	var err error
-	if isProtobufRequest(c) {
-		var pbReq nodepb.UpdatePanelRequest
-		if perr := readProtoBody(c, 4096, &pbReq, nil); perr != nil {
-			jsonMsg(c, "invalid data", perr)
-			return
-		}
-		if pbReq.Dev == nil {
-			runID, err = a.panelService.StartUpdate()
-		} else {
-			runID, err = a.panelService.StartUpdateChannel(*pbReq.Dev)
-		}
-	} else {
-		devParam := c.PostForm("dev")
-		if devParam == "" {
-			runID, err = a.panelService.StartUpdate()
-		} else {
-			dev, perr := strconv.ParseBool(devParam)
-			if perr != nil {
-				jsonMsg(c, "invalid data", perr)
-				return
-			}
-			runID, err = a.panelService.StartUpdateChannel(dev)
-		}
-	}
-	var obj any
-	msgKey := "pages.index.panelUpdateFailedTitle"
-	if err == nil {
-		msgKey = "pages.index.panelUpdateStartedPopover"
-		obj = gin.H{"runId": strconv.FormatInt(runID, 10)}
-	}
-	writeNodeMsgObj(c, I18nWeb(c, msgKey), obj, err, func() *nodepb.Envelope {
-		if err != nil {
-			return &nodepb.Envelope{}
-		}
-		return &nodepb.Envelope{
-			Obj: &nodepb.Envelope_UpdatePanel{
-				UpdatePanel: &nodepb.UpdatePanelResult{RunId: strconv.FormatInt(runID, 10)},
-			},
-		}
-	})
+	jsonMsg(c, I18nWeb(c, "pages.index.panelUpdateFailedTitle"), panel.ManualUpdateError())
 }
 
-// getUpdateStatus reports the outcome of the most recently launched panel
-// self-update (see updatePanel). Compare the returned runId against the one
-// updatePanel returned to tell this run's result apart from a stale one.
 func (a *ServerController) getUpdateStatus(c *gin.Context) {
 	jsonObj(c, a.panelService.GetUpdateStatus(), nil)
 }
 
-// setUpdateChannel toggles whether self-update tracks the rolling dev release.
 func (a *ServerController) setUpdateChannel(c *gin.Context) {
-	dev, err := strconv.ParseBool(c.PostForm("dev"))
+	rc, err := strconv.ParseBool(c.PostForm("rc"))
 	if err != nil {
 		jsonMsg(c, "invalid data", err)
 		return
 	}
-	err = a.settingService.SetDevChannelEnable(dev)
+	err = a.settingService.SetRCChannelEnable(rc)
 	jsonMsg(c, I18nWeb(c, "pages.index.updateChannelChanged"), err)
 }
 

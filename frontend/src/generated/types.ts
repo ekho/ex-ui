@@ -1370,7 +1370,10 @@ export interface Node {
   parentKey?: string;
   pinnedCertSha256: string;
   port: number;
+  product?: string;
+  productVersion?: string;
   remark: string;
+  revision?: string;
   routingError: string;
   routingHash: string;
   scheme: string;
@@ -1427,6 +1430,9 @@ export interface NodeInboundTraffic {
 export interface NodeMasterView {
   counts: NodeFleetCounts;
   panelVersion?: string;
+  product?: string;
+  productVersion?: string;
+  revision?: string;
   telemetry?: NodeTelemetry | null;
   xrayError?: string;
   xrayState?: string;
@@ -1594,7 +1600,10 @@ export interface NodeView {
   parentKey?: string;
   pinnedCertSha256: string;
   port: number;
+  product?: string;
+  productVersion?: string;
   remark: string;
+  revision?: string;
   routingError: string;
   routingHash: string;
   scheme: string;
@@ -1641,6 +1650,19 @@ export interface PanelRestart {
   tls: boolean;
 }
 
+export interface PanelUpdateInfo {
+  buildDate: string;
+  channel: string;
+  currentCommit: string;
+  currentVersion: string;
+  dockerImage: boolean;
+  latestVersion: string;
+  releaseUrl: string;
+  state: string;
+  updateAvailable: boolean;
+  upstreamVersion: string;
+}
+
 export interface PanelUpdateStatus {
   exitCode: number;
   finishedAt: number;
@@ -1667,6 +1689,9 @@ export interface ProbeResultUI {
   latencyMs: number;
   memPct: number;
   panelVersion: string;
+  product?: string;
+  productVersion?: string;
+  revision?: string;
   status: string;
   unavailableMetrics?: string[];
   uptimeSecs: number;
@@ -1816,6 +1841,7 @@ export interface SponsorList {
 export interface Status {
   amneziawg: unknown;
   appStats: unknown;
+  buildDate?: string;
   cpu: number;
   cpuCores: number;
   cpuSpeedMhz: number;
@@ -1830,8 +1856,11 @@ export interface Status {
   networkInterface?: NetworkTrafficSelection | null;
   panelGuid: string;
   panelVersion: string;
+  product?: string;
+  productVersion?: string;
   publicIP: unknown;
   resourceScope?: string;
+  revision?: string;
   sampleAgeMillis?: number | null;
   swap: unknown;
   tcpCount: number;

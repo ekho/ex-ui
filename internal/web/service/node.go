@@ -29,7 +29,6 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/util/json_util"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/netproxy"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/netsafe"
-	"github.com/mhsanaei/3x-ui/v3/internal/util/version"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec"
 	"github.com/mhsanaei/3x-ui/v3/internal/util/wirecodec/nodepb"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/runtime"
@@ -50,6 +49,9 @@ type HeartbeatPatch struct {
 	LatencyMs          int
 	XrayVersion        string
 	PanelVersion       string
+	Product            string
+	ProductVersion     string
+	Revision           string
 	Guid               string
 	CpuPct             float64
 	MemPct             float64
@@ -1134,257 +1136,6 @@ func (s *NodeService) GetWebCertFiles(id int) (*runtime.WebCertFiles, error) {
 	return remote.GetWebCertFiles(ctx)
 }
 
-// NodeUpdateResult reports the outcome of triggering a panel self-update on one
-// node so the UI can show per-node success/failure for a bulk request.
-type NodeUpdateResult struct {
-	Id    int    `json:"id"`
-	Name  string `json:"name"`
-	OK    bool   `json:"ok"`
-	Error string `json:"error,omitempty"`
-}
-
-// PanelUpdateMode controls how UpdatePanelsWithOptions picks each target node's update channel.
-type PanelUpdateMode int
-
-const (
-	// PanelUpdateLegacy omits the dev flag so each node follows its saved setting.
-	PanelUpdateLegacy PanelUpdateMode = iota
-	// PanelUpdateExplicitChannel sends an explicit dev=true or dev=false override to every target.
-	PanelUpdateExplicitChannel
-	// PanelUpdatePreserveChannel resolves each node's installed channel from a live status probe.
-	PanelUpdatePreserveChannel
-)
-
-// PanelUpdateOptions configures channel selection for UpdatePanelsWithOptions.
-type PanelUpdateOptions struct {
-	Mode                     PanelUpdateMode
-	Dev                      bool
-	ValidateExplicitReceiver bool
-	ResolveLatest            func(ctx context.Context, channel version.PanelChannel) (string, error)
-}
-
-type channelReleaseMemo struct {
-	once sync.Once
-	ver  string
-	err  error
-}
-
-// beforeVerifiedPanelUpdateRemoteHook is an optional test seam invoked between final read and Remote acquisition.
-var beforeVerifiedPanelUpdateRemoteHook func()
-
-// UpdatePanelsWithOptions triggers remote self-updates with explicit, legacy, or preserved channels.
-func (s *NodeService) UpdatePanelsWithOptions(ids []int, opts PanelUpdateOptions) ([]NodeUpdateResult, error) {
-	mgr := runtime.GetManager()
-	if mgr == nil {
-		return nil, fmt.Errorf("runtime manager unavailable")
-	}
-	var stableMemo channelReleaseMemo
-	resolveStableLatest := func(ctx context.Context) (string, error) {
-		if opts.ResolveLatest == nil {
-			return "", fmt.Errorf("release metadata lookup unavailable")
-		}
-		stableMemo.once.Do(func() {
-			stableMemo.ver, stableMemo.err = opts.ResolveLatest(ctx, version.ChannelStable)
-		})
-		return stableMemo.ver, stableMemo.err
-	}
-
-	results, panics := fanoutInboundResults(ids, nodeFanoutConcurrency, func(i int) NodeUpdateResult {
-		id := ids[i]
-		dbGen := database.ConnectionGeneration()
-		n, err := s.GetById(id)
-		if err != nil || n == nil {
-			return NodeUpdateResult{Id: id, OK: false, Error: "node not found"}
-		}
-		res := NodeUpdateResult{Id: id, Name: n.Name}
-		switch {
-		case !n.Enable:
-			res.Error = "node is disabled"
-		case n.Status != "online":
-			res.Error = "node is offline"
-		default:
-			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-			defer cancel()
-
-			switch opts.Mode {
-			case PanelUpdatePreserveChannel:
-				if err := s.dispatchVerifiedPanelUpdate(ctx, mgr, n, dbGen, true, false, resolveStableLatest); err != nil {
-					res.Error = err.Error()
-				} else {
-					res.OK = true
-				}
-			case PanelUpdateExplicitChannel:
-				if opts.ValidateExplicitReceiver {
-					if err := s.dispatchVerifiedPanelUpdate(ctx, mgr, n, dbGen, false, opts.Dev, nil); err != nil {
-						res.Error = err.Error()
-					} else {
-						res.OK = true
-					}
-					return res
-				}
-				remote, remoteErr := mgr.RemoteFor(n)
-				if remoteErr != nil {
-					res.Error = remoteErr.Error()
-					return res
-				}
-				devFlag := opts.Dev
-				if updErr := remote.UpdatePanelWithChannel(ctx, &devFlag); updErr != nil {
-					res.Error = updErr.Error()
-				} else {
-					res.OK = true
-				}
-			case PanelUpdateLegacy:
-				remote, remoteErr := mgr.RemoteFor(n)
-				if remoteErr != nil {
-					res.Error = remoteErr.Error()
-					return res
-				}
-				if updErr := remote.UpdatePanelWithChannel(ctx, nil); updErr != nil {
-					res.Error = updErr.Error()
-				} else {
-					res.OK = true
-				}
-			default:
-				res.Error = "unsupported panel update mode"
-			}
-		}
-		return res
-	})
-	for i, panicErr := range panics {
-		if panicErr != nil {
-			results[i] = NodeUpdateResult{Id: ids[i], Error: panicErr.Error()}
-		}
-	}
-	return results, nil
-}
-
-// dispatchVerifiedPanelUpdate probes the enrolled node, checks version support and stable
-// downgrade safety, then re-fences enrollment, GUID and original DB generation before dispatch.
-func (s *NodeService) dispatchVerifiedPanelUpdate(
-	ctx context.Context,
-	mgr *runtime.Manager,
-	initial *model.Node,
-	dbGen uint64,
-	preserve bool,
-	explicitDev bool,
-	resolveStableLatest func(context.Context) (string, error),
-) error {
-	enrolled := *initial
-	knownGUID := strings.TrimSpace(enrolled.Guid)
-
-	if database.ConnectionGeneration() != dbGen {
-		return fmt.Errorf("database state changed during update preflight")
-	}
-
-	// Local verifier bound to original dbGen; never calls Manager so RemoteForVerified is deadlock-free.
-	verifyStillCurrent := func(reportedGUID string) (*model.Node, error) {
-		if database.ConnectionGeneration() != dbGen {
-			return nil, fmt.Errorf("database state changed during update preflight")
-		}
-		current, rerr := s.GetById(enrolled.Id)
-		if rerr != nil || current == nil {
-			return nil, fmt.Errorf("node was removed during update preflight")
-		}
-		if database.ConnectionGeneration() != dbGen {
-			return nil, fmt.Errorf("database state changed during update preflight")
-		}
-		if !current.Enable || current.Status != "online" {
-			return nil, fmt.Errorf("node is no longer enabled and online")
-		}
-		if !runtime.SameNodeEnrollment(&enrolled, current) {
-			return nil, fmt.Errorf("node enrollment changed during update preflight")
-		}
-		curGUID := strings.TrimSpace(current.Guid)
-		if curGUID != knownGUID || (curGUID != "" && reportedGUID != "" && curGUID != reportedGUID) {
-			return nil, fmt.Errorf("node identity changed during update preflight")
-		}
-		return current, nil
-	}
-
-	patch, err := s.Probe(ctx, &enrolled)
-	if err != nil && patch.protoRejected {
-		if _, verr := verifyStillCurrent(""); verr != nil {
-			return verr
-		}
-		mgr.ClearNodeProtobufSupport(&enrolled)
-		patch, err = s.Probe(ctx, &enrolled)
-	}
-	if err != nil {
-		return fmt.Errorf("cannot verify installed panel version: %w", err)
-	}
-	reportedGUID := strings.TrimSpace(patch.Guid)
-	if knownGUID != "" && reportedGUID != "" && knownGUID != reportedGUID {
-		return fmt.Errorf("node identity changed during update preflight")
-	}
-
-	reported := strings.TrimSpace(patch.PanelVersion)
-	ch, _ := version.ClassifyPanelVersion(reported)
-	if ch == version.ChannelUnknown {
-		return fmt.Errorf("cannot determine update channel for reported panel version %q", reported)
-	}
-	if !version.SupportsExplicitUpdateChannel(reported) {
-		return fmt.Errorf(
-			"panel version %s does not support managed channel updates (requires v%s+ or dev+<commit>; update directly on the node)",
-			reported, version.MinExplicitUpdateChannelVersion,
-		)
-	}
-
-	devFlag := explicitDev
-	if preserve {
-		if ch == version.ChannelDev {
-			devFlag = true
-		} else {
-			// Best-effort precheck against downgrading an ahead stable node; updater resolves latest independently.
-			latest, lerr := resolveStableLatest(ctx)
-			if lerr != nil {
-				return fmt.Errorf("latest stable release metadata unavailable: %w", lerr)
-			}
-			cmp, ok := version.Compare(reported, latest)
-			if !ok {
-				return fmt.Errorf("latest stable release %q is invalid", latest)
-			}
-			if cmp > 0 {
-				return fmt.Errorf("installed version %s is newer than latest published stable %s; refusing implicit downgrade", reported, latest)
-			}
-			devFlag = false
-		}
-	}
-
-	current, err := verifyStillCurrent(reportedGUID)
-	if err != nil {
-		return err
-	}
-	if hook := beforeVerifiedPanelUpdateRemoteHook; hook != nil {
-		hook()
-	}
-
-	remote, remoteErr := mgr.RemoteForVerified(current, func() error {
-		_, verr := verifyStillCurrent(reportedGUID)
-		return verr
-	})
-	if remoteErr != nil {
-		return remoteErr
-	}
-	if database.ConnectionGeneration() != dbGen {
-		return fmt.Errorf("database state changed during update preflight")
-	}
-	if _, verr := verifyStillCurrent(reportedGUID); verr != nil {
-		return verr
-	}
-	if !remote.MatchesDeliveryEnrollment(current) {
-		return fmt.Errorf("node delivery enrollment changed during update preflight")
-	}
-	if patch.capsObserved {
-		h := make(http.Header, 2)
-		h.Set(wirecodec.CapsHeader, patch.capsHeader)
-		if patch.configLimitHeader != "" {
-			h.Set(wirecodec.ConfigLimitHeader, patch.configLimitHeader)
-		}
-		mgr.RecordNodeCaps(current, h)
-	}
-	return remote.UpdatePanelWithChannel(ctx, &devFlag)
-}
-
 var ErrStaleNodeHeartbeat = errors.New("node changed or received a newer heartbeat while probing")
 
 const (
@@ -1426,6 +1177,9 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, sampled *model.Node, 
 		"latency_ms":          p.LatencyMs,
 		"xray_version":        p.XrayVersion,
 		"panel_version":       p.PanelVersion,
+		"product":             p.Product,
+		"product_version":     p.ProductVersion,
+		"revision":            p.Revision,
 		"cpu_pct":             p.CpuPct,
 		"mem_pct":             p.MemPct,
 		"uptime_secs":         p.UptimeSecs,
@@ -1479,10 +1233,7 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, sampled *model.Node, 
 						return err
 					}
 				}
-				q := nodeBindingWhere(tx, old, storedToken).Where(
-					"COALESCE(guid, '') = ? AND COALESCE(uptime_secs, 0) = ? AND COALESCE(status, '') = ? AND COALESCE(panel_version, '') = ? AND COALESCE(last_probe_at, 0) = ?",
-					old.Guid, old.UptimeSecs, old.Status, old.PanelVersion, old.LastProbeAt,
-				)
+				q := heartbeatWhere(tx, old, storedToken)
 				if requireEnabled {
 					q = q.Where("enable = ?", true)
 				}
@@ -1505,10 +1256,7 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, sampled *model.Node, 
 			}
 			continue
 		}
-		q := nodeBindingWhere(db, old, storedToken).Where(
-			"COALESCE(guid, '') = ? AND COALESCE(uptime_secs, 0) = ? AND COALESCE(status, '') = ? AND COALESCE(panel_version, '') = ? AND COALESCE(last_probe_at, 0) = ?",
-			old.Guid, old.UptimeSecs, old.Status, old.PanelVersion, old.LastProbeAt,
-		)
+		q := heartbeatWhere(db, old, storedToken)
 		if requireEnabled {
 			q = q.Where("enable = ?", true)
 		}
@@ -1558,7 +1306,9 @@ func (s *NodeService) updateHeartbeat(ctx context.Context, sampled *model.Node, 
 			}
 		}
 	}
-	if p.Status == "online" && (old.Status != "online" || peerChanged || (p.PanelVersion != "" && p.PanelVersion != old.PanelVersion)) {
+	buildChanged := (p.PanelVersion != "" && p.PanelVersion != old.PanelVersion) ||
+		p.Product != old.Product || p.ProductVersion != old.ProductVersion || p.Revision != old.Revision
+	if p.Status == "online" && (old.Status != "online" || peerChanged || buildChanged) {
 		RearmNodeReplicaRetirements(id)
 		if err := remindOfAbandonedMoves(ctx, id, cmp.Or(p.Guid, old.Guid)); err != nil {
 			logger.Warningf("node %d: ask again for the inbound moves given up: %v", id, err)
@@ -1662,6 +1412,12 @@ func (s *NodeService) ClearNodeDirty(id int, dirtyAt int64) error {
 	return database.GetDB().Model(model.Node{}).
 		Where("id = ? AND config_dirty_at = ?", id, dirtyAt).
 		Update("config_dirty", false).Error
+}
+
+func heartbeatWhere(db *gorm.DB, old model.Node, storedToken string) *gorm.DB {
+	return nodeBindingWhere(db, old, storedToken).
+		Where("COALESCE(guid, '') = ? AND COALESCE(uptime_secs, 0) = ? AND COALESCE(status, '') = ? AND COALESCE(last_probe_at, 0) = ?", old.Guid, old.UptimeSecs, old.Status, old.LastProbeAt).
+		Where("COALESCE(panel_version, '') = ? AND COALESCE(product, '') = ? AND COALESCE(product_version, '') = ? AND COALESCE(revision, '') = ?", old.PanelVersion, old.Product, old.ProductVersion, old.Revision)
 }
 
 func nodeBindingWhere(db *gorm.DB, current model.Node, storedToken string) *gorm.DB {
@@ -2105,6 +1861,9 @@ func (s *NodeService) askNode(ctx context.Context, n *model.Node, proxyURL strin
 		xrayState = st.XrayState
 		xrayError = st.XrayErrorMsg
 		panelVersion = st.PanelVersion
+		patch.Product = common.TruncateStatusText(st.Product)
+		patch.ProductVersion = common.TruncateStatusText(st.ProductVersion)
+		patch.Revision = common.TruncateStatusText(st.Revision)
 		panelGuid = st.PanelGuid
 	} else {
 		var envelope struct {
@@ -2118,8 +1877,11 @@ func (s *NodeService) askNode(ctx context.Context, n *model.Node, proxyURL strin
 					State    string `json:"state"`
 					ErrorMsg string `json:"errorMsg"`
 				} `json:"xray"`
-				PanelVersion string `json:"panelVersion"`
-				PanelGuid    string `json:"panelGuid"`
+				PanelVersion   string `json:"panelVersion"`
+				Product        string `json:"product,omitempty"`
+				ProductVersion string `json:"productVersion,omitempty"`
+				Revision       string `json:"revision,omitempty"`
+				PanelGuid      string `json:"panelGuid"`
 			} `json:"obj"`
 		}
 		if err := json.NewDecoder(io.LimitReader(resp.Body, maxProbeBodyBytes)).Decode(&envelope); err != nil {
@@ -2159,6 +1921,9 @@ func (s *NodeService) askNode(ctx context.Context, n *model.Node, proxyURL strin
 		xrayState = o.Xray.State
 		xrayError = o.Xray.ErrorMsg
 		panelVersion = o.PanelVersion
+		patch.Product = common.TruncateStatusText(o.Product)
+		patch.ProductVersion = common.TruncateStatusText(o.ProductVersion)
+		patch.Revision = common.TruncateStatusText(o.Revision)
 		panelGuid = o.PanelGuid
 	}
 	patch.UnavailableMetrics = unavailableMetrics
@@ -2202,6 +1967,9 @@ type ProbeResultUI struct {
 	LatencyMs          int      `json:"latencyMs" example:"42"`
 	XrayVersion        string   `json:"xrayVersion" example:"25.10.31"`
 	PanelVersion       string   `json:"panelVersion" example:"v3.x.x"`
+	Product            string   `json:"product,omitempty"`
+	ProductVersion     string   `json:"productVersion,omitempty"`
+	Revision           string   `json:"revision,omitempty"`
 	CpuPct             float64  `json:"cpuPct" example:"12.5"`
 	MemPct             float64  `json:"memPct" example:"45.2"`
 	UptimeSecs         uint64   `json:"uptimeSecs" example:"86400"`
@@ -2218,6 +1986,9 @@ func (p HeartbeatPatch) ToUI(ok bool) ProbeResultUI {
 		LatencyMs:          p.LatencyMs,
 		XrayVersion:        p.XrayVersion,
 		PanelVersion:       p.PanelVersion,
+		Product:            p.Product,
+		ProductVersion:     p.ProductVersion,
+		Revision:           p.Revision,
 		CpuPct:             p.CpuPct,
 		MemPct:             p.MemPct,
 		UptimeSecs:         p.UptimeSecs,

@@ -37,6 +37,11 @@ export const XrayInfoSchema = z
   .partial();
 
 export const StatusSchema = z.object({
+  product: z.string().optional(),
+  productVersion: z.string().optional(),
+  revision: z.string().optional(),
+  buildDate: z.string().optional(),
+  panelVersion: z.string().optional(),
   networkInterface: NetworkTrafficSelectionSchema.optional(),
   resourceScope: z.string().optional(),
   unavailableMetrics: z.array(z.string()).optional(),

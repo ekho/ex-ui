@@ -55,7 +55,7 @@ func TestReportSendsOnlySummaryAndCountsSharedClientsOnce(t *testing.T) {
 	if err := svc.SendReport(context.Background(), reportStatus{status}, reportInbounds{inbounds: items}); err != nil {
 		t.Fatal(err)
 	}
-	for _, expected := range []string{"CPU: 12.50%", "1.00GB / 4.00GB", "10.00GB / 50.00GB", "Total: 2", "Expired: 1", "Depleted: 1"} {
+	for _, expected := range []string{"Panel Version: ex-ui ", "CPU: 12.50%", "1.00GB / 4.00GB", "10.00GB / 50.00GB", "Total: 2", "Expired: 1", "Depleted: 1"} {
 		if !strings.Contains(payload.Text, expected) {
 			t.Errorf("report missing %q: %s", expected, payload.Text)
 		}

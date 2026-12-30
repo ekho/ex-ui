@@ -30,7 +30,18 @@ function mockPanelApi() {
     '/panel/api/setting/defaultSettings': { accessLogEnable: true },
     '/panel/api/setting/all': {},
     '/panel/api/server/status': { xray: { state: 'running', version: XRAY_VERSION.slice(1) } },
-    '/panel/api/server/getPanelUpdateInfo': { currentVersion: '3.0.0' },
+    '/panel/api/server/getPanelUpdateInfo': {
+      currentVersion: '0.1.0',
+      upstreamVersion: '3.13.5',
+      channel: 'stable',
+      state: 'empty',
+      updateAvailable: false,
+      latestVersion: '',
+      releaseUrl: '',
+      currentCommit: '',
+      buildDate: '',
+      dockerImage: false,
+    },
     '/panel/api/server/getXrayVersion': [XRAY_VERSION],
   };
   window.fetch = (input, init) => {

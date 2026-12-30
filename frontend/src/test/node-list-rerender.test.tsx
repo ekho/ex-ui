@@ -9,15 +9,15 @@ import type { NodeRecord } from '@/schemas/node';
 
 import { makeTestQueryClient } from './test-utils';
 
-const updateChecks = vi.hoisted(() => ({ count: 0 }));
+const versionRenders = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock('@/lib/panel-version', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/panel-version')>();
   return {
     ...actual,
-    isNodePanelUpdateAvailable: (...args: Parameters<typeof actual.isNodePanelUpdateAvailable>) => {
-      updateChecks.count++;
-      return actual.isNodePanelUpdateAvailable(...args);
+    formatPanelVersion: (...args: Parameters<typeof actual.formatPanelVersion>) => {
+      versionRenders.count++;
+      return actual.formatPanelVersion(...args);
     },
   };
 });
@@ -44,25 +44,20 @@ describe('NodeList re-render', () => {
     const noop = () => {};
     const props = {
       nodes,
-      latestVersions: { stable: '3.14.0' },
-      selectedIds: [] as number[],
-      onSelectionChange: noop,
       onAdd: noop,
       onMtls: noop,
       onEdit: noop,
       onDelete: noop,
       onProbe: noop,
       onToggleEnable: noop,
-      onUpdateNode: noop,
-      onUpdateSelected: noop,
       onRestart: noop,
     };
     const view = render(<NodeList {...props} />, { wrapper });
-    expect(updateChecks.count).toBeGreaterThan(0);
+    expect(versionRenders.count).toBeGreaterThan(0);
 
-    updateChecks.count = 0;
+    versionRenders.count = 0;
     view.rerender(<NodeList {...props} />);
 
-    expect(updateChecks.count).toBe(0);
+    expect(versionRenders.count).toBe(0);
   });
 });

@@ -114,13 +114,17 @@ type Status struct {
 		Configured bool `json:"configured"`
 		Running    bool `json:"running"`
 	} `json:"amneziawg"`
-	PanelVersion string    `json:"panelVersion"`
-	PanelGuid    string    `json:"panelGuid"`
-	Uptime       uint64    `json:"uptime"`
-	Loads        []float64 `json:"loads"`
-	TcpCount     int       `json:"tcpCount"`
-	UdpCount     int       `json:"udpCount"`
-	NetIO        struct {
+	PanelVersion   string    `json:"panelVersion"`
+	Product        string    `json:"product,omitempty"`
+	ProductVersion string    `json:"productVersion,omitempty"`
+	Revision       string    `json:"revision,omitempty"`
+	BuildDate      string    `json:"buildDate,omitempty"`
+	PanelGuid      string    `json:"panelGuid"`
+	Uptime         uint64    `json:"uptime"`
+	Loads          []float64 `json:"loads"`
+	TcpCount       int       `json:"tcpCount"`
+	UdpCount       int       `json:"udpCount"`
+	NetIO          struct {
 		Up      uint64 `json:"up"`
 		Down    uint64 `json:"down"`
 		PktUp   uint64 `json:"pktUp"`
@@ -855,6 +859,10 @@ func (s *ServerService) GetStatus(lastStatus *Status) *Status {
 	status.AmneziaWG.Running = amneziawgnet.GetManager().HasRunning() || amneziawgkern.GetManager().HasRunning()
 
 	status.PanelVersion = config.GetPanelVersion()
+	status.Product = config.ProductName
+	status.ProductVersion = config.GetProductVersion()
+	status.Revision = config.GetBuildCommit()
+	status.BuildDate = config.GetBuildDate()
 	if guid, err := s.settingService.GetPanelGuid(); err == nil {
 		status.PanelGuid = guid
 	}

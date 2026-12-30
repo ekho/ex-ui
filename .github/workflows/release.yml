@@ -48,7 +48,7 @@ jobs:
           npm run build
         working-directory: frontend
 
-      - name: Build 3X-UI
+      - name: Build ex-ui
         run: |
           CURL_RETRY="--retry 5 --retry-all-errors --retry-delay 3"
           fetch() { wget -q --tries=5 --waitretry=10 --retry-on-http-error=429,500,502,503 "$@"; }
@@ -78,12 +78,8 @@ jobs:
           export CC=$(realpath "$(find "$TOOLCHAIN_DIR/bin" -name '*-gcc.br_real' -type f -executable | head -n1)")
           [ -z "$CC" ] && { echo "No gcc.br_real found in $TOOLCHAIN_DIR/bin" >&2; exit 1; }
           cd -
-          # Stamp the commit into per-commit (dev channel) builds only; tagged
-          # stable releases stay unstamped so config.IsDevBuild() returns false.
-          LDFLAGS="-w -s -linkmode external -extldflags '-static'"
-          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
-            LDFLAGS="$LDFLAGS -X github.com/mhsanaei/3x-ui/v3/internal/config.buildCommit=${GITHUB_SHA::8} -X github.com/mhsanaei/3x-ui/v3/internal/config.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          fi
+          metadata=$(BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) sh internal/config/build-flags.sh "$GITHUB_REF") || exit 1
+          LDFLAGS="-w -s -linkmode external -extldflags '-static' $metadata"
           go build -buildvcs=true -ldflags "$LDFLAGS" -o xui-release -v .
           file xui-release
           ldd xui-release || echo "Static binary confirmed"
@@ -93,6 +89,7 @@ jobs:
           cp x-ui.service.debian x-ui/
           cp x-ui.service.arch x-ui/
           cp x-ui.service.rhel x-ui/
+          cp x-ui.rc x-ui/
           cp x-ui.sh x-ui/
           mkdir -p x-ui/deploy/postgres-maintenance x-ui/scripts
           cp deploy/postgres-maintenance/3x-ui-pg-maintenance.service x-ui/deploy/postgres-maintenance/
@@ -218,7 +215,7 @@ jobs:
             mingw-w64-ucrt-x86_64-sqlite3
             mingw-w64-ucrt-x86_64-pkg-config
 
-      - name: Build 3X-UI for Windows (CGO)
+      - name: Build ex-ui for Windows (CGO)
         shell: msys2 {0}
         run: |
           export PATH="/c/hostedtoolcache/windows/go/$(ls /c/hostedtoolcache/windows/go | sort -V | tail -n1)/x64/bin:$PATH"
@@ -233,15 +230,12 @@ jobs:
           gcc --version
 
           # Version info + manifest resource: a bare stripped Go exe scores high on AV heuristics.
-          PANEL_VERSION=$(tr -d '[:space:]' < internal/config/version)
+          PANEL_VERSION=$(tr -d '[:space:]' < internal/config/ex-ui-version)
           go run github.com/tc-hib/go-winres@v0.3.3 make --arch amd64 \
             --product-version "$PANEL_VERSION" --file-version "$PANEL_VERSION"
 
-          # Stamp the commit into per-commit (dev channel) builds only.
-          LDFLAGS="-w -s"
-          if [[ "$GITHUB_REF" != refs/tags/* ]]; then
-            LDFLAGS="$LDFLAGS -X github.com/mhsanaei/3x-ui/v3/internal/config.buildCommit=${GITHUB_SHA:0:8} -X github.com/mhsanaei/3x-ui/v3/internal/config.buildDate=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          fi
+          metadata=$(BUILD_DATE=$(date -u +%Y-%m-%dT%H:%M:%SZ) sh internal/config/build-flags.sh "$GITHUB_REF") || exit 1
+          LDFLAGS="-w -s $metadata"
           go build -buildvcs=true -ldflags "$LDFLAGS" -o xui-release.exe -v .
 
       - name: Copy and download resources

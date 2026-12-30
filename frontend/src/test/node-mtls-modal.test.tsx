@@ -1,7 +1,6 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
-import { keys } from '@/api/queryKeys';
 import NodesPage from '@/pages/nodes/NodesPage';
 import { HttpUtil, Msg } from '@/utils';
 import { makeTestQueryClient, renderWithProviders } from './test-utils';
@@ -17,7 +16,7 @@ const counts = {
   depletedCount: 0,
   onlineCount: 0,
 };
-let nodes = [
+const nodes = [
   { id: 1, name: 'edge-a', enable: true, status: 'online', panelVersion: 'v3.13.0' },
   { id: 2, name: 'edge-b', enable: true, status: 'online', panelVersion: 'v3.13.0' },
   { id: 3, name: 'edge-c', enable: true, status: 'online', panelVersion: 'v3.13.0' },
@@ -90,24 +89,5 @@ it('copies the CA on a panel served over plain HTTP', async () => {
     Reflect.deleteProperty(navigator, 'clipboard');
     if (own) Object.defineProperty(navigator, 'clipboard', own);
     else if (clipboard) Object.defineProperty(Navigator.prototype, 'clipboard', clipboard);
-  }
-});
-
-it('forgets the selection of a node that is gone', async () => {
-  const all = nodes;
-  const queryClient = makeTestQueryClient();
-  renderWithProviders(<NodesPage />, { queryClient });
-  await screen.findByRole('row', { name: /edge-a/ });
-  for (const name of [/· edge-a$/, /· edge-b$/]) {
-    fireEvent.click(screen.getByRole('checkbox', { name }));
-  }
-  expect(screen.getByRole('button', { name: /Update Selected \(2\)/ })).toBeTruthy();
-
-  nodes = all.slice(1);
-  try {
-    await act(async () => queryClient.refetchQueries({ queryKey: keys.nodes.overview() }));
-    expect(await screen.findByRole('button', { name: /Update Selected \(1\)/ })).toBeTruthy();
-  } finally {
-    nodes = all;
   }
 });

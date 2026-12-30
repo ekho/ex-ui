@@ -146,7 +146,7 @@ func (s *Service) SendReport(ctx context.Context, server ServerProvider, inbound
 	}
 	text := strings.Join([]string{
 		tr("wechat.report.title"),
-		tr("discord.fields.panelVersion") + ": " + config.GetPanelVersion(),
+		tr("discord.fields.panelVersion") + ": " + config.ProductName + " " + config.GetProductVersion(),
 		tr("discord.fields.xrayCore") + ": " + plain(status.Xray.Version) + " (" + string(status.Xray.State) + ")",
 		"CPU: " + cpu,
 		tr("pages.index.memory") + ": " + capacity(status.Mem.Current, status.Mem.Total),

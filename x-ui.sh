@@ -733,7 +733,7 @@ os_version=""
 os_version=$(grep "^VERSION_ID" /etc/os-release | cut -d '=' -f2 | tr -d '"' | tr -d '.')
 
 running_in_docker="false"
-if [[ -f /.dockerenv ]] || [[ "${XUI_IN_DOCKER}" == "true" ]]; then
+if [[ -f /.dockerenv || -f /run/.containerenv ]] || [[ "${XUI_IN_DOCKER}" == "true" ]]; then
     running_in_docker="true"
 fi
 
@@ -746,7 +746,6 @@ fi
 xui_service="${XUI_SERVICE:=/etc/systemd/system}"
 ufw_rules_folder="/etc/ufw"
 log_folder="${XUI_LOG_FOLDER:=/var/log/x-ui}"
-mkdir -p "${log_folder}"
 iplimit_log_path="${log_folder}/3xipl.log"
 iplimit_banned_log_path="${log_folder}/3xipl-banned.log"
 
@@ -780,20 +779,30 @@ before_show_menu() {
     show_menu
 }
 
-install_panel() {
-    bash <(curl -Ls https://raw.githubusercontent.com/MHSanaei/3x-ui/main/install.sh)
-    if [[ $? == 0 ]]; then
-        if [[ $# == 0 ]]; then
-            start
-        else
-            start 0
-        fi
+# Download the whole bootstrap script before executing it. A partial response
+# passed through process substitution can otherwise run and report success.
+run_ex_ui_installer() {
+    local script="$1" tag="$2" tmp result
+    tmp=$(mktemp) || return 1
+    if ! curl -fsSL "https://raw.githubusercontent.com/ekho/ex-ui/main/$script" -o "$tmp" || [[ ! -s "$tmp" ]]; then
+        rm -f "$tmp"
+        LOGE "Failed to fetch ex-ui $script."
+        return 1
     fi
+    XUI_UPDATE_TAG="" bash "$tmp" "$tag"
+    result=$?
+    rm -f "$tmp"
+    return "$result"
+}
+
+install_panel() {
+    refuse_update_in_docker_image "$@" && return 1
+    run_ex_ui_installer install.sh "${2:-}"
 }
 
 # The image owns the panel files, so update.sh and install.sh must not replace them.
 refuse_update_in_docker_image() {
-    [[ "${XUI_IN_DOCKER:-}" == "true" ]] || return 1
+    [[ "${XUI_IN_DOCKER:-}" == "true" || "${running_in_docker:-}" == true ]] || return 1
     LOGE "This panel runs from a Docker image and cannot be updated in place."
     LOGI "Update the image and recreate the container on the host:"
     LOGI "  docker compose pull && docker compose up -d"
@@ -807,7 +816,7 @@ refuse_update_in_docker_image() {
 
 update() {
     refuse_update_in_docker_image "$@" && return 1
-    confirm "This function will update all x-ui components to the latest version, and the data will not be lost. Do you want to continue?" "y"
+    confirm "Update ex-ui to ${2:-the latest stable release}? Back up your database before continuing." "y"
     if [[ $? != 0 ]]; then
         LOGE "Cancelled"
         if [[ $# == 0 ]]; then
@@ -815,117 +824,38 @@ update() {
         fi
         return 0
     fi
-    bash <(curl -Ls https://raw.githubusercontent.com/MHSanaei/3x-ui/main/update.sh)
-    if [[ $? == 0 ]]; then
-        LOGI "Update is complete, Panel has automatically restarted "
+    run_ex_ui_installer update.sh "${2:-}" || return 1
+    LOGI "Update complete."
+    if [[ $# == 0 ]]; then
         before_show_menu
-    fi
-}
-
-update_dev() {
-    refuse_update_in_docker_image "$@" && return 1
-    confirm "This will update x-ui to the latest DEV commit (the rolling 'dev-latest' build, not a stable release). Your data is preserved. Continue?" "y"
-    if [[ $? != 0 ]]; then
-        LOGE "Cancelled"
-        if [[ $# == 0 ]]; then
-            before_show_menu
-        fi
-        return 0
-    fi
-    # XUI_UPDATE_TAG tells update.sh to install the dev-latest pre-release
-    # instead of the latest stable tag.
-    XUI_UPDATE_TAG="dev-latest" bash <(curl -Ls https://raw.githubusercontent.com/MHSanaei/3x-ui/main/update.sh)
-    if [[ $? == 0 ]]; then
-        LOGI "Dev update is complete, Panel has automatically restarted "
-        before_show_menu
-    fi
-}
-
-replace_xui_script() {
-    local url="$1"
-    local use_if_modified_since="$2"
-    local temp_file="/usr/bin/x-ui-temp.$$"
-
-    rm -f "$temp_file"
-    if [[ "$use_if_modified_since" == "true" ]]; then
-        curl -fLRo "$temp_file" -z /usr/bin/x-ui "$url"
-    else
-        curl -fLRo "$temp_file" "$url"
-    fi
-    if [[ $? != 0 ]]; then
-        rm -f "$temp_file"
-        return 1
-    fi
-
-    if [[ ! -s "$temp_file" ]]; then
-        rm -f "$temp_file"
-        # -z above means "not modified since /usr/bin/x-ui" rather than a
-        # real failure, so an empty download here is success, not an error.
-        [[ "$use_if_modified_since" == "true" ]] && return 0
-        return 1
-    fi
-
-    mv -f "$temp_file" /usr/bin/x-ui
-    if [[ $? != 0 ]]; then
-        rm -f "$temp_file"
-        return 1
-    fi
-    # The move already landed the new script; a transient chmod failure here
-    # shouldn't make callers think the whole replace failed.
-    chmod +x /usr/bin/x-ui
-    return 0
-}
-
-# The menu must match the installed panel, so update it from that release's
-# tag; fall back to main only when no script is published for the version.
-installed_script_url() {
-    local ver
-    ver=$("${xui_folder}/x-ui" -v 2> /dev/null | tr -d '[:space:]')
-    if [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] && curl -fsIL -o /dev/null "https://raw.githubusercontent.com/MHSanaei/3x-ui/v${ver}/x-ui.sh"; then
-        echo "https://raw.githubusercontent.com/MHSanaei/3x-ui/v${ver}/x-ui.sh"
-    else
-        echo -e "${yellow}No x-ui.sh published for the installed version (${ver:-unknown}), using main${plain}" >&2
-        echo "https://raw.githubusercontent.com/MHSanaei/3x-ui/main/x-ui.sh"
     fi
 }
 
 update_menu() {
-    echo -e "${yellow}Updating Menu${plain}"
-    confirm "This function will update the menu to the latest changes." "y"
-    if [[ $? != 0 ]]; then
-        LOGE "Cancelled"
-        if [[ $# == 0 ]]; then
-            before_show_menu
-        fi
-        return 0
-    fi
-
-    if replace_xui_script "$(installed_script_url)" "false"; then
-        chmod +x ${xui_folder}/x-ui.sh
-        echo -e "${green}Update successful. The panel has automatically restarted.${plain}"
-        exit 0
-    else
-        echo -e "${red}Failed to update the menu.${plain}"
+    refuse_update_in_docker_image "$@" && return 1
+    local version tmp
+    if ! version=$("$xui_folder/x-ui" -v 2>/dev/null) || [[ ! "$version" =~ ^ex-ui\ (0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*)|-dev(\+[0-9a-f]+)?)?$ ]] ||
+        [[ -L "$xui_folder/x-ui.sh" || ! -f "$xui_folder/x-ui.sh" || ! -s "$xui_folder/x-ui.sh" ]]; then
+        LOGE "No installed ex-ui menu to restore."
         return 1
     fi
+    tmp=$(mktemp /usr/bin/x-ui.tmp.XXXXXX) || return 1
+    if ! cp "$xui_folder/x-ui.sh" "$tmp" || ! chmod 755 "$tmp" || ! mv -f "$tmp" /usr/bin/x-ui; then
+        rm -f "$tmp"
+        return 1
+    fi
+    LOGI "Restored the menu bundled with $version."
 }
 
 legacy_version() {
     refuse_update_in_docker_image "$@" && return 1
-    echo -n "Enter the panel version (like 2.4.0):"
-    read -r tag_version
-
-    if [ -z "$tag_version" ]; then
-        echo "Panel version cannot be empty. Exiting."
-        exit 1
-    fi
-    if [[ ! "$tag_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z]+)*$ ]]; then
+    local tag_version
+    read -rp "Enter release tag (ex-v0.1.0 or ex-v0.2.0-rc.1): " tag_version
+    if [[ ! "$tag_version" =~ ^ex-v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-rc\.(0|[1-9][0-9]*))?$ ]]; then
         echo -e "${red}Invalid panel version format: ${tag_version}${plain}"
-        exit 1
+        return 1
     fi
-
-    echo "Downloading and installing panel version ${tag_version}..."
-    bash <(curl -Ls "https://raw.githubusercontent.com/mhsanaei/3x-ui/v${tag_version}/install.sh") "v${tag_version}"
+    run_ex_ui_installer update.sh "$tag_version"
 }
 
 # Function to handle the deletion of the script file
@@ -1001,7 +931,7 @@ uninstall() {
     echo ""
     echo -e "Uninstalled Successfully.\n"
     echo "If you need to install this panel again, you can use below command:"
-    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)${plain}"
+    echo -e "${green}bash <(curl -Ls https://raw.githubusercontent.com/ekho/ex-ui/main/install.sh)${plain}"
     echo ""
     # Trap the SIGTERM signal
     trap delete_script SIGTERM
@@ -1638,17 +1568,6 @@ enable_bbr() {
         echo -e "${green}BBR has been enabled successfully.${plain}"
     else
         echo -e "${red}Failed to enable BBR. Please check your system configuration.${plain}"
-    fi
-}
-
-update_shell() {
-    if replace_xui_script "$(installed_script_url)" "true"; then
-        LOGI "Upgrade script succeeded, Please rerun the script"
-        before_show_menu
-    else
-        echo ""
-        LOGE "Failed to download script, Please check whether the machine can connect Github"
-        before_show_menu
     fi
 }
 
@@ -3375,7 +3294,7 @@ setup_fail2ban_iplimit() {
     # make sure there's no conflict for jail files
     iplimit_remove_conflicts || return 1
 
-    # Check if log file exists
+    mkdir -p "${iplimit_banned_log_path%/*}" || return 1
     if ! test -f "${iplimit_banned_log_path}"; then
         touch "$iplimit_banned_log_path" || return 1
     fi
@@ -4618,12 +4537,11 @@ show_usage() {
 │  ${blue}x-ui disable${plain}               - Disable Autostart on OS Startup  │
 │  ${blue}x-ui log${plain}                   - Check logs                       │
 │  ${blue}x-ui banlog${plain}                - Check Fail2ban ban logs          │
-│  ${blue}x-ui update${plain}                - Update                           │
-│  ${blue}x-ui update-dev${plain}            - Update to Dev channel (latest)   │
+│  ${blue}x-ui update [tag]${plain}          - Stable or explicit ex-v* tag     │
 │  ${blue}x-ui update-all-geofiles${plain}   - Update all geo files             │
 │  ${blue}x-ui migrateDB [file]${plain}      - Convert .db <-> .dump (SQLite)   │
 │  ${blue}x-ui pgclient [ver]${plain}        - Upgrade pg_dump/pg_restore tools │
-│  ${blue}x-ui legacy${plain}                - Legacy version                   │
+│  ${blue}x-ui legacy${plain}                - Select ex-ui release             │
 │  ${blue}x-ui install${plain}               - Install                          │
 │  ${blue}x-ui uninstall${plain}             - Uninstall                        │
 └────────────────────────────────────────────────────────────────┘"
@@ -4632,14 +4550,13 @@ show_usage() {
 show_menu() {
     echo -e "
 ╔────────────────────────────────────────────────╗
-│  ${green}3X-UI Panel Management Script${plain}                │
+│  ${green}ex-ui Panel Management Script${plain}                │
 │  ${green}0.${plain} Exit Script                               │
 │────────────────────────────────────────────────│
 │  ${green}1.${plain} Install                                   │
 │  ${green}2.${plain} Update                                    │
-│  ${green}3.${plain} Update to Dev Channel (latest commit)     │
-│  ${green}4.${plain} Update Menu                               │
-│  ${green}5.${plain} Legacy Version                            │
+│  ${green}4.${plain} Restore Bundled Menu                      │
+│  ${green}5.${plain} Select ex-ui Release                      │
 │  ${green}6.${plain} Uninstall                                 │
 │────────────────────────────────────────────────│
 │  ${green}7.${plain} Reset Username & Password                 │
@@ -4683,9 +4600,6 @@ show_menu() {
             ;;
         2)
             check_install && update
-            ;;
-        3)
-            check_install && update_dev
             ;;
         4)
             check_install && update_menu
@@ -4810,16 +4724,17 @@ if [[ $# -gt 0 ]]; then
             ip_ssl_refresh_runner /root/cert/ip
             ;;
         "update")
-            check_install 0 && update 0
+            check_install 0 && update 0 "${2:-}"
             ;;
         "update-dev")
-            check_install 0 && update_dev 0
+            LOGE "Dev updates are unsupported. Use x-ui update ex-vX.Y.Z-rc.N for an explicit RC."
+            exit 1
             ;;
         "legacy")
             check_install 0 && legacy_version 0
             ;;
         "install")
-            check_uninstall 0 && install_panel 0
+            check_uninstall 0 && install_panel 0 "${@:2:1}"
             ;;
         "uninstall")
             check_install 0 && uninstall 0

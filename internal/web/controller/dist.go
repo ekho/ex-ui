@@ -132,7 +132,7 @@ func serveDistPage(c *gin.Context, name string) {
 	}
 	script := `<script data-cfasync="false"` + nonceAttr + `>window.X_UI_BASE_PATH=` + marshalJSString(basePath)
 	if name != "login.html" {
-		script += `;window.X_UI_CUR_VER=` + marshalJSString(config.GetPanelVersion())
+		script += `;window.X_UI_CUR_VER=` + marshalJSString(config.GetProductVersion())
 		script += `;window.X_UI_DB_TYPE=` + marshalJSString(config.GetDBKind())
 	}
 	script += `;</script>`

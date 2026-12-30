@@ -13,6 +13,8 @@ import (
 	"testing"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/config"
 )
 
 const testBasePath = "/xui/"
@@ -37,6 +39,13 @@ type testPanel struct {
 	session  *sdk.ClientSession
 	requests []recordedRequest
 	reply    func(w http.ResponseWriter, r *http.Request)
+}
+
+func TestHandshakeIdentifiesForkInsteadOfCompatibilityVersion(t *testing.T) {
+	info := newTestPanel(t).session.InitializeResult().ServerInfo
+	if info.Name != "ex-ui" || info.Version != config.GetProductVersion() {
+		t.Fatalf("unexpected server identity: %+v", info)
+	}
 }
 
 // newTestPanel serves NewHandler under testBasePath. Inner API requests reach a

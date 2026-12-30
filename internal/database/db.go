@@ -238,12 +238,19 @@ func migrateNodePendingClientDeleteNodeIdentitiesColumn(tx *gorm.DB) error {
 }
 
 // Existing nodes start with NULL telemetry until their next successful heartbeat.
-func migrateNodeTelemetryColumn(tx *gorm.DB) error {
+func migrateNodeHeartbeatColumns(tx *gorm.DB) error {
 	migrator := tx.Migrator()
-	if !migrator.HasTable(&model.Node{}) || migrator.HasColumn(&model.Node{}, "telemetry") {
+	if !migrator.HasTable(&model.Node{}) {
 		return nil
 	}
-	return migrator.AddColumn(&model.Node{}, "Telemetry")
+	for _, field := range []string{"Telemetry", "Product", "ProductVersion", "Revision"} {
+		if !migrator.HasColumn(&model.Node{}, field) {
+			if err := migrator.AddColumn(&model.Node{}, field); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func migrateClientKeepAliveRangeColumn() error {
@@ -294,7 +301,7 @@ func initModels() error {
 	if err := migrateNodeCounterColumns(db); err != nil {
 		return err
 	}
-	if err := migrateNodeTelemetryColumn(db); err != nil {
+	if err := migrateNodeHeartbeatColumns(db); err != nil {
 		return err
 	}
 	if err := migrateNodePendingClientDeleteNodeIdentitiesColumn(db); err != nil {
