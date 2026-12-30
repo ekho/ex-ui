@@ -39,6 +39,7 @@ import type { ThemeMode } from '@/hooks/useTheme';
 import { useAllSettings } from '@/api/queries/useAllSettings';
 import { useCommandPalette } from '@/components/command-palette/useCommandPalette';
 import { PANEL_ROUTES } from '@/routes/panelRoutes';
+import BrandMark from '@/brand/BrandMark';
 import './AppSidebar.css';
 
 const DONATE_URL = 'https://donate.sanaei.dev/';
@@ -411,7 +412,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
       >
         <div className="sider-brand">
           <div className="brand-block">
-            <span className="brand-text">{railCollapsed ? 'ex' : 'ex-ui'}</span>
+            <BrandMark isDark={isDark} width={railCollapsed ? 48 : 72} />
           </div>
           {!railCollapsed && (
             <div className="brand-actions">
@@ -505,7 +506,7 @@ export default function AppSidebar({ confirmLeave }: AppSidebarProps = {}) {
       >
         <div className="drawer-header">
           <div className="brand-block">
-            <span className="drawer-brand">ex-ui</span>
+            <BrandMark isDark={isDark} width={80} />
           </div>
           <div className="drawer-header-actions">
             <DocsButton ariaLabel={t('menu.docs') || 'Documentation'} />
