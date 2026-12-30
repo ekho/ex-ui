@@ -27,7 +27,7 @@ ex-ui es una bifurcación independiente de [3x-ui](https://github.com/MHSanaei/3
 
 ## Inicio Rápido
 
-Todavía no hay versiones precompiladas de ex-ui. El instalador, el actualizador integrado y el archivo `docker-compose.yml` de la raíz del repositorio corresponden a 3x-ui.
+Compila ex-ui desde el código fuente en `deploy/compose`. El script `install.sh` de este repositorio necesita un archivo de versión de ex-ui y su suma de verificación. Aún no se han publicado. Actualiza el panel manualmente.
 
 Si prefieres **PostgreSQL 16**, otro puerto o un commit concreto, usa el [generador de comandos](https://ex-ui.ekho.name/docs/guide/installation/) antes de empezar. PostgreSQL requiere OpenSSL para la configuración inicial. Protege el archivo `deploy/compose/.env`. Cambiar de proyecto no migra los datos entre bases de datos.
 

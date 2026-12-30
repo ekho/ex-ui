@@ -36,7 +36,7 @@ docker compose exec ex-ui /app/x-ui -v
 docker compose logs --tail 80 ex-ui
 ```
 
-例如，`ex-ui 0.1.0-dev` 表示开发构建，`+` 后可能附有提交标识。节点字段 `panelVersion` 表示用于兼容性判断的上游基础版本（当前为 `3.13.5`）。Xray 有独立的版本号。
+例如，`ex-ui 0.1.0-dev` 表示开发构建，`+` 后可能附有提交标识。节点字段 `panelVersion` 表示用于兼容性判断的上游基础版本（当前为 `3.13.5`）。Xray 有独立的版本号。 [版本字段与通知渠道](/zh/docs/guide/differences)。
 
 若可以登录但 Xray 显示 `error` 和 `Unknown`，请检查日志和可执行文件路径。原生安装需要从 `build` 目录启动，确保 `bin/xray-linux-arm64` 有执行权限，且同目录下有 `geoip.dat` 和 `geosite.dat`。缺少内核时面板仍可登录。
 

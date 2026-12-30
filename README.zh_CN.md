@@ -27,7 +27,7 @@ ex-ui 是 [3x-ui](https://github.com/MHSanaei/3x-ui) 的独立分支。可执行
 
 ## 快速开始
 
-ex-ui 暂未提供预编译版本。安装脚本、内置更新程序和仓库根目录的 `docker-compose.yml` 均用于 3x-ui。
+请在 `deploy/compose` 中从源码构建 ex-ui。本仓库的 `install.sh` 需要已发布的 ex-ui 归档及校验文件，目前尚未提供。请手动更新面板。
 
 如果需要 **PostgreSQL 16**、自定义端口或指定提交，请在启动前使用[命令生成器](https://ex-ui.ekho.name/zh/docs/guide/installation/)。配置 PostgreSQL 需要 OpenSSL。请妥善保管 `deploy/compose/.env`。切换项目不会迁移数据库中的数据。
 

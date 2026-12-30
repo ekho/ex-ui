@@ -4,7 +4,9 @@ description: 使用 Docker Compose 配合 SQLite 或 PostgreSQL 16 构建 ex-ui�
 icon: Download
 ---
 
-首次安装建议使用 **Docker Compose 和 SQLite**。目前 ex-ui 尚未发布预构建版本。上游的 `install.sh` 和 MHSanaei 镜像安装的是 3x-ui。请在干净的 Linux 环境中操作，不要接入现有面板正在使用的数据库。
+首次安装建议在干净的 Linux 环境中使用 **Docker Compose 和 SQLite**。请单独保留已有数据库。ex-ui 尚未发布版本，请按照下文从源码构建。
+
+[ex-ui 安装脚本](https://github.com/ekho/ex-ui/blob/main/install.sh)会在 [ekho/ex-ui 发布页](https://github.com/ekho/ex-ui/releases)查找 `x-ui-linux-<arch>.tar.gz` 及其 `.sha256` 校验文件。无法验证归档时，安装会停止。脚本不会从源码构建面板。MHSanaei 的安装脚本和镜像用于 3x-ui。参见[与 3x-ui 的区别](/zh/docs/guide/differences)。
 
 请先安装 Git。在空目录中运行生成的命令，或按下方步骤手动安装。两种方式任选其一。
 

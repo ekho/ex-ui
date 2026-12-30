@@ -1,0 +1,37 @@
+---
+title: Differences from 3x-ui
+description: How ex-ui builds, updates and reports versions to managed nodes.
+icon: GitFork
+---
+
+ex-ui is an independent fork of [3x-ui](https://github.com/MHSanaei/3x-ui). It has its own build and update process. Managing clients, subscriptions and shared routing rules was already part of 3x-ui 3.13.5.
+
+## Which files should I use?
+
+| Task | In ex-ui |
+| --- | --- |
+| New installation | [Build from source](/docs/guide/installation). Use `deploy/compose` for SQLite or PostgreSQL 16. The root Compose file uses different services and storage. |
+| Update | [Back up and rebuild](/docs/guide/update-uninstall) on each host. The panel and API cannot install updates locally or on a node. |
+| Move from 3x-ui | Keep the original data separate. The ex-ui installer refuses an existing 3x-ui installation. See [migration](/docs/help/migration). |
+
+The executable is still `x-ui`, the SQLite file is `x-ui.db` and panel variables use `XUI_*`. A matching filename does not establish database compatibility.
+
+## Why are there several versions?
+
+Open **ex-ui releases** on the overview page. For example, an ex-ui build can show all three of the following at once.
+
+| Field | Example | Meaning |
+| --- | --- | --- |
+| `productVersion` | `0.1.0-dev` | ex-ui development build. A suffix such as `+abcd1234` identifies the source revision. |
+| `panelVersion` | `3.13.5` | Upstream base used for node feature checks. |
+| Xray | `26.12.22` | Version of the separately managed core. |
+
+On the Nodes page, older peers may report only `panelVersion`. Do not compare it with the ex-ui release number. For example, a requirement of 3.7.0 for an AmneziaWG node refers to the compatibility base. Check the [node requirements](/docs/operations/multi-node) before updating.
+
+## Release notifications
+
+By default the panel checks [ex-ui releases](https://github.com/ekho/ex-ui/releases) for stable versions. Turn on **Include release candidates (RC)** to include numbered candidates as well. The old Dev setting does not enable RC.
+
+`ex-v0.1.0` and `ex-v0.1.0-rc.1` illustrate the tag format. No ex-ui release has been published yet. An empty list means no release matched the channel. A failed check means the panel could not retrieve a valid list. Neither changes the running build. For source installations, record the Git commit and follow the manual update guide.
+
+A development build can show a published version for reference, but the panel does not mark a Git commit as out of date by comparing it with a release tag.

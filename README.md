@@ -27,7 +27,7 @@ ex-ui is an independent fork of [3x-ui](https://github.com/MHSanaei/3x-ui). The 
 
 ## Quick Start
 
-There are no prebuilt ex-ui releases yet. The upstream installer, built-in updater and root `docker-compose.yml` target 3x-ui.
+Build ex-ui from source in `deploy/compose`. This repository’s `install.sh` requires a published ex-ui archive and checksum. None are available yet. Panel updates are manual.
 
 For **PostgreSQL 16**, a custom port or a specific commit, use the [command generator](https://ex-ui.ekho.name/docs/guide/installation/) **before** starting. PostgreSQL setup requires OpenSSL. Keep `deploy/compose/.env` private. Switching database projects does not migrate data.
 

@@ -4,7 +4,9 @@ description: Build ex-ui with Docker Compose and SQLite or PostgreSQL 16, or run
 icon: Download
 ---
 
-For a new installation, start with **Docker Compose and SQLite**. There are no prebuilt ex-ui releases yet. The upstream `install.sh` and MHSanaei images install 3x-ui. Use a clean Linux environment and keep existing panel databases separate.
+Start with **Docker Compose and SQLite** on a clean Linux host. Keep existing databases separate. Until ex-ui publishes a release, build from source using the commands below.
+
+The [ex-ui installer](https://github.com/ekho/ex-ui/blob/main/install.sh) looks for `x-ui-linux-<arch>.tar.gz` and its `.sha256` file in [ekho/ex-ui releases](https://github.com/ekho/ex-ui/releases). It stops if it cannot verify the archive. It does not build the checkout. The installer and images from MHSanaei provide 3x-ui. See [differences from 3x-ui](/docs/guide/differences).
 
 Use the generator with Git in an empty directory, or follow the manual steps below. Do not run both.
 

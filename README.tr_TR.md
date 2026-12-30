@@ -27,7 +27,7 @@ ex-ui, [3x-ui](https://github.com/MHSanaei/3x-ui) projesinin bağımsız bir ça
 
 ## Hızlı Başlangıç
 
-Henüz ex-ui için hazır sürüm yayımlanmadı. Kurulum betiği, yerleşik güncelleyici ve depo kökündeki `docker-compose.yml` dosyası 3x-ui içindir.
+ex-ui’yi `deploy/compose` dizininde kaynak koddan derleyin. Bu depodaki `install.sh` için ex-ui sürüm arşivi ve sağlama toplamı dosyası gerekir. Bu dosyalar henüz yayımlanmadı. Paneli elle güncelleyin.
 
 **PostgreSQL 16**, farklı bir bağlantı noktası veya belirli bir commit için başlamadan önce [komut oluşturucuyu](https://ex-ui.ekho.name/docs/guide/installation/) kullanın. PostgreSQL kurulumu için OpenSSL gerekir. `deploy/compose/.env` dosyasını gizli tutun. Projeyi değiştirmek verileri diğer veritabanına taşımaz.
 

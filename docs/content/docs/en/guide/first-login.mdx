@@ -36,7 +36,7 @@ docker compose exec ex-ui /app/x-ui -v
 docker compose logs --tail 80 ex-ui
 ```
 
-For example, `ex-ui 0.1.0-dev` identifies a development build. A revision may follow `+`. The node field `panelVersion` reports the upstream compatibility base (currently `3.13.5`). Xray has its own version.
+For example, `ex-ui 0.1.0-dev` identifies a development build. A revision may follow `+`. The node field `panelVersion` reports the upstream compatibility base (currently `3.13.5`). Xray has its own version. [Version fields and release channels](/docs/guide/differences).
 
 If login works but Xray reports `error` and `Unknown`, inspect the logs and executable path. For a native build, run from `build`, check execute permissions on `bin/xray-linux-arm64` and look for `geoip.dat` and `geosite.dat` beside it. Login can succeed without the core.
 

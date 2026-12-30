@@ -52,6 +52,6 @@ and save the dump outside the checkout. Verify the archive before relying on it.
   and local configuration. Record the current Git revision. Update the checkout
   to the desired revision, then run `docker compose up -d --build` from this
   directory with the same project and environment. Check login, data and Xray
-  again. The built-in updater still targets upstream 3x-ui.
+  again. The release channel controls notifications only.
 - `docker compose down` keeps named volumes. Adding `-v` deletes them.
   After a schema change, rollback may also require restoring the matching backup.

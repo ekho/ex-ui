@@ -1,6 +1,6 @@
 # Contributing to ex-ui
 
-For a working panel, use the [installation guide](https://ex-ui.ekho.name/docs/guide/installation/) or the [Compose instructions](deploy/compose/). The homepage and guide generate commands for the same source builds. The root Compose file, installer and built-in updater still target upstream 3x-ui.
+For a working panel, use the [installation guide](https://ex-ui.ekho.name/docs/guide/installation/) or the [Compose instructions](deploy/compose/). The homepage and guide generate commands for the same source builds. Use `deploy/compose` for local builds. The root Compose file uses different storage. The ex-ui installer needs published release assets, and the panel only notifies you about updates.
 
 For changes to the site, start with [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). The steps below set up a development panel.
 

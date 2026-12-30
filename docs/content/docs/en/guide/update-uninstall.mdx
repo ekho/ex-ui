@@ -4,7 +4,7 @@ description: Save the working ex-ui image and data, rebuild the panel, and resto
 icon: RefreshCw
 ---
 
-Rebuild ex-ui on each host. Both `updatePanel` endpoints refuse installation, even with `node-admin`. Do not use the upstream `x-ui` menu to update the fork. [Check the product version](/docs/guide/first-login) separately from the `3.13.x` compatibility base.
+Rebuild on each host. Both `updatePanel` endpoints refuse installation, even with `node-admin`. [Stable and RC channels](/docs/guide/differences) affect notifications only. The `x-ui update` command is for installations managed by the release script. It needs published assets and does not update a source build or a Compose project.
 
 ## Save the working version
 
@@ -95,7 +95,7 @@ Check login on [local port 12054](http://127.0.0.1:12054/), Xray and data before
 
 ## Native installation
 
-Stop the process with Ctrl+C. Save the entire `build` directory, `XUI_DB_FOLDER`, keys and startup settings. [Build the new version](/docs/guide/installation) separately. Test on a data copy first. To roll back, stop the new process and run the saved build against the matching database copy. The same commit can fetch different mtg-multi releases and geodata.
+Stop the process with Ctrl+C. Save the entire `build` directory, `XUI_DB_FOLDER`, keys and startup settings. [Build the new version](/docs/guide/installation) separately. Test on a data copy first. To roll back, stop the new process and run the saved build against the matching database copy. `DockerInit.sh` verifies Xray, mtg-multi and geodata against `deploy/image/downloads.lock` in the selected commit.
 
 ## Removal
 
