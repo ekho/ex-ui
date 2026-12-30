@@ -1,10 +1,10 @@
 ---
 title: لینک‌های اشتراک‌گذاری
-description: قالب‌های لینک اشتراک‌گذاری 3x-ui (vless، vmess، trojan، ss، hysteria2، mtproto)، متغیرهای قالب توضیحات، و بازرس لینک درون‌مرورگری.
+description: قالب‌های لینک اشتراک‌گذاری ex-ui (vless، vmess، trojan، ss، hysteria2، mtproto)، متغیرهای قالب توضیحات، و بازرس لینک درون‌مرورگری.
 icon: Link
 ---
 
-3x-ui برای هر کلاینت یک **لینک اشتراک‌گذاری** (و کد QR) تولید می‌کند. برنامه‌های کلاینت
+ex-ui برای هر کلاینت یک **لینک اشتراک‌گذاری** (و کد QR) تولید می‌کند. برنامه‌های کلاینت
 مانند v2rayNG، Hiddify و Mihomo این لینک‌ها را برای پیکربندی خودشان وارد می‌کنند.
 
 ## قالب‌های لینک
@@ -77,6 +77,10 @@ icon: Link
 ## مرتبط
 
 <Cards>
-  <Card title="REALITY" href="/docs/config/reality" description="یک پیکربندی و لینک VLESS + REALITY بسازید." />
-  <Card title="اشتراک" href="/docs/config/subscription" description="همه‌ی لینک‌های یک کلاینت را از یک URL ارائه دهید." />
+  <Card title="REALITY" href="/fa/docs/config/reality" description="یک پیکربندی و لینک VLESS + REALITY بسازید." />
+  <Card title="اشتراک" href="/fa/docs/config/subscription" description="همه‌ی لینک‌های یک کلاینت را از یک URL ارائه دهید." />
 </Cards>
+
+## ورود SOCKS و HTTP
+
+در ویرایشگر خروجی از **JSON → Import** نشانی را وارد کنید. میزبان، اطلاعات ورود و برچسب را بررسی کنید. در `socks5://` نام را Xray و در `socks5h://` پراکسی حل می‌کند. درگاه پیش‌فرض SOCKS برابر ۱۰۸۰ و `http://` برابر ۸۰ است. نویسه‌های خاص نام و رمز را جدا کد کنید، مانند `%40` برای `@`.

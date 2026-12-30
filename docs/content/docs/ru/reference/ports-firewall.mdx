@@ -1,8 +1,10 @@
 ---
 title: Порты и брандмауэр
-description: Порты, которые 3x-ui использует по умолчанию, и готовые правила ufw / nftables для их открытия.
+description: Порты, которые ex-ui использует по умолчанию, и готовые правила ufw / nftables для их открытия.
 icon: Network
 ---
+
+Выполните `docker compose ps` в `deploy/compose`. По умолчанию опубликована только панель на `127.0.0.1:2053`. Порт хоста задаёт `EX_UI_PORT`. Для подписки и входящих подключений отдельно опубликуйте нужные порты TCP или UDP. Одного правила на хосте недостаточно.
 
 Открывайте только те порты, которые действительно используете. Ниже приведены
 распространённые порты и генератор правил для `ufw` и `nftables`.
@@ -21,16 +23,15 @@ icon: Network
 
 ## Генерация правил брандмауэра
 
-<FirewallRulesGenerator />
-
 <Callout type="warn">
-  Всегда разрешайте SSH до включения политики запрета по умолчанию и проверяйте из
-  второй сессии, чтобы случайно не заблокировать себе доступ.
+  Сверьте порт SSH (в примере `22`) и оставьте второй сеанс открытым. Не применяйте этот пример nftables на хосте Docker. Команда `flush ruleset` удаляет действующие правила, включая сетевые правила Docker. Перед настройкой UFW для опубликованных портов проверьте [порядок фильтрации в Docker](https://docs.docker.com/engine/network/packet-filtering-firewalls/).
 </Callout>
+
+<FirewallRulesGenerator />
 
 ## Смотрите также
 
 <Cards>
-  <Card title="Безопасность" href="/docs/operations/security" description="Fail2ban, ограничения по IP и усиление защиты." />
-  <Card title="Переменные окружения" href="/docs/reference/env-vars" description="XUI_PORT и другие." />
+  <Card title="Безопасность" href="/ru/docs/operations/security" description="Fail2ban, ограничения по IP и усиление защиты." />
+  <Card title="Переменные окружения" href="/ru/docs/reference/env-vars" description="XUI_PORT и другие." />
 </Cards>

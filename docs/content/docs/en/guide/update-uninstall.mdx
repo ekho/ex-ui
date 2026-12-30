@@ -4,7 +4,7 @@ description: Save the working ex-ui image and data, rebuild the panel, and resto
 icon: RefreshCw
 ---
 
-Update from source. The built-in updater and `x-ui` menu still target 3x-ui. We tested a rebuild from panel version 3.13.0 to 3.13.5 on Linux ARM64 with SQLite and PostgreSQL 16. These are panel versions, not ex-ui release tags.
+Rebuild ex-ui on each host. Both `updatePanel` endpoints refuse installation, even with `node-admin`. Do not use the upstream `x-ui` menu to update the fork. [Check the product version](/docs/guide/first-login) separately from the `3.13.x` compatibility base.
 
 ## Save the working version
 

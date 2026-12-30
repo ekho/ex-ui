@@ -1,11 +1,10 @@
 ---
 title: Справочник по API
-description: REST API панели 3x-ui — аутентификация, входящие подключения, клиенты, статистика сервера и многое другое, сгенерировано из спецификации OpenAPI.
+description: REST API панели ex-ui — аутентификация, входящие подключения, клиенты, статистика сервера и многое другое, сгенерировано из спецификации OpenAPI.
 icon: Webhook
 ---
 
-Панель 3x-ui предоставляет REST API для автоматизации. Эти страницы сгенерированы
-из спецификации OpenAPI самой панели, поэтому они всегда соответствуют документированной схеме.
+Для автоматизации ex-ui используйте REST API. Перед вызовом метода, зависящего от версии, сверьтесь со схемой OpenAPI целевой панели.
 
 ## Аутентификация
 
@@ -16,8 +15,7 @@ icon: Webhook
 Authorization: Bearer <token>
 ```
 
-Создавайте API-токены в панели; они дают права полного администратора, поэтому храните их
-в безопасности. См. [API-токены](/docs/reference/api/api-tokens).
+Выберите минимальные [права токена](/ru/docs/reference/api/api-tokens). `monitor` читает статус и метрики, `node-sync` синхронизирует узлы, `node-admin` дополнительно разрешает перезапуск панели и общую маршрутизацию, а `admin` даёт полный доступ к API. Сохраните секрет при создании. Установить обновление панели через API нельзя.
 
 Сформируйте аутентифицированный запрос для любого из приведённых ниже эндпоинтов:
 
@@ -26,12 +24,12 @@ Authorization: Bearer <token>
 ## Просмотр по разделам
 
 <Cards>
-  <Card title="Аутентификация" href="/docs/reference/api/authentication" />
-  <Card title="Входящие подключения" href="/docs/reference/api/inbounds" />
-  <Card title="Клиенты" href="/docs/reference/api/clients" />
-  <Card title="Сервер" href="/docs/reference/api/server" />
-  <Card title="Настройки" href="/docs/reference/api/settings" />
-  <Card title="Настройки Xray" href="/docs/reference/api/xray-settings" />
+  <Card title="Аутентификация" href="/ru/docs/reference/api/authentication" />
+  <Card title="Входящие подключения" href="/ru/docs/reference/api/inbounds" />
+  <Card title="Клиенты" href="/ru/docs/reference/api/clients" />
+  <Card title="Сервер" href="/ru/docs/reference/api/server" />
+  <Card title="Настройки" href="/ru/docs/reference/api/settings" />
+  <Card title="Настройки Xray" href="/ru/docs/reference/api/xray-settings" />
 </Cards>
 
 <Callout type="info">

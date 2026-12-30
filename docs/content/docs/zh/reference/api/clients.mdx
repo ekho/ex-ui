@@ -1,532 +1,1288 @@
 ---
 title: 客户端
-description: >-
-  将客户端作为一等实体进行管理，可将其挂载到一个或多个入站。单条客户端记录会驱动其所属
-  每个入站中的 settings.clients 条目。相关端点位于 /panel/api/clients 之下。
+description: 将客户端作为一等实体进行管理，可将其挂载到一个或多个入站。单条客户端记录会驱动其所属 每个入站中的 settings.clients
+  条目。相关端点位于 /panel/api/clients 之下。
 full: true
 _openapi:
   preload:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: >-
-        列出每个客户端及其挂载的入站 ID 和流量记录。reverse 字段若已设置，将以嵌套 JSON
-        对象的形式返回（写入时仍接受旧版的 JSON 编码字符串形式）。
-      url: >-
-        #list-every-client-with-its-attached-inbound-ids-and-traffic-record-the-reverse-field-if-set-is-returned-as-a-nested-json-object-legacy-json-encoded-string-form-is-still-accepted-on-write
+      title: 列出每个客户端及其挂载的入站 ID 和流量记录。reverse 字段若已设置，将以嵌套 JSON 对象的形式返回（写入时仍接受旧版的 JSON
+        编码字符串形式）。
+      url: "#list-every-client-with-its-attached-inbound-ids-and-traffic-record-the-r\
+        everse-field-if-set-is-returned-as-a-nested-json-object-legacy-json-enc\
+        oded-string-form-is-still-accepted-on-write"
     - depth: 2
-      title: >-
-        在服务端对客户端进行筛选、排序和分页。每一项都是精简记录（不含
-        uuid/password/auth/flow/security/reverse/tgId），因此客户端页面只需几 KB
-        即可承载约 25 行，而无需返回整张表。响应中还包含一个基于完整数据库行集计算的汇总，
-        这样在用户分页或筛选时仪表盘计数器仍保持稳定。每页上限为 200；可调用 /get/:email
-        获取某个客户端用于编辑/信息弹窗的完整载荷。
-      url: >-
-        #filter-sort-and-paginate-clients-on-the-server-each-item-is-a-slim-row-no-uuidpasswordauthflowsecurityreversetgid-so-the-clients-page-can-ship-25-ish-rows-in-a-few-kb-instead-of-the-full-table-the-response-also-includes-a-summary-computed-across-the-full-db-row-set-so-dashboard-counters-stay-stable-as-the-user-paginates-or-filters-page-size-capped-at-200-fetch-getemail-to-obtain-the-full-per-client-payload-for-an-editinfo-modal
+      title: List up to 100 clients for the inbound attachment picker. Counts
+        distinguish filtered rows and all eligible clients. A freeze request
+        returns only the eligible count, maximum ID and a scope token covering
+        the eligible IDs that match the given search and group for the chosen
+        source and targets.
+      url: "#list-up-to-100-clients-for-the-inbound-attachment-picker-counts-distingu\
+        ish-filtered-rows-and-all-eligible-clients-a-freeze-request-returns-onl\
+        y-the-eligible-count-maximum-id-and-a-scope-token-covering-the-eligible\
+        -ids-that-match-the-given-search-and-group-for-the-chosen-source-and-ta\
+        rgets"
     - depth: 2
-      title: >-
-        按 email 获取单个客户端，包括它所挂载的入站 ID 和外部配置 ID。
-      url: >-
-        #fetch-one-client-by-email-including-the-inbound-ids-and-external-config-ids-it-is-attached-to
+      title: Return up to 50 client emails for the routing rule user picker.
+      url: "#return-up-to-50-client-emails-for-the-routing-rule-user-picker"
     - depth: 2
-      title: >-
-        在一次调用中创建一个新客户端并将其挂载到一个或多个入站。请求体为 JSON。各协议的密钥在省略时由服务端生成，因此调用方只需发送通用字段。
-      url: >-
-        #create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-call-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
+      title: "Filter, sort, and paginate clients on the server. Each item is a slim
+        row (no uuid/password/auth/flow/security/reverse/tgId) so the clients
+        page can ship 25-ish rows in a few KB instead of the full table. The
+        response also includes a summary computed across the full DB row set so
+        dashboard counters stay stable as the user paginates or filters: the
+        *Count fields are exact, while the email arrays beside them stop at 200
+        entries so the payload does not grow with the panel. Page size capped at
+        200; fetch /get/:email to obtain the full per-client payload for an
+        edit/info modal."
+      url: "#filter-sort-and-paginate-clients-on-the-server-each-item-is-a-slim-row-n\
+        o-uuidpasswordauthflowsecurityreversetgid-so-the-clients-page-can-ship-\
+        25-ish-rows-in-a-few-kb-instead-of-the-full-table-the-response-also-inc\
+        ludes-a-summary-computed-across-the-full-db-row-set-so-dashboard-counte\
+        rs-stay-stable-as-the-user-paginates-or-filters-the-count-fields-are-ex\
+        act-while-the-email-arrays-beside-them-stop-at-200-entries-so-the-paylo\
+        ad-does-not-grow-with-the-panel-page-size-capped-at-200-fetch-getemail-\
+        to-obtain-the-full-per-client-payload-for-an-editinfo-modal"
     - depth: 2
-      title: >-
-        按 email 更新现有客户端。变更会传播到每个挂载的入站。请求体为 JSON 客户端载荷：
-        省略的字段保留当前值，显式的零值、空值或 null 会清除该字段（例外见下文）。
-      url: >-
-        #update-an-existing-client-by-email-changes-propagate-to-every-attached-inbound-body-is-the-json-client-payload-omitted-fields-keep-their-current-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except-as-noted-below
+      title: 按 email 获取单个客户端，包括它所挂载的入站 ID 和外部配置 ID。
+      url: "#fetch-one-client-by-email-including-the-inbound-ids-and-external-config-\
+        ids-it-is-attached-to"
     - depth: 2
-      title: >-
-        按 email 删除客户端。将其从每个挂载的入站中移除，并删除其流量记录，除非传入
-        keepTraffic=1。
-      url: >-
-        #delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drops-its-traffic-record-unless-keeptraffic1-is-passed
+      title: Fetch one client by email, including the inbound IDs and external config
+        IDs it is attached to.
+      url: "#fetch-one-client-by-email-including-the-inbound-ids-and-external-config-\
+        ids-it-is-attached-to-1"
     - depth: 2
-      title: >-
-        将现有客户端挂载到一个或多个额外的入站。请求体为 JSON。
-      url: >-
-        #attach-an-existing-client-to-one-or-more-additional-inbounds-body-is-json
+      title: Fetch clients by subscription ID.
+      url: "#fetch-clients-by-subscription-id"
+    - depth: 2
+      title: Fetch clients by Telegram user ID. Returns an array since multiple
+        clients can share the same Telegram ID.
+      url: "#fetch-clients-by-telegram-user-id-returns-an-array-since-multiple-client\
+        s-can-share-the-same-telegram-id"
+    - depth: 2
+      title: Look up current subscription identities for selected client emails.
+      url: "#look-up-current-subscription-identities-for-selected-client-emails"
+    - depth: 2
+      title: 在一次调用中创建一个新客户端并将其挂载到一个或多个入站。请求体为 JSON。各协议的密钥在省略时由服务端生成，因此调用方只需发送通用字段。
+      url: "#create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-ca\
+        ll-body-is-json-per-protocol-secrets-are-generated-server-side-when-omi\
+        tted-so-callers-can-send-only-the-universal-fields"
+    - depth: 2
+      title: Preview client auto-renewal dates without saving or resetting anything.
+      url: "#preview-client-auto-renewal-dates-without-saving-or-resetting-anything"
+    - depth: 2
+      title: 按 email 更新现有客户端。变更会传播到每个挂载的入站。请求体为 JSON 客户端载荷： 省略的字段保留当前值，显式的零值、空值或 null
+        会清除该字段（例外见下文）。
+      url: "#update-an-existing-client-by-email-changes-propagate-to-every-attached-i\
+        nbound-body-is-the-json-client-payload-omitted-fields-keep-their-curren\
+        t-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except\
+        -as-noted-below"
+    - depth: 2
+      title: "Update an existing client by email. Changes propagate to every attached
+        inbound. Body is the JSON client payload: omitted fields keep their
+        current values, and an explicit zero, empty or null value clears a
+        field, except as noted below."
+      url: "#update-an-existing-client-by-email-changes-propagate-to-every-attached-i\
+        nbound-body-is-the-json-client-payload-omitted-fields-keep-their-curren\
+        t-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except\
+        -as-noted-below-1"
+    - depth: 2
+      title: 按 email 删除客户端。将其从每个挂载的入站中移除，并删除其流量记录，除非传入 keepTraffic=1。
+      url: "#delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drop\
+        s-its-traffic-record-unless-keeptraffic1-is-passed"
+    - depth: 2
+      title: Delete a client by email. Removes it from every attached inbound and
+        drops its traffic record unless keepTraffic=1 is passed.
+      url: "#delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drop\
+        s-its-traffic-record-unless-keeptraffic1-is-passed-1"
+    - depth: 2
+      title: Apply a client delete against the receiver record previously identified
+        by a node push.
+      url: "#apply-a-client-delete-against-the-receiver-record-previously-identified-\
+        by-a-node-push"
+    - depth: 2
+      title: Conditionally retire an unattached master-owned replica matching the
+        frozen original identity and master GUID.
+      url: "#conditionally-retire-an-unattached-master-owned-replica-matching-the-fro\
+        zen-original-identity-and-master-guid"
+    - depth: 2
+      title: 将现有客户端挂载到一个或多个额外的入站。请求体为 JSON。
+      url: "#attach-an-existing-client-to-one-or-more-additional-inbounds-body-is-jso\
+        n"
     - depth: 2
       title: 在不删除客户端的前提下，将其从一个或多个入站上分离。
-      url: '#detach-a-client-from-one-or-more-inbounds-without-deleting-the-client'
+      url: "#detach-a-client-from-one-or-more-inbounds-without-deleting-the-client"
     - depth: 2
-      title: >-
-        替换某客户端的外部链接（在其订阅中呈现的按客户端分享链接和远程订阅 URL）。发送完整
-        集合；服务端会替换所有记录。
-      url: >-
-        #replace-a-clients-external-links-per-client-share-links-and-remote-subscription-urls-surfaced-in-their-subscription-sends-the-full-set-the-server-replaces-all-rows
+      title: Replace a client's external links and external subscriptions. Sends the
+        full set; the server replaces all rows. Disabled rows stay saved for
+        editing but are not emitted in generated subscriptions. The owning
+        client's disabled or expired state also stops these rows from being
+        emitted on future subscription fetches; credentials already imported by
+        an app remain valid until the external provider revokes them.
+      url: "#replace-a-clients-external-links-and-external-subscriptions-sends-the-fu\
+        ll-set-the-server-replaces-all-rows-disabled-rows-stay-saved-for-editin\
+        g-but-are-not-emitted-in-generated-subscriptions-the-owning-clients-dis\
+        abled-or-expired-state-also-stops-these-rows-from-being-emitted-on-futu\
+        re-subscription-fetches-credentials-already-imported-by-an-app-remain-v\
+        alid-until-the-external-provider-revokes-them"
     - depth: 2
-      title: >-
-        全局重置每个客户端的上行/下行计数器。配额和到期时间不受影响。若有任何计数器实际发生
-        变动，则触发一次 Xray 重启。
-      url: >-
-        #reset-the-updown-counters-for-every-client-globally-quotas-and-expiry-are-not-affected-triggers-an-xray-restart-if-any-counter-actually-moved
+      title: List WireGuard devices and their per-inbound addresses.
+      url: "#list-wireguard-devices-and-their-per-inbound-addresses"
     - depth: 2
-      title: >-
-        删除所有流量配额已耗尽（在禁用重置时，used >= total）或已过期的客户端。返回删除
-        数量，并在任一客户端位于运行中的入站时触发一次 Xray 重启。
-      url: >-
-        #delete-every-client-whose-traffic-quota-is-exhausted-used--total-when-reset-is-disabled-or-whose-expiry-has-passed-returns-the-deleted-count-and-triggers-an-xray-restart-when-any-client-was-on-a-running-inbound
+      title: Create a WireGuard device on every attached WireGuard inbound.
+      url: "#create-a-wireguard-device-on-every-attached-wireguard-inbound"
     - depth: 2
-      title: >-
-        删除所有未挂载到任何入站的客户端，连同其流量记录、IP 日志和外部链接一并删除。适用于
-        清理在其入站被移除后处于未挂载状态的客户端。返回删除数量。无法撤销。
-      url: >-
-        #delete-every-client-that-is-not-attached-to-any-inbound-along-with-its-traffic-record-ip-log-and-external-links-useful-for-clearing-clients-left-unattached-after-their-inbounds-were-removed-returns-the-deleted-count-cannot-be-undone
+      title: Set the maximum number of WireGuard devices.
+      url: "#set-the-maximum-number-of-wireguard-devices"
     - depth: 2
-      title: >-
-        以 {client, inboundIds} 数组的形式返回每个客户端——与 /bulkCreate 和 /import
-        接受的形态相同——因此该载荷可原样回传至 /import。未挂载任何入站的客户端也会包含在内，
-        其 inboundIds 列表为空。UI 会在 CodeMirror 查看器中展示（复制/下载）；程序化调用方
-        则可在 obj 中获取该数组。
-      url: >-
-        #return-every-client-as-a-client-inboundids-array--the-same-shape-bulkcreate-and-import-accept--so-the-payload-round-trips-straight-back-through-import-clients-with-no-inbound-attachment-are-included-with-an-empty-inboundids-list-the-ui-shows-this-in-a-codemirror-viewer-copy--download-programmatic-callers-get-the-array-in-obj
+      title: Rename or enable a WireGuard device.
+      url: "#rename-or-enable-a-wireguard-device"
     - depth: 2
-      title: >-
-        从 JSON 请求体 { "data": "<json>" } 导入客户端，其中 data 是由 /export 生成的
-        字符串编码数组（[{client, inboundIds}]）。带有 inboundIds 的项会被创建并挂载到
-        这些入站；inboundIds 列表为空的项会作为未挂载的客户端记录还原。已存在的 email
-        绝不会被覆盖——它们会在 skipped 中返回。若任一目标入站处于运行中，则在最后触发一次
+      title: Delete an additional WireGuard device and release its address.
+      url: "#delete-an-additional-wireguard-device-and-release-its-address"
+    - depth: 2
+      title: 全局重置每个客户端的上行/下行计数器。配额和到期时间不受影响。若有任何计数器实际发生 变动，则触发一次 Xray 重启。
+      url: "#reset-the-updown-counters-for-every-client-globally-quotas-and-expiry-ar\
+        e-not-affected-triggers-an-xray-restart-if-any-counter-actually-moved"
+    - depth: 2
+      title: 删除所有流量配额已耗尽（在禁用重置时，used >= total）或已过期的客户端。返回删除 数量，并在任一客户端位于运行中的入站时触发一次
         Xray 重启。
-      url: >-
-        #import-clients-from-a-json-body--data-json--where-data-is-a-string-encoded-array-produced-by-export-client-inboundids-items-with-inboundids-are-created-and-attached-to-those-inbounds-items-with-an-empty-inboundids-list-are-restored-as-unattached-client-records-existing-emails-are-never-overwritten--they-are-returned-in-skipped-triggers-a-single-xray-restart-at-the-end-if-any-target-inbound-was-running
+      url: "#delete-every-client-whose-traffic-quota-is-exhausted-used--total-when-re\
+        set-is-disabled-or-whose-expiry-has-passed-returns-the-deleted-count-an\
+        d-triggers-an-xray-restart-when-any-client-was-on-a-running-inbound"
     - depth: 2
-      title: >-
-        在一次调用中为多个客户端调整到期时间和/或流量配额。addDays/addBytes 可为负值。对于
-        到期无限（expiryTime=0）或流量无限（totalGB=0）的客户端，会跳过相应字段——批量延期
-        绝不会将无限转为有限。可选的 flow 指令会为每个客户端设置 XTLS flow："none" 将其清除，
-        "xtls-rprx-vision"/"xtls-rprx-vision-udp443" 在入站支持时将其设置（省略或传 "" 则
-        保持不变）。返回调整数量和按 email 的跳过原因。
-      url: >-
-        #shift-expiry-andor-traffic-quota-for-many-clients-in-one-call-adddaysaddbytes-may-be-negative-clients-with-unlimited-expiry-expirytime0-or-unlimited-traffic-totalgb0-are-skipped-for-the-corresponding-field--bulk-extend-never-converts-unlimited-to-limited-the-optional-flow-directive-sets-the-xtls-flow-on-every-client-none-clears-it-xtls-rprx-visionxtls-rprx-vision-udp443-set-it-where-the-inbound-supports-it-omit-or--to-leave-it-unchanged-returns-the-adjusted-count-and-per-email-skip-reasons
+      title: Delete every client that is not attached to any inbound, along with its
+        traffic record, IP log, HWID devices, and external links. Useful for
+        clearing clients left unattached after their inbounds were removed.
+        Returns the deleted count. Cannot be undone.
+      url: "#delete-every-client-that-is-not-attached-to-any-inbound-along-with-its-t\
+        raffic-record-ip-log-hwid-devices-and-external-links-useful-for-clearin\
+        g-clients-left-unattached-after-their-inbounds-were-removed-returns-the\
+        -deleted-count-cannot-be-undone"
     - depth: 2
-      title: >-
-        在一次调用中启用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中
-        的 Xray（本地或远程节点）会被更新以添加每个用户。请注意，启用一个配额已耗尽或已过期的
-        客户端只会翻转标志——流量循环会在下一个周期再次将其禁用。返回变更数量和按 email 的
-        跳过原因。
-      url: >-
-        #enable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-add-each-user-note-that-enabling-a-client-whose-quota-is-exhausted-or-whose-expiry-has-passed-only-flips-the-flag--the-traffic-loop-will-disable-it-again-on-the-next-tick-returns-the-changed-count-and-per-email-skip-reasons
+      title: Read-only bounded keyset audit of unattached client records classified by
+        durable provenance.
+      url: "#read-only-bounded-keyset-audit-of-unattached-client-records-classified-b\
+        y-durable-provenance"
     - depth: 2
-      title: >-
-        在一次调用中禁用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中
-        的 Xray（本地或远程节点）会被更新以移除每个用户。返回变更数量和按 email 的跳过原因。
-      url: >-
-        #disable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-remove-each-user-returns-the-changed-count-and-per-email-skip-reasons
+      title: Return every client as a {client, inboundIds, traffic} array — the shape
+        /import accepts — so the payload round-trips straight back through
+        /import. traffic carries the usage counters (up, down, resetCount,
+        lastOnline, lastSubFetch) and is omitted for a client with no traffic
+        row; the quota itself stays in client.totalGB. Clients with no inbound
+        attachment are included with an empty inboundIds list. The UI shows this
+        in a CodeMirror viewer (copy / download); programmatic callers get the
+        array in obj.
+      url: "#return-every-client-as-a-client-inboundids-traffic-array--the-shape-impo\
+        rt-accepts--so-the-payload-round-trips-straight-back-through-import-tra\
+        ffic-carries-the-usage-counters-up-down-resetcount-lastonline-lastsubfe\
+        tch-and-is-omitted-for-a-client-with-no-traffic-row-the-quota-itself-st\
+        ays-in-clienttotalgb-clients-with-no-inbound-attachment-are-included-wi\
+        th-an-empty-inboundids-list-the-ui-shows-this-in-a-codemirror-viewer-co\
+        py--download-programmatic-callers-get-the-array-in-obj"
     - depth: 2
-      title: >-
-        在一次调用中删除多个客户端。服务端会顺序处理该列表，使每次删除都能看到上一次删除已
-        提交的状态——避免了面板侧按 email 扇出时存在的竞态。传入 keepTraffic=true 可在删除
-        后保留 xray_client_traffic 记录。
-      url: >-
-        #delete-many-clients-in-one-call-the-server-processes-the-list-sequentially-so-each-delete-sees-the-committed-state-of-the-previous-one--avoids-the-race-the-per-email-fan-out-had-on-the-panel-side-pass-keeptraffictrue-to-retain-the-xray_client_traffic-rows-after-deletion
+      title: 'Import clients from a JSON body { "data": "<json>" }, where data is a
+        string-encoded array produced by /export ([{client, inboundIds,
+        traffic}]). Items with inboundIds are created and attached to those
+        inbounds; items with an empty inboundIds list are restored as unattached
+        client records. An optional traffic object restores the usage counters,
+        only for clients this import creates. Existing emails are never
+        overwritten — they are returned in skipped, and their live counters are
+        left untouched. Triggers a single Xray restart at the end if any target
+        inbound was running; a failure while restoring counters still reports
+        success=false after the clients were created.'
+      url: "#import-clients-from-a-json-body--data-json--where-data-is-a-string-encod\
+        ed-array-produced-by-export-client-inboundids-traffic-items-with-inboun\
+        dids-are-created-and-attached-to-those-inbounds-items-with-an-empty-inb\
+        oundids-list-are-restored-as-unattached-client-records-an-optional-traf\
+        fic-object-restores-the-usage-counters-only-for-clients-this-import-cre\
+        ates-existing-emails-are-never-overwritten--they-are-returned-in-skippe\
+        d-and-their-live-counters-are-left-untouched-triggers-a-single-xray-res\
+        tart-at-the-end-if-any-target-inbound-was-running-a-failure-while-resto\
+        ring-counters-still-reports-successfalse-after-the-clients-were-created"
     - depth: 2
-      title: >-
-        在一次调用中创建多个客户端。请求体是一个 {client, inboundIds} 载荷的 JSON 数组
-        ——与 /add 接受的形态相同。各项按顺序处理；对于失败的项（例如 email 重复）会返回
-        按 email 的跳过原因。若任一入站处于运行中，则在最后触发一次 Xray 重启。
-      url: >-
-        #create-many-clients-in-one-call-body-is-a-json-array-of-client-inboundids-payloads--the-same-shape-add-accepts-items-are-processed-sequentially-per-email-skip-reasons-are-returned-for-items-that-fail-eg-duplicate-email-triggers-a-single-xray-restart-at-the-end-if-any-inbound-was-running
+      title: 'Shift expiry and/or traffic quota for many clients in one call.
+        addDays/addBytes may be negative. Clients with unlimited expiry
+        (expiryTime=0) or unlimited traffic (totalGB=0) are skipped for the
+        corresponding field — bulk extend never converts unlimited to limited. A
+        client that was auto-disabled solely because it was depleted (expired or
+        over quota) is automatically re-enabled — locally and on its node — when
+        the adjustment lifts it out of depletion; a manually-disabled or
+        still-depleted client is left disabled. The optional flow directive sets
+        the XTLS flow on every client: "none" clears it,
+        "xtls-rprx-vision"/"xtls-rprx-vision-udp443" set it where the inbound
+        supports it (omit or "" to leave it unchanged). The optional limitHwid
+        sets maximum registered devices (0 = unlimited). The optional adTag sets
+        MTProto Telegram sponsor channel ("none" clears). Alternatively, send
+        externalLinks to append external share links and http(s) subscriptions
+        to each selected client in one transaction. This mode cannot be combined
+        with other adjustments. Existing entries, metadata, and ordering are
+        preserved. Duplicates match (kind, value) per client, including repeated
+        input rows; the first entry wins. Missing clients are not written and
+        appear in skipped. externalLinks.added counts inserted rows,
+        externalLinks.skipped counts duplicate rows across found clients,
+        externalLinks.errors counts missing clients, and adjusted counts clients
+        receiving at least one new row. Validation or database failure aborts
+        the whole append without writes. Repeating an append is idempotent and
+        does not restart Xray.'
+      url: "#shift-expiry-andor-traffic-quota-for-many-clients-in-one-call-adddaysadd\
+        bytes-may-be-negative-clients-with-unlimited-expiry-expirytime0-or-unli\
+        mited-traffic-totalgb0-are-skipped-for-the-corresponding-field--bulk-ex\
+        tend-never-converts-unlimited-to-limited-a-client-that-was-auto-disable\
+        d-solely-because-it-was-depleted-expired-or-over-quota-is-automatically\
+        -re-enabled--locally-and-on-its-node--when-the-adjustment-lifts-it-out-\
+        of-depletion-a-manually-disabled-or-still-depleted-client-is-left-disab\
+        led-the-optional-flow-directive-sets-the-xtls-flow-on-every-client-none\
+        -clears-it-xtls-rprx-visionxtls-rprx-vision-udp443-set-it-where-the-inb\
+        ound-supports-it-omit-or--to-leave-it-unchanged-the-optional-limithwid-\
+        sets-maximum-registered-devices-0--unlimited-the-optional-adtag-sets-mt\
+        proto-telegram-sponsor-channel-none-clears-alternatively-send-externall\
+        inks-to-append-external-share-links-and-https-subscriptions-to-each-sel\
+        ected-client-in-one-transaction-this-mode-cannot-be-combined-with-other\
+        -adjustments-existing-entries-metadata-and-ordering-are-preserved-dupli\
+        cates-match-kind-value-per-client-including-repeated-input-rows-the-fir\
+        st-entry-wins-missing-clients-are-not-written-and-appear-in-skipped-ext\
+        ernallinksadded-counts-inserted-rows-externallinksskipped-counts-duplic\
+        ate-rows-across-found-clients-externallinkserrors-counts-missing-client\
+        s-and-adjusted-counts-clients-receiving-at-least-one-new-row-validation\
+        -or-database-failure-aborts-the-whole-append-without-writes-repeating-a\
+        n-append-is-idempotent-and-does-not-restart-xray"
     - depth: 2
-      title: >-
-        在一次调用中将多个客户端加入某个分组。会更新 clients.group_name，并在单个事务中修补
-        每个所属入站的 settings JSON 内匹配的客户端条目。若该分组名尚不存在（无论是在
-        client_groups 中还是作为派生标签），则会将其自动创建为持久化分组。要清除分组标签，
-        请改用 /groups/bulkRemove。
-      url: >-
-        #add-many-clients-to-a-group-in-one-call-updates-clientsgroup_name-and-patches-the-matching-client-entry-inside-every-owning-inbounds-settings-json-in-a-single-transaction-if-the-group-name-does-not-yet-exist-in-client_groups-or-as-a-derived-label-it-is-auto-created-as-a-persistent-group-to-clear-the-group-label-use-groupsbulkremove-instead
+      title: 在一次调用中启用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中 的
+        Xray（本地或远程节点）会被更新以添加每个用户。请注意，启用一个配额已耗尽或已过期的
+        客户端只会翻转标志——流量循环会在下一个周期再次将其禁用。返回变更数量和按 email 的 跳过原因。
+      url: "#enable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applie\
+        d-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or\
+        -remote-node-is-updated-to-add-each-user-note-that-enabling-a-client-wh\
+        ose-quota-is-exhausted-or-whose-expiry-has-passed-only-flips-the-flag--\
+        the-traffic-loop-will-disable-it-again-on-the-next-tick-returns-the-cha\
+        nged-count-and-per-email-skip-reasons"
     - depth: 2
-      title: >-
-        在一次调用中清除多个客户端的分组标签。与 /groups/bulkAdd 相反。客户端本身会保留——
-        仅从 clients.group_name 以及每个所属入站的 settings JSON 中清除分组标签。若某分组的
-        全部成员都被移除，该分组将变为空。
-      url: >-
-        #clear-the-group-label-on-many-clients-in-one-call-inverse-of-groupsbulkadd-clients-themselves-are-kept--only-the-group-label-is-cleared-from-clientsgroup_name-and-from-each-owning-inbounds-settings-json-groups-become-empty-if-all-their-members-are-removed
+      title: 在一次调用中禁用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中 的
+        Xray（本地或远程节点）会被更新以移除每个用户。返回变更数量和按 email 的跳过原因。
+      url: "#disable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-appli\
+        ed-with-a-single-read-modify-write-per-inbound-the-running-xray-local-o\
+        r-remote-node-is-updated-to-remove-each-user-returns-the-changed-count-\
+        and-per-email-skip-reasons"
     - depth: 2
-      title: >-
-        在一次调用中将多个现有客户端挂载到多个入站。每个客户端都保留其身份
-        （email/UUID/password/subId）以及共享的流量记录；所有客户端会在单次 AddInboundClient
-        调用中被添加到一个目标入站。已存在于目标上的客户端会在 skipped 中报告。返回按 email 的
-        attached/skipped/errors 列表，并在任一目标入站处于运行中时触发一次 Xray 重启。
-      url: >-
-        #attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-returns-per-email-attachedskippederrors-lists-and-triggers-a-single-xray-restart-if-any-target-inbound-was-running
+      title: Delete clients identified by emails or by a server-resolved group. Set
+        keepTraffic to retain client counters.
+      url: "#delete-clients-identified-by-emails-or-by-a-server-resolved-group-set-ke\
+        eptraffic-to-retain-client-counters"
     - depth: 2
-      title: >-
-        bulkAttach 的镜像操作：在一次调用中将多个现有客户端从多个入站上分离。对于每个 email，
-        会将该客户端当前的入站集合与请求的集合取交集，并仅从这些入站上分离；客户端当前未挂载的
-        (email, inbound) 组合会被静默地视为空操作。未挂载到任一请求入站的 email 会在 skipped
-        中报告。即使客户端记录因此变为孤立，也会被保留——如需完全移除请使用 bulkDel。返回按
-        email 的 detached/skipped/errors 列表，并在任一目标入站处于运行中时触发一次 Xray
-        重启。
-      url: >-
-        #mirror-of-bulkattach-detach-many-existing-clients-from-many-inbounds-in-one-call-for-each-email-intersects-the-clients-current-inbounds-with-the-requested-set-and-detaches-from-those-only-email-inbound-pairs-where-the-client-is-not-currently-attached-are-silently-no-ops-emails-not-attached-to-any-of-the-requested-inbounds-are-reported-under-skipped-client-records-are-kept-even-if-they-become-orphaned--use-bulkdel-for-full-removal-returns-per-email-detachedskippederrors-lists-and-triggers-a-single-xray-restart-if-any-target-inbound-was-running
+      title: Create many clients in one call. Use subIdPrefix to generate a
+        subscription ID with an independent cryptographically random suffix.
+        Omit client.subId or leave it empty on that item. The result includes
+        per-email skip reasons.
+      url: "#create-many-clients-in-one-call-use-subidprefix-to-generate-a-subscripti\
+        on-id-with-an-independent-cryptographically-random-suffix-omit-clientsu\
+        bid-or-leave-it-empty-on-that-item-the-result-includes-per-email-skip-r\
+        easons"
     - depth: 2
-      title: >-
-        在一次调用中将多个客户端的上行/下行计数器清零。循环执行单个重置流程，使每个客户端在其
-        挂载的各入站上被重新启用，并推送到 Xray/远程节点。返回成功重置的客户端数量。
-      url: >-
-        #zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset-path-so-each-client-is-re-enabled-across-its-attached-inbounds-and-pushed-to-xrayremote-nodes-returns-the-count-of-successfully-reset-clients
+      title: Move clients into a group and update every owning inbound's settings in
+        the same transaction.
+      url: "#move-clients-into-a-group-and-update-every-owning-inbounds-settings-in-t\
+        he-same-transaction"
     - depth: 2
-      title: >-
-        列出所有客户端分组及其成员数量。将持久化分组（client_groups 中的记录，包括空占位符）
-        与当前在客户端上设置的去重后的 group_name 值合并。按字母顺序排序（不区分大小写）。
-      url: >-
-        #list-all-client-groups-with-their-member-counts-and-the-host-groups-bound-to-each-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive
+      title: Clear group membership and preserve the clients. Use either emails or a
+        selection scoped to the named group.
+      url: "#clear-group-membership-and-preserve-the-clients-use-either-emails-or-a-s\
+        election-scoped-to-the-named-group"
     - depth: 2
-      title: >-
-        仅返回当前属于指定分组的客户端 email 列表。适用于将单个批量操作扇出到整个分组，而无需
-        往返获取完整的客户端列表。
-      url: >-
-        #return-just-the-email-list-of-clients-that-currently-belong-to-the-given-group-useful-for-fanning-a-single-bulk-action-over-an-entire-group-without-round-tripping-the-full-client-list
+      title: Attach many existing clients to many inbounds in one call. Each client
+        keeps its identity (email/UUID/password/subId) and a shared traffic row;
+        all clients are added to a target inbound in a single AddInboundClient
+        call. Clients already present on a target are reported under skipped.
+        Explicit email requests return per-email lists. Alternatively submit
+        selection with explicit clientIds or a frozen allMatching scopeToken
+        plus excludedClientIds and the search and group it was frozen under.
+        Scoped requests start a background job and return {jobId}. Poll GET
+        /bulkAttach/:id for counts or a stale-selection error. Newer IDs stay
+        outside the frozen scope. Changes to the frozen membership are rejected
+        before applying changes. Triggers a single Xray restart if any target
+        inbound was running.
+      url: "#attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-ke\
+        eps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-cl\
+        ients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-c\
+        lients-already-present-on-a-target-are-reported-under-skipped-explicit-\
+        email-requests-return-per-email-lists-alternatively-submit-selection-wi\
+        th-explicit-clientids-or-a-frozen-allmatching-scopetoken-plus-excludedc\
+        lientids-and-the-search-and-group-it-was-frozen-under-scoped-requests-s\
+        tart-a-background-job-and-return-jobid-poll-get-bulkattachid-for-counts\
+        -or-a-stale-selection-error-newer-ids-stay-outside-the-frozen-scope-cha\
+        nges-to-the-frozen-membership-are-rejected-before-applying-changes-trig\
+        gers-a-single-xray-restart-if-any-target-inbound-was-running"
     - depth: 2
-      title: >-
-        创建一个新的空（占位）分组。即使尚未向其添加任何客户端，该分组也会在客户端表单和筛选
-        抽屉中变为可选。若已存在同名分组，则报错。
-      url: >-
-        #create-a-new-group-optionally-with-host-rules-bound-to-it-the-group-becomes-selectable-in-client-forms-and-the-filter-drawer-even-before-any-client-is-added-to-it-host-group-ids-are-validated-before-the-group-is-created-errors-if-a-group-with-the-same-name-already-exists
+      title: Poll a scoped attachment job. The result contains counts per target
+        (attached, skipped, errors); an operation failure sets error instead.
+        Completed results are retained for up to 15 minutes in the running panel
+        process.
+      url: "#poll-a-scoped-attachment-job-the-result-contains-counts-per-target-attac\
+        hed-skipped-errors-an-operation-failure-sets-error-instead-completed-re\
+        sults-are-retained-for-up-to-15-minutes-in-the-running-panel-process"
     - depth: 2
-      title: >-
-        重命名分组。新名称会应用到 client_groups 记录，并在单个事务中传播到每个匹配的客户端
-        （包括 clients.group_name 以及每个所属入站的 settings JSON 内的客户端条目）。返回
-        标签被更新的客户端数量。
-      url: >-
-        #rename-a-group-and-optionally-replace-its-host-rules-in-one-transaction-the-new-name-is-applied-to-the-client_groups-row-and-propagated-to-every-matching-client-both-clientsgroup_name-and-the-client-entry-inside-every-owning-inbounds-settings-json-omit-hostgroupids-to-leave-the-bindings-unchanged-send-an-empty-array-to-clear-them-returns-the-number-of-clients-whose-label-was-updated
+      title: Read up to 100 clients currently attached to one inbound. Search matches
+        email or comment. The response includes filtered and attached totals,
+        and marks candidates belonging to an optional frozen scope.
+      url: "#read-up-to-100-clients-currently-attached-to-one-inbound-search-matches-\
+        email-or-comment-the-response-includes-filtered-and-attached-totals-and\
+        -marks-candidates-belonging-to-an-optional-frozen-scope"
     - depth: 2
-      title: >-
-        移除分组。删除 client_groups 记录，并从每个匹配的客户端清除分组标签（包括
-        clients.group_name 以及入站 settings JSON）。客户端本身不会被删除——如需删除请先按
-        分组筛选后再使用 /bulkDel。返回标签被清除的客户端数量。
-      url: >-
-        #remove-a-group-deletes-the-client_groups-row-and-clears-the-group-label-from-every-matching-client-both-clientsgroup_name-and-the-inbound-settings-json-the-clients-themselves-are-not-deleted--use-bulkdel-after-filtering-by-group-for-that-returns-the-count-of-clients-whose-label-was-cleared
+      title: Freeze up to 100,000 current memberships of one inbound and return their
+        count and an opaque token. Search does not narrow this selection. Tokens
+        expire after 15 minutes and are held in a bounded in-memory history.
+      url: "#freeze-up-to-100000-current-memberships-of-one-inbound-and-return-their-\
+        count-and-an-opaque-token-search-does-not-narrow-this-selection-tokens-\
+        expire-after-15-minutes-and-are-held-in-a-bounded-in-memory-history"
     - depth: 2
-      title: >-
-        将单个客户端的上行/下行计数器清零。会在每个挂载的入站上重新启用该客户端，并将变更推送
-        到 Xray（或远程节点），使流量耗尽的用户能够立即重新连接。
-      url: >-
-        #zero-out-a-single-clients-updown-counters-re-enables-the-client-across-every-attached-inbound-and-pushes-the-change-to-xray-or-the-remote-node-so-depleted-users-can-connect-again-immediately
+      title: Detach client memberships while keeping records and traffic. Legacy email
+        requests accept multiple inbounds and return detached/skipped/errors
+        lists. Scoped requests take exactly one inbound and either explicit
+        clientIds or a frozen allMatching scopeToken with excludedClientIds.
+        Supply a requestId UUID and reuse it with the same payload when
+        retrying. The scoped response is {jobId}. Poll GET /bulkDetach/:id for
+        progress and counts. Changed memberships are skipped and newly attached
+        clients stay outside a frozen scope.
+      url: "#detach-client-memberships-while-keeping-records-and-traffic-legacy-email\
+        -requests-accept-multiple-inbounds-and-return-detachedskippederrors-lis\
+        ts-scoped-requests-take-exactly-one-inbound-and-either-explicit-clienti\
+        ds-or-a-frozen-allmatching-scopetoken-with-excludedclientids-supply-a-r\
+        equestid-uuid-and-reuse-it-with-the-same-payload-when-retrying-the-scop\
+        ed-response-is-jobid-poll-get-bulkdetachid-for-progress-and-counts-chan\
+        ged-memberships-are-skipped-and-newly-attached-clients-stay-outside-a-f\
+        rozen-scope"
     - depth: 2
-      title: >-
-        手动调整某个客户端的上传 + 下载计数器。适用于从外部计费系统迁移的场景。
-      url: >-
-        #manually-adjust-a-clients-upload--download-counters-useful-for-migrations-from-external-accounting-systems
+      title: Poll a scoped detachment job. A completed result reports detached,
+        skipped and failed client counts and whether node reconciliation is
+        pending. Jobs are retained in a bounded in-memory history for up to 15
+        minutes after completion.
+      url: "#poll-a-scoped-detachment-job-a-completed-result-reports-detached-skipped\
+        -and-failed-client-counts-and-whether-node-reconciliation-is-pending-jo\
+        bs-are-retained-in-a-bounded-in-memory-history-for-up-to-15-minutes-aft\
+        er-completion"
     - depth: 2
-      title: >-
-        列出曾使用指定客户端凭据连接过的来源 IP。返回一个 "ip (timestamp)" 字符串数组。
-      url: >-
-        #list-source-ips-that-have-connected-with-the-given-clients-credentials-returns-an-array-of-ip-timestamp-strings
+      title: Zero up/down counters for many clients in one call. Loops the
+        single-reset path so each client its quota had disabled is re-enabled
+        across its attached inbounds and pushed to Xray/remote nodes; a client
+        disabled by hand stays disabled. Returns the count of successfully reset
+        clients.
+      url: "#zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset\
+        -path-so-each-client-its-quota-had-disabled-is-re-enabled-across-its-at\
+        tached-inbounds-and-pushed-to-xrayremote-nodes-a-client-disabled-by-han\
+        d-stays-disabled-returns-the-count-of-successfully-reset-clients"
+    - depth: 2
+      title: 列出所有客户端分组及其成员数量。将持久化分组（client_groups 中的记录，包括空占位符） 与当前在客户端上设置的去重后的
+        group_name 值合并。按字母顺序排序（不区分大小写）。
+      url: "#list-all-client-groups-with-their-member-counts-and-the-host-groups-boun\
+        d-to-each-merges-persisted-groups-rows-in-client_groups-including-empty\
+        -placeholders-with-the-distinct-group_name-values-currently-set-on-clie\
+        nts-sorted-alphabetically-case-insensitive"
+    - depth: 2
+      title: Replace the host groups attached to a client group. Clients in this group
+        receive the bound host groups instead of the inbound default host pool;
+        other clients are unaffected. An empty array clears the bindings.
+        Returns the saved host group IDs.
+      url: "#replace-the-host-groups-attached-to-a-client-group-clients-in-this-group\
+        -receive-the-bound-host-groups-instead-of-the-inbound-default-host-pool\
+        -other-clients-are-unaffected-an-empty-array-clears-the-bindings-return\
+        s-the-saved-host-group-ids"
+    - depth: 2
+      title: Page through group candidates, members or subscription IDs. Pages are
+        one-based with a fixed size of 100 and an exact total.
+      url: "#page-through-group-candidates-members-or-subscription-ids-pages-are-one-\
+        based-with-a-fixed-size-of-100-and-an-exact-total"
+    - depth: 2
+      title: Stream all subscription links for a group as tab-separated text. Each row
+        has an email and regular link, followed by a JSON link when enabled.
+      url: "#stream-all-subscription-links-for-a-group-as-tab-separated-text-each-row\
+        -has-an-email-and-regular-link-followed-by-a-json-link-when-enabled"
+    - depth: 2
+      title: 仅返回当前属于指定分组的客户端 email 列表。适用于将单个批量操作扇出到整个分组，而无需 往返获取完整的客户端列表。
+      url: "#return-just-the-email-list-of-clients-that-currently-belong-to-the-given\
+        -group-useful-for-fanning-a-single-bulk-action-over-an-entire-group-wit\
+        hout-round-tripping-the-full-client-list"
+    - depth: 2
+      title: 创建一个新的空（占位）分组。即使尚未向其添加任何客户端，该分组也会在客户端表单和筛选 抽屉中变为可选。若已存在同名分组，则报错。
+      url: "#create-a-new-group-optionally-with-host-rules-bound-to-it-the-group-beco\
+        mes-selectable-in-client-forms-and-the-filter-drawer-even-before-any-cl\
+        ient-is-added-to-it-host-group-ids-are-validated-before-the-group-is-cr\
+        eated-errors-if-a-group-with-the-same-name-already-exists"
+    - depth: 2
+      title: 重命名分组。新名称会应用到 client_groups 记录，并在单个事务中传播到每个匹配的客户端 （包括 clients.group_name
+        以及每个所属入站的 settings JSON 内的客户端条目）。返回 标签被更新的客户端数量。
+      url: "#rename-a-group-and-optionally-replace-its-host-rules-in-one-transaction-\
+        the-new-name-is-applied-to-the-client_groups-row-and-propagated-to-ever\
+        y-matching-client-both-clientsgroup_name-and-the-client-entry-inside-ev\
+        ery-owning-inbounds-settings-json-omit-hostgroupids-to-leave-the-bindin\
+        gs-unchanged-send-an-empty-array-to-clear-them-returns-the-number-of-cl\
+        ients-whose-label-was-updated"
+    - depth: 2
+      title: 移除分组。删除 client_groups 记录，并从每个匹配的客户端清除分组标签（包括 clients.group_name 以及入站
+        settings JSON）。客户端本身不会被删除——如需删除请先按 分组筛选后再使用 /bulkDel。返回标签被清除的客户端数量。
+      url: "#remove-a-group-deletes-the-client_groups-row-and-clears-the-group-label-\
+        from-every-matching-client-both-clientsgroup_name-and-the-inbound-setti\
+        ngs-json-the-clients-themselves-are-not-deleted--use-bulkdel-after-filt\
+        ering-by-group-for-that-returns-the-count-of-clients-whose-label-was-cl\
+        eared"
+    - depth: 2
+      title: Reset only the group-level traffic counter shown on the groups page.
+        Snapshots the current up/down sum of the group's members as a baseline
+        so the group total reads zero, while leaving each client's own counters
+        (and their quotas) untouched. No Xray restart is triggered. Creates the
+        client_groups row if the group exists only as a derived label.
+      url: "#reset-only-the-group-level-traffic-counter-shown-on-the-groups-page-snap\
+        shots-the-current-updown-sum-of-the-groups-members-as-a-baseline-so-the\
+        -group-total-reads-zero-while-leaving-each-clients-own-counters-and-the\
+        ir-quotas-untouched-no-xray-restart-is-triggered-creates-the-client_gro\
+        ups-row-if-the-group-exists-only-as-a-derived-label"
+    - depth: 2
+      title: Zero out a single client’s up/down counters. Re-enables a client its
+        quota had disabled across every attached inbound and pushes the change
+        to Xray (or the remote node) so depleted users can connect again
+        immediately; a client disabled by hand stays disabled.
+      url: "#zero-out-a-single-clients-updown-counters-re-enables-a-client-its-quota-\
+        had-disabled-across-every-attached-inbound-and-pushes-the-change-to-xra\
+        y-or-the-remote-node-so-depleted-users-can-connect-again-immediately-a-\
+        client-disabled-by-hand-stays-disabled"
+    - depth: 2
+      title: 手动调整某个客户端的上传 + 下载计数器。适用于从外部计费系统迁移的场景。
+      url: "#manually-adjust-a-clients-upload--download-counters-useful-for-migration\
+        s-from-external-accounting-systems"
+    - depth: 2
+      title: 列出曾使用指定客户端凭据连接过的来源 IP。返回一个 "ip (timestamp)" 字符串数组。
+      url: "#list-source-ips-that-have-connected-with-the-given-clients-credentials-r\
+        eturns-an-array-of-ip-timestamp-strings"
     - depth: 2
       title: 重置某个客户端已记录的 IP 列表。
-      url: '#reset-the-recorded-ip-list-for-a-client'
+      url: "#reset-the-recorded-ip-list-for-a-client"
     - depth: 2
-      title: >-
-        列出当前已连接的客户端 email（在心跳窗口内最近一次出现过），并跨所有节点去重。
-      url: >-
-        #list-the-emails-of-currently-connected-clients-last-seen-within-the-heartbeat-window-deduped-across-every-node
+      title: List registered HWID devices for a client with a short fingerprint and a
+        blocked flag. Bans are scoped to the subscription ID shared by the
+        client. Full hashes are not exposed.
+      url: "#list-registered-hwid-devices-for-a-client-with-a-short-fingerprint-and-a\
+        -blocked-flag-bans-are-scoped-to-the-subscription-id-shared-by-the-clie\
+        nt-full-hashes-are-not-exposed"
     - depth: 2
-      title: >-
-        按实际承载每个客户端的节点的 panelGuid 分组的在线客户端 email。本地面板使用自身的
-        GUID；链路中（任意深度）的每个节点使用其自身的 GUID。让入站页面能将在线状态归因到
-        真实节点，而非它所经由的中间节点。
-      url: >-
-        #online-client-emails-grouped-by-the-panelguid-of-the-node-that-physically-hosts-each-client-the-local-panel-uses-its-own-guid-each-node-at-any-depth-in-a-chain-uses-its-guid-lets-the-inbounds-page-attribute-online-status-to-the-real-node-instead-of-the-intermediate-one-it-syncs-through
+      title: Clear unblocked HWID registrations for a client so devices can register
+        again. Blocked devices and their bans are preserved.
+      url: "#clear-unblocked-hwid-registrations-for-a-client-so-devices-can-register-\
+        again-blocked-devices-and-their-bans-are-preserved"
     - depth: 2
-      title: >-
-        按观测到这些 IP 的节点的 panelGuid 分组的按客户端来源 IP。让中央面板能使用每个节点
-        所见的真实访客 IP 来归因并执行按客户端的 IP 限制，而非它所经由的中间面板的地址。
-      url: >-
-        #per-client-source-ips-grouped-by-the-panelguid-of-the-node-that-observed-them-lets-the-central-panel-attribute-and-enforce-per-client-ip-limits-using-the-real-visitor-ips-each-node-sees-instead-of-the-address-of-the-intermediate-panel-it-syncs-through
+      title: Remove a single unblocked HWID device by its id, freeing one slot under
+        the HWID limit. A blocked device must be unblocked before it can be
+        removed.
+      url: "#remove-a-single-unblocked-hwid-device-by-its-id-freeing-one-slot-under-t\
+        he-hwid-limit-a-blocked-device-must-be-unblocked-before-it-can-be-remov\
+        ed"
     - depth: 2
-      title: >-
-        在心跳窗口内承载过流量的入站标签，按承载节点的 panelGuid 分组。与 onlinesByGuid 配合，
-        使入站页面只在多入站客户端实际使用过的入站上将其标记为在线。不报告按入站活动的节点
-        将被省略。
-      url: >-
-        #inbound-tags-that-carried-traffic-within-the-heartbeat-window-grouped-by-the-hosting-nodes-panelguid-pairs-with-onlinesbyguid-so-the-inbounds-page-only-marks-a-multi-inbound-client-online-on-the-inbounds-it-actually-used-nodes-that-do-not-report-per-inbound-activity-are-absent
+      title: Block or unblock one device for the client subscription. Send an explicit
+        boolean blocked value. A ban denies subscription bodies for that HWID
+        even with limitHwid=0, does not consume a device slot, and survives
+        clearing devices or changing the limit. It does not revoke copied
+        credentials or identify requests with a different or missing HWID.
+      url: "#block-or-unblock-one-device-for-the-client-subscription-send-an-explicit\
+        -boolean-blocked-value-a-ban-denies-subscription-bodies-for-that-hwid-e\
+        ven-with-limithwid0-does-not-consume-a-device-slot-and-survives-clearin\
+        g-devices-or-changing-the-limit-it-does-not-revoke-copied-credentials-o\
+        r-identify-requests-with-a-different-or-missing-hwid"
+    - depth: 2
+      title: 列出当前已连接的客户端 email（在心跳窗口内最近一次出现过），并跨所有节点去重。
+      url: "#list-the-emails-of-currently-connected-clients-last-seen-within-the-hear\
+        tbeat-window-deduped-across-every-node"
+    - depth: 2
+      title: Online client emails grouped by the panelGuid of the node that physically
+        hosts each client. The local panel uses its own GUID; each node (at any
+        depth in a chain) uses its GUID. An empty list means the node reported
+        no online clients. An absent GUID means there is no usable report.
+      url: "#online-client-emails-grouped-by-the-panelguid-of-the-node-that-physicall\
+        y-hosts-each-client-the-local-panel-uses-its-own-guid-each-node-at-any-\
+        depth-in-a-chain-uses-its-guid-an-empty-list-means-the-node-reported-no\
+        -online-clients-an-absent-guid-means-there-is-no-usable-report"
+    - depth: 2
+      title: 按观测到这些 IP 的节点的 panelGuid 分组的按客户端来源 IP。让中央面板能使用每个节点 所见的真实访客 IP 来归因并执行按客户端的
+        IP 限制，而非它所经由的中间面板的地址。
+      url: "#per-client-source-ips-grouped-by-the-panelguid-of-the-node-that-observed\
+        -them-lets-the-central-panel-attribute-and-enforce-per-client-ip-limits\
+        -using-the-real-visitor-ips-each-node-sees-instead-of-the-address-of-th\
+        e-intermediate-panel-it-syncs-through"
+    - depth: 2
+      title: Inbound tags that carried traffic within the heartbeat window, grouped by
+        the hosting node's panelGuid. Use with onlinesByGuid to scope online
+        counts. An empty list means no active tags, an absent GUID means there
+        is no usable report, and null means a confirmed legacy node lacks the
+        activity endpoint. The reserved NUL tag (U+0000) marks a partial report.
+        Inbounds whose tags are absent remain unknown.
+      url: "#inbound-tags-that-carried-traffic-within-the-heartbeat-window-grouped-by\
+        -the-hosting-nodes-panelguid-use-with-onlinesbyguid-to-scope-online-cou\
+        nts-an-empty-list-means-no-active-tags-an-absent-guid-means-there-is-no\
+        -usable-report-and-null-means-a-confirmed-legacy-node-lacks-the-activit\
+        y-endpoint-the-reserved-nul-tag-u0000-marks-a-partial-report-inbounds-w\
+        hose-tags-are-absent-remain-unknown"
     - depth: 2
       title: 客户端 email → 最近一次出现的 unix 时间戳的映射。
-      url: '#map-of-client-email--last-seen-unix-timestamp'
+      url: "#map-of-client-email--last-seen-unix-timestamp"
     - depth: 2
       title: 按 email 标识的客户端的流量计数器。
-      url: '#traffic-counters-for-a-client-identified-by-email'
+      url: "#traffic-counters-for-a-client-identified-by-email"
     - depth: 2
-      title: >-
-        返回与该订阅 ID 匹配的客户端的每个协议 URL（vless://、vmess://、trojan://、ss://、
+      title: "Usage and change history for one client, behind the edit modal's history
+        button. lifetimeUp/lifetimeDown are every archived window plus the
+        client's live counters; currentUp/currentDown are the still-open window.
+        windows lists the closed cycles, newest first (reason: reset | renew |
+        earlier): one is archived whenever a traffic reset or an auto-renewal
+        zeroes the client's counters, the newest 100 are kept and older ones are
+        folded into a single earlier row, so the lifetime total does not change.
+        nodes is the per-node upload/download accumulated since the last reset.
+        changes is the metadata change log, newest first, capped at the newest
+        200 rows: one row per changed field (subId, expiry, dataLimit, enable,
+        limitIp, limitHwid, adTag, group, renewalPlan) and a name row for a
+        rename; source is panel | tgbot | auto-renew | node (renamed on a node
+        or by another master of it). A renamed client keeps its history under
+        the new email. The history belongs to the client: once the client is
+        deleted, its history is removed within five minutes. Requires an admin
+        token or a panel login session."
+      url: "#usage-and-change-history-for-one-client-behind-the-edit-modals-history-b\
+        utton-lifetimeuplifetimedown-are-every-archived-window-plus-the-clients\
+        -live-counters-currentupcurrentdown-are-the-still-open-window-windows-l\
+        ists-the-closed-cycles-newest-first-reason-reset--renew--earlier-one-is\
+        -archived-whenever-a-traffic-reset-or-an-auto-renewal-zeroes-the-client\
+        s-counters-the-newest-100-are-kept-and-older-ones-are-folded-into-a-sin\
+        gle-earlier-row-so-the-lifetime-total-does-not-change-nodes-is-the-per-\
+        node-uploaddownload-accumulated-since-the-last-reset-changes-is-the-met\
+        adata-change-log-newest-first-capped-at-the-newest-200-rows-one-row-per\
+        -changed-field-subid-expiry-datalimit-enable-limitip-limithwid-adtag-gr\
+        oup-renewalplan-and-a-name-row-for-a-rename-source-is-panel--tgbot--aut\
+        o-renew--node-renamed-on-a-node-or-by-another-master-of-it-a-renamed-cl\
+        ient-keeps-its-history-under-the-new-email-the-history-belongs-to-the-c\
+        lient-once-the-client-is-deleted-its-history-is-removed-within-five-min\
+        utes-requires-an-admin-token-or-a-panel-login-session"
+    - depth: 2
+      title: 返回与该订阅 ID 匹配的客户端的每个协议 URL（vless://、vmess://、trojan://、ss://、
         hysteria://、hy2://）。结果集与配置的 subPath 端点相同，但以 JSON 数组形式返回——不含
-        base64。当某入站设置了 streamSettings.externalProxy 时，每个外部代理会发出一条 URL。
-        当该 subId 没有已启用的客户端时返回空数组。
-      url: >-
-        #return-every-protocol-url-vless-vmess-trojan-ss-hysteria-hy2-for-clients-matching-the-subscription-id-same-result-set-as-the-configured-subpath-endpoint-but-as-a-json-array--no-base64-when-an-inbound-has-streamsettingsexternalproxy-set-one-url-is-emitted-per-external-proxy-empty-array-when-the-subid-has-no-enabled-clients
+        base64。当某入站设置了 streamSettings.externalProxy 时，每个外部代理会发出一条 URL。 当该 subId
+        没有已启用的客户端时返回空数组。
+      url: "#return-every-protocol-url-vless-vmess-trojan-ss-hysteria-hy2-for-clients\
+        -matching-the-subscription-id-same-result-set-as-the-configured-subpath\
+        -endpoint-but-as-a-json-array--no-base64-when-an-inbound-has-streamsett\
+        ingsexternalproxy-set-one-url-is-emitted-per-external-proxy-empty-array\
+        -when-the-subid-has-no-enabled-clients"
     - depth: 2
-      title: >-
-        返回单个客户端在所有挂载入站上的每个 URL——与面板 UI 中“复制 URL”按钮所复制的字符串
-        相同。支持的协议：vmess、vless、trojan、shadowsocks、hysteria。若设置了
-        streamSettings.externalProxy，则每个外部代理返回一条 URL。没有 URL 形式的协议
-        （socks、http、mixed、wireguard、dokodemo、tunnel）不产生任何内容。
-      url: >-
-        #return-every-url-for-one-client-across-all-attached-inbounds--the-same-strings-the-copy-url-button-copies-in-the-panel-ui-supported-protocols-vmess-vless-trojan-shadowsocks-hysteria-if-streamsettingsexternalproxy-is-set-returns-one-url-per-external-proxy-protocols-without-a-url-form-socks-http-mixed-wireguard-dokodemo-tunnel-contribute-nothing
+      title: Render a client subscription payload through the panel origin using the
+        active subscription server so browser downloads avoid cross-origin and
+        mixed-content blocking; the format selector chooses the raw
+        subscription, JSON, or Clash payload.
+      url: "#render-a-client-subscription-payload-through-the-panel-origin-using-the-\
+        active-subscription-server-so-browser-downloads-avoid-cross-origin-and-\
+        mixed-content-blocking-the-format-selector-chooses-the-raw-subscription\
+        -json-or-clash-payload"
+    - depth: 2
+      title: "Generate a fresh Happ crypt5 link locally from the current client
+        subscription URL when Happ link generation is enabled. The panel applies
+        a resource limit of 8192 UTF-8 bytes to the source URL; this is not a
+        Happ client maximum. Longer sources return success: false with msg:
+        happ_source_too_long and obj: null. The source URL is not sent to a
+        generation provider, and the result is not stored or reused."
+      url: "#generate-a-fresh-happ-crypt5-link-locally-from-the-current-client-subscr\
+        iption-url-when-happ-link-generation-is-enabled-the-panel-applies-a-res\
+        ource-limit-of-8192-utf-8-bytes-to-the-source-url-this-is-not-a-happ-cl\
+        ient-maximum-longer-sources-return-success-false-with-msg-happ_source_t\
+        oo_long-and-obj-null-the-source-url-is-not-sent-to-a-generation-provide\
+        r-and-the-result-is-not-stored-or-reused"
+    - depth: 2
+      title: "Return every URL for one client across all attached inbounds, one per
+        advertised endpoint: the managed hosts of the inbound, else its
+        streamSettings.externalProxy entries, else its own address. Supported
+        protocols: vmess, vless, trojan, shadowsocks, hysteria, mtproto.
+        Protocols without a URL form (socks, http, mixed, wireguard, dokodemo,
+        tunnel) contribute nothing."
+      url: "#return-every-url-for-one-client-across-all-attached-inbounds-one-per-adv\
+        ertised-endpoint-the-managed-hosts-of-the-inbound-else-its-streamsettin\
+        gsexternalproxy-entries-else-its-own-address-supported-protocols-vmess-\
+        vless-trojan-shadowsocks-hysteria-mtproto-protocols-without-a-url-form-\
+        socks-http-mixed-wireguard-dokodemo-tunnel-contribute-nothing"
   structuredData:
     headings:
-      - content: >-
-          列出每个客户端及其挂载的入站 ID 和流量记录。reverse 字段若已设置，将以嵌套 JSON
-          对象的形式返回（写入时仍接受旧版的 JSON 编码字符串形式）。
-        id: >-
-          list-every-client-with-its-attached-inbound-ids-and-traffic-record-the-reverse-field-if-set-is-returned-as-a-nested-json-object-legacy-json-encoded-string-form-is-still-accepted-on-write
-      - content: >-
-          在服务端对客户端进行筛选、排序和分页。每一项都是精简记录（不含
-          uuid/password/auth/flow/security/reverse/tgId），因此客户端页面只需几 KB
-          即可承载约 25 行，而无需返回整张表。响应中还包含一个基于完整数据库行集计算的汇总，
-          这样在用户分页或筛选时仪表盘计数器仍保持稳定。每页上限为 200；可调用 /get/:email
-          获取某个客户端用于编辑/信息弹窗的完整载荷。
-        id: >-
-          filter-sort-and-paginate-clients-on-the-server-each-item-is-a-slim-row-no-uuidpasswordauthflowsecurityreversetgid-so-the-clients-page-can-ship-25-ish-rows-in-a-few-kb-instead-of-the-full-table-the-response-also-includes-a-summary-computed-across-the-full-db-row-set-so-dashboard-counters-stay-stable-as-the-user-paginates-or-filters-page-size-capped-at-200-fetch-getemail-to-obtain-the-full-per-client-payload-for-an-editinfo-modal
-      - content: >-
-          按 email 获取单个客户端，包括它所挂载的入站 ID 和外部配置 ID。
-        id: >-
-          fetch-one-client-by-email-including-the-inbound-ids-and-external-config-ids-it-is-attached-to
-      - content: >-
-          在一次调用中创建一个新客户端并将其挂载到一个或多个入站。请求体为 JSON。各协议的密钥在省略时由服务端生成，因此调用方只需发送通用字段。
-        id: >-
-          create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-call-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
-      - content: >-
-          按 email 更新现有客户端。变更会传播到每个挂载的入站。请求体为 JSON 客户端载荷：
-          省略的字段保留当前值，显式的零值、空值或 null 会清除该字段（例外见下文）。
-        id: >-
-          update-an-existing-client-by-email-changes-propagate-to-every-attached-inbound-body-is-the-json-client-payload-omitted-fields-keep-their-current-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except-as-noted-below
-      - content: >-
-          按 email 删除客户端。将其从每个挂载的入站中移除，并删除其流量记录，除非传入
-          keepTraffic=1。
-        id: >-
-          delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drops-its-traffic-record-unless-keeptraffic1-is-passed
-      - content: >-
-          将现有客户端挂载到一个或多个额外的入站。请求体为 JSON。
-        id: >-
-          attach-an-existing-client-to-one-or-more-additional-inbounds-body-is-json
+      - content: 列出每个客户端及其挂载的入站 ID 和流量记录。reverse 字段若已设置，将以嵌套 JSON 对象的形式返回（写入时仍接受旧版的 JSON
+          编码字符串形式）。
+        id: list-every-client-with-its-attached-inbound-ids-and-traffic-record-the-reverse-field-if-set-is-returned-as-a-nested-json-object-legacy-json-encoded-string-form-is-still-accepted-on-write
+      - content: List up to 100 clients for the inbound attachment picker. Counts
+          distinguish filtered rows and all eligible clients. A freeze request
+          returns only the eligible count, maximum ID and a scope token covering
+          the eligible IDs that match the given search and group for the chosen
+          source and targets.
+        id: list-up-to-100-clients-for-the-inbound-attachment-picker-counts-distinguish-filtered-rows-and-all-eligible-clients-a-freeze-request-returns-only-the-eligible-count-maximum-id-and-a-scope-token-covering-the-eligible-ids-that-match-the-given-search-and-group-for-the-chosen-source-and-targets
+      - content: Return up to 50 client emails for the routing rule user picker.
+        id: return-up-to-50-client-emails-for-the-routing-rule-user-picker
+      - content: "Filter, sort, and paginate clients on the server. Each item is a slim
+          row (no uuid/password/auth/flow/security/reverse/tgId) so the clients
+          page can ship 25-ish rows in a few KB instead of the full table. The
+          response also includes a summary computed across the full DB row set
+          so dashboard counters stay stable as the user paginates or filters:
+          the *Count fields are exact, while the email arrays beside them stop
+          at 200 entries so the payload does not grow with the panel. Page size
+          capped at 200; fetch /get/:email to obtain the full per-client payload
+          for an edit/info modal."
+        id: filter-sort-and-paginate-clients-on-the-server-each-item-is-a-slim-row-no-uuidpasswordauthflowsecurityreversetgid-so-the-clients-page-can-ship-25-ish-rows-in-a-few-kb-instead-of-the-full-table-the-response-also-includes-a-summary-computed-across-the-full-db-row-set-so-dashboard-counters-stay-stable-as-the-user-paginates-or-filters-the-count-fields-are-exact-while-the-email-arrays-beside-them-stop-at-200-entries-so-the-payload-does-not-grow-with-the-panel-page-size-capped-at-200-fetch-getemail-to-obtain-the-full-per-client-payload-for-an-editinfo-modal
+      - content: 按 email 获取单个客户端，包括它所挂载的入站 ID 和外部配置 ID。
+        id: fetch-one-client-by-email-including-the-inbound-ids-and-external-config-ids-it-is-attached-to
+      - content: Fetch one client by email, including the inbound IDs and external
+          config IDs it is attached to.
+        id: fetch-one-client-by-email-including-the-inbound-ids-and-external-config-ids-it-is-attached-to-1
+      - content: Fetch clients by subscription ID.
+        id: fetch-clients-by-subscription-id
+      - content: Fetch clients by Telegram user ID. Returns an array since multiple
+          clients can share the same Telegram ID.
+        id: fetch-clients-by-telegram-user-id-returns-an-array-since-multiple-clients-can-share-the-same-telegram-id
+      - content: Look up current subscription identities for selected client emails.
+        id: look-up-current-subscription-identities-for-selected-client-emails
+      - content: 在一次调用中创建一个新客户端并将其挂载到一个或多个入站。请求体为 JSON。各协议的密钥在省略时由服务端生成，因此调用方只需发送通用字段。
+        id: create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-call-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
+      - content: Preview client auto-renewal dates without saving or resetting anything.
+        id: preview-client-auto-renewal-dates-without-saving-or-resetting-anything
+      - content: 按 email 更新现有客户端。变更会传播到每个挂载的入站。请求体为 JSON 客户端载荷： 省略的字段保留当前值，显式的零值、空值或
+          null 会清除该字段（例外见下文）。
+        id: update-an-existing-client-by-email-changes-propagate-to-every-attached-inbound-body-is-the-json-client-payload-omitted-fields-keep-their-current-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except-as-noted-below
+      - content: "Update an existing client by email. Changes propagate to every
+          attached inbound. Body is the JSON client payload: omitted fields keep
+          their current values, and an explicit zero, empty or null value clears
+          a field, except as noted below."
+        id: update-an-existing-client-by-email-changes-propagate-to-every-attached-inbound-body-is-the-json-client-payload-omitted-fields-keep-their-current-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except-as-noted-below-1
+      - content: 按 email 删除客户端。将其从每个挂载的入站中移除，并删除其流量记录，除非传入 keepTraffic=1。
+        id: delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drops-its-traffic-record-unless-keeptraffic1-is-passed
+      - content: Delete a client by email. Removes it from every attached inbound and
+          drops its traffic record unless keepTraffic=1 is passed.
+        id: delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drops-its-traffic-record-unless-keeptraffic1-is-passed-1
+      - content: Apply a client delete against the receiver record previously identified
+          by a node push.
+        id: apply-a-client-delete-against-the-receiver-record-previously-identified-by-a-node-push
+      - content: Conditionally retire an unattached master-owned replica matching the
+          frozen original identity and master GUID.
+        id: conditionally-retire-an-unattached-master-owned-replica-matching-the-frozen-original-identity-and-master-guid
+      - content: 将现有客户端挂载到一个或多个额外的入站。请求体为 JSON。
+        id: attach-an-existing-client-to-one-or-more-additional-inbounds-body-is-json
       - content: 在不删除客户端的前提下，将其从一个或多个入站上分离。
         id: detach-a-client-from-one-or-more-inbounds-without-deleting-the-client
-      - content: >-
-          替换某客户端的外部链接（在其订阅中呈现的按客户端分享链接和远程订阅 URL）。发送完整
-          集合；服务端会替换所有记录。
-        id: >-
-          replace-a-clients-external-links-per-client-share-links-and-remote-subscription-urls-surfaced-in-their-subscription-sends-the-full-set-the-server-replaces-all-rows
-      - content: >-
-          全局重置每个客户端的上行/下行计数器。配额和到期时间不受影响。若有任何计数器实际发生
-          变动，则触发一次 Xray 重启。
-        id: >-
-          reset-the-updown-counters-for-every-client-globally-quotas-and-expiry-are-not-affected-triggers-an-xray-restart-if-any-counter-actually-moved
-      - content: >-
-          删除所有流量配额已耗尽（在禁用重置时，used >= total）或已过期的客户端。返回删除
-          数量，并在任一客户端位于运行中的入站时触发一次 Xray 重启。
-        id: >-
-          delete-every-client-whose-traffic-quota-is-exhausted-used--total-when-reset-is-disabled-or-whose-expiry-has-passed-returns-the-deleted-count-and-triggers-an-xray-restart-when-any-client-was-on-a-running-inbound
-      - content: >-
-          删除所有未挂载到任何入站的客户端，连同其流量记录、IP 日志和外部链接一并删除。适用于
-          清理在其入站被移除后处于未挂载状态的客户端。返回删除数量。无法撤销。
-        id: >-
-          delete-every-client-that-is-not-attached-to-any-inbound-along-with-its-traffic-record-ip-log-and-external-links-useful-for-clearing-clients-left-unattached-after-their-inbounds-were-removed-returns-the-deleted-count-cannot-be-undone
-      - content: >-
-          以 {client, inboundIds} 数组的形式返回每个客户端——与 /bulkCreate 和 /import
-          接受的形态相同——因此该载荷可原样回传至 /import。未挂载任何入站的客户端也会包含在内，
-          其 inboundIds 列表为空。UI 会在 CodeMirror 查看器中展示（复制/下载）；程序化调用方
-          则可在 obj 中获取该数组。
-        id: >-
-          return-every-client-as-a-client-inboundids-array--the-same-shape-bulkcreate-and-import-accept--so-the-payload-round-trips-straight-back-through-import-clients-with-no-inbound-attachment-are-included-with-an-empty-inboundids-list-the-ui-shows-this-in-a-codemirror-viewer-copy--download-programmatic-callers-get-the-array-in-obj
-      - content: >-
-          从 JSON 请求体 { "data": "<json>" } 导入客户端，其中 data 是由 /export 生成的
-          字符串编码数组（[{client, inboundIds}]）。带有 inboundIds 的项会被创建并挂载到
-          这些入站；inboundIds 列表为空的项会作为未挂载的客户端记录还原。已存在的 email
-          绝不会被覆盖——它们会在 skipped 中返回。若任一目标入站处于运行中，则在最后触发一次
+      - content: Replace a client's external links and external subscriptions. Sends the
+          full set; the server replaces all rows. Disabled rows stay saved for
+          editing but are not emitted in generated subscriptions. The owning
+          client's disabled or expired state also stops these rows from being
+          emitted on future subscription fetches; credentials already imported
+          by an app remain valid until the external provider revokes them.
+        id: replace-a-clients-external-links-and-external-subscriptions-sends-the-full-set-the-server-replaces-all-rows-disabled-rows-stay-saved-for-editing-but-are-not-emitted-in-generated-subscriptions-the-owning-clients-disabled-or-expired-state-also-stops-these-rows-from-being-emitted-on-future-subscription-fetches-credentials-already-imported-by-an-app-remain-valid-until-the-external-provider-revokes-them
+      - content: List WireGuard devices and their per-inbound addresses.
+        id: list-wireguard-devices-and-their-per-inbound-addresses
+      - content: Create a WireGuard device on every attached WireGuard inbound.
+        id: create-a-wireguard-device-on-every-attached-wireguard-inbound
+      - content: Set the maximum number of WireGuard devices.
+        id: set-the-maximum-number-of-wireguard-devices
+      - content: Rename or enable a WireGuard device.
+        id: rename-or-enable-a-wireguard-device
+      - content: Delete an additional WireGuard device and release its address.
+        id: delete-an-additional-wireguard-device-and-release-its-address
+      - content: 全局重置每个客户端的上行/下行计数器。配额和到期时间不受影响。若有任何计数器实际发生 变动，则触发一次 Xray 重启。
+        id: reset-the-updown-counters-for-every-client-globally-quotas-and-expiry-are-not-affected-triggers-an-xray-restart-if-any-counter-actually-moved
+      - content: 删除所有流量配额已耗尽（在禁用重置时，used >= total）或已过期的客户端。返回删除 数量，并在任一客户端位于运行中的入站时触发一次
           Xray 重启。
-        id: >-
-          import-clients-from-a-json-body--data-json--where-data-is-a-string-encoded-array-produced-by-export-client-inboundids-items-with-inboundids-are-created-and-attached-to-those-inbounds-items-with-an-empty-inboundids-list-are-restored-as-unattached-client-records-existing-emails-are-never-overwritten--they-are-returned-in-skipped-triggers-a-single-xray-restart-at-the-end-if-any-target-inbound-was-running
-      - content: >-
-          在一次调用中为多个客户端调整到期时间和/或流量配额。addDays/addBytes 可为负值。对于
-          到期无限（expiryTime=0）或流量无限（totalGB=0）的客户端，会跳过相应字段——批量延期
-          绝不会将无限转为有限。可选的 flow 指令会为每个客户端设置 XTLS flow："none" 将其清除，
-          "xtls-rprx-vision"/"xtls-rprx-vision-udp443" 在入站支持时将其设置（省略或传 "" 则
-          保持不变）。返回调整数量和按 email 的跳过原因。
-        id: >-
-          shift-expiry-andor-traffic-quota-for-many-clients-in-one-call-adddaysaddbytes-may-be-negative-clients-with-unlimited-expiry-expirytime0-or-unlimited-traffic-totalgb0-are-skipped-for-the-corresponding-field--bulk-extend-never-converts-unlimited-to-limited-the-optional-flow-directive-sets-the-xtls-flow-on-every-client-none-clears-it-xtls-rprx-visionxtls-rprx-vision-udp443-set-it-where-the-inbound-supports-it-omit-or--to-leave-it-unchanged-returns-the-adjusted-count-and-per-email-skip-reasons
-      - content: >-
-          在一次调用中启用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中
-          的 Xray（本地或远程节点）会被更新以添加每个用户。请注意，启用一个配额已耗尽或已过期的
-          客户端只会翻转标志——流量循环会在下一个周期再次将其禁用。返回变更数量和按 email 的
-          跳过原因。
-        id: >-
-          enable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-add-each-user-note-that-enabling-a-client-whose-quota-is-exhausted-or-whose-expiry-has-passed-only-flips-the-flag--the-traffic-loop-will-disable-it-again-on-the-next-tick-returns-the-changed-count-and-per-email-skip-reasons
-      - content: >-
-          在一次调用中禁用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中
-          的 Xray（本地或远程节点）会被更新以移除每个用户。返回变更数量和按 email 的跳过原因。
-        id: >-
-          disable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-remove-each-user-returns-the-changed-count-and-per-email-skip-reasons
-      - content: >-
-          在一次调用中删除多个客户端。服务端会顺序处理该列表，使每次删除都能看到上一次删除已
-          提交的状态——避免了面板侧按 email 扇出时存在的竞态。传入 keepTraffic=true 可在删除
-          后保留 xray_client_traffic 记录。
-        id: >-
-          delete-many-clients-in-one-call-the-server-processes-the-list-sequentially-so-each-delete-sees-the-committed-state-of-the-previous-one--avoids-the-race-the-per-email-fan-out-had-on-the-panel-side-pass-keeptraffictrue-to-retain-the-xray_client_traffic-rows-after-deletion
-      - content: >-
-          在一次调用中创建多个客户端。请求体是一个 {client, inboundIds} 载荷的 JSON 数组
-          ——与 /add 接受的形态相同。各项按顺序处理；对于失败的项（例如 email 重复）会返回
-          按 email 的跳过原因。若任一入站处于运行中，则在最后触发一次 Xray 重启。
-        id: >-
-          create-many-clients-in-one-call-body-is-a-json-array-of-client-inboundids-payloads--the-same-shape-add-accepts-items-are-processed-sequentially-per-email-skip-reasons-are-returned-for-items-that-fail-eg-duplicate-email-triggers-a-single-xray-restart-at-the-end-if-any-inbound-was-running
-      - content: >-
-          在一次调用中将多个客户端加入某个分组。会更新 clients.group_name，并在单个事务中修补
-          每个所属入站的 settings JSON 内匹配的客户端条目。若该分组名尚不存在（无论是在
-          client_groups 中还是作为派生标签），则会将其自动创建为持久化分组。要清除分组标签，
-          请改用 /groups/bulkRemove。
-        id: >-
-          add-many-clients-to-a-group-in-one-call-updates-clientsgroup_name-and-patches-the-matching-client-entry-inside-every-owning-inbounds-settings-json-in-a-single-transaction-if-the-group-name-does-not-yet-exist-in-client_groups-or-as-a-derived-label-it-is-auto-created-as-a-persistent-group-to-clear-the-group-label-use-groupsbulkremove-instead
-      - content: >-
-          在一次调用中清除多个客户端的分组标签。与 /groups/bulkAdd 相反。客户端本身会保留——
-          仅从 clients.group_name 以及每个所属入站的 settings JSON 中清除分组标签。若某分组的
-          全部成员都被移除，该分组将变为空。
-        id: >-
-          clear-the-group-label-on-many-clients-in-one-call-inverse-of-groupsbulkadd-clients-themselves-are-kept--only-the-group-label-is-cleared-from-clientsgroup_name-and-from-each-owning-inbounds-settings-json-groups-become-empty-if-all-their-members-are-removed
-      - content: >-
-          在一次调用中将多个现有客户端挂载到多个入站。每个客户端都保留其身份
-          （email/UUID/password/subId）以及共享的流量记录；所有客户端会在单次 AddInboundClient
-          调用中被添加到一个目标入站。已存在于目标上的客户端会在 skipped 中报告。返回按 email 的
-          attached/skipped/errors 列表，并在任一目标入站处于运行中时触发一次 Xray 重启。
-        id: >-
-          attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-returns-per-email-attachedskippederrors-lists-and-triggers-a-single-xray-restart-if-any-target-inbound-was-running
-      - content: >-
-          bulkAttach 的镜像操作：在一次调用中将多个现有客户端从多个入站上分离。对于每个 email，
-          会将该客户端当前的入站集合与请求的集合取交集，并仅从这些入站上分离；客户端当前未挂载的
-          (email, inbound) 组合会被静默地视为空操作。未挂载到任一请求入站的 email 会在 skipped
-          中报告。即使客户端记录因此变为孤立，也会被保留——如需完全移除请使用 bulkDel。返回按
-          email 的 detached/skipped/errors 列表，并在任一目标入站处于运行中时触发一次 Xray
-          重启。
-        id: >-
-          mirror-of-bulkattach-detach-many-existing-clients-from-many-inbounds-in-one-call-for-each-email-intersects-the-clients-current-inbounds-with-the-requested-set-and-detaches-from-those-only-email-inbound-pairs-where-the-client-is-not-currently-attached-are-silently-no-ops-emails-not-attached-to-any-of-the-requested-inbounds-are-reported-under-skipped-client-records-are-kept-even-if-they-become-orphaned--use-bulkdel-for-full-removal-returns-per-email-detachedskippederrors-lists-and-triggers-a-single-xray-restart-if-any-target-inbound-was-running
-      - content: >-
-          在一次调用中将多个客户端的上行/下行计数器清零。循环执行单个重置流程，使每个客户端在其
-          挂载的各入站上被重新启用，并推送到 Xray/远程节点。返回成功重置的客户端数量。
-        id: >-
-          zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset-path-so-each-client-is-re-enabled-across-its-attached-inbounds-and-pushed-to-xrayremote-nodes-returns-the-count-of-successfully-reset-clients
-      - content: >-
-          列出所有客户端分组及其成员数量。将持久化分组（client_groups 中的记录，包括空占位符）
-          与当前在客户端上设置的去重后的 group_name 值合并。按字母顺序排序（不区分大小写）。
-        id: >-
-          list-all-client-groups-with-their-member-counts-and-the-host-groups-bound-to-each-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive
-      - content: >-
-          仅返回当前属于指定分组的客户端 email 列表。适用于将单个批量操作扇出到整个分组，而无需
-          往返获取完整的客户端列表。
-        id: >-
-          return-just-the-email-list-of-clients-that-currently-belong-to-the-given-group-useful-for-fanning-a-single-bulk-action-over-an-entire-group-without-round-tripping-the-full-client-list
-      - content: >-
-          创建一个新的空（占位）分组。即使尚未向其添加任何客户端，该分组也会在客户端表单和筛选
-          抽屉中变为可选。若已存在同名分组，则报错。
-        id: >-
-          create-a-new-group-optionally-with-host-rules-bound-to-it-the-group-becomes-selectable-in-client-forms-and-the-filter-drawer-even-before-any-client-is-added-to-it-host-group-ids-are-validated-before-the-group-is-created-errors-if-a-group-with-the-same-name-already-exists
-      - content: >-
-          重命名分组。新名称会应用到 client_groups 记录，并在单个事务中传播到每个匹配的客户端
-          （包括 clients.group_name 以及每个所属入站的 settings JSON 内的客户端条目）。返回
-          标签被更新的客户端数量。
-        id: >-
-          rename-a-group-and-optionally-replace-its-host-rules-in-one-transaction-the-new-name-is-applied-to-the-client_groups-row-and-propagated-to-every-matching-client-both-clientsgroup_name-and-the-client-entry-inside-every-owning-inbounds-settings-json-omit-hostgroupids-to-leave-the-bindings-unchanged-send-an-empty-array-to-clear-them-returns-the-number-of-clients-whose-label-was-updated
-      - content: >-
-          移除分组。删除 client_groups 记录，并从每个匹配的客户端清除分组标签（包括
-          clients.group_name 以及入站 settings JSON）。客户端本身不会被删除——如需删除请先按
-          分组筛选后再使用 /bulkDel。返回标签被清除的客户端数量。
-        id: >-
-          remove-a-group-deletes-the-client_groups-row-and-clears-the-group-label-from-every-matching-client-both-clientsgroup_name-and-the-inbound-settings-json-the-clients-themselves-are-not-deleted--use-bulkdel-after-filtering-by-group-for-that-returns-the-count-of-clients-whose-label-was-cleared
-      - content: >-
-          将单个客户端的上行/下行计数器清零。会在每个挂载的入站上重新启用该客户端，并将变更推送
-          到 Xray（或远程节点），使流量耗尽的用户能够立即重新连接。
-        id: >-
-          zero-out-a-single-clients-updown-counters-re-enables-the-client-across-every-attached-inbound-and-pushes-the-change-to-xray-or-the-remote-node-so-depleted-users-can-connect-again-immediately
-      - content: >-
-          手动调整某个客户端的上传 + 下载计数器。适用于从外部计费系统迁移的场景。
-        id: >-
-          manually-adjust-a-clients-upload--download-counters-useful-for-migrations-from-external-accounting-systems
-      - content: >-
-          列出曾使用指定客户端凭据连接过的来源 IP。返回一个 "ip (timestamp)" 字符串数组。
-        id: >-
-          list-source-ips-that-have-connected-with-the-given-clients-credentials-returns-an-array-of-ip-timestamp-strings
+        id: delete-every-client-whose-traffic-quota-is-exhausted-used--total-when-reset-is-disabled-or-whose-expiry-has-passed-returns-the-deleted-count-and-triggers-an-xray-restart-when-any-client-was-on-a-running-inbound
+      - content: Delete every client that is not attached to any inbound, along with its
+          traffic record, IP log, HWID devices, and external links. Useful for
+          clearing clients left unattached after their inbounds were removed.
+          Returns the deleted count. Cannot be undone.
+        id: delete-every-client-that-is-not-attached-to-any-inbound-along-with-its-traffic-record-ip-log-hwid-devices-and-external-links-useful-for-clearing-clients-left-unattached-after-their-inbounds-were-removed-returns-the-deleted-count-cannot-be-undone
+      - content: Read-only bounded keyset audit of unattached client records classified
+          by durable provenance.
+        id: read-only-bounded-keyset-audit-of-unattached-client-records-classified-by-durable-provenance
+      - content: Return every client as a {client, inboundIds, traffic} array — the
+          shape /import accepts — so the payload round-trips straight back
+          through /import. traffic carries the usage counters (up, down,
+          resetCount, lastOnline, lastSubFetch) and is omitted for a client with
+          no traffic row; the quota itself stays in client.totalGB. Clients with
+          no inbound attachment are included with an empty inboundIds list. The
+          UI shows this in a CodeMirror viewer (copy / download); programmatic
+          callers get the array in obj.
+        id: return-every-client-as-a-client-inboundids-traffic-array--the-shape-import-accepts--so-the-payload-round-trips-straight-back-through-import-traffic-carries-the-usage-counters-up-down-resetcount-lastonline-lastsubfetch-and-is-omitted-for-a-client-with-no-traffic-row-the-quota-itself-stays-in-clienttotalgb-clients-with-no-inbound-attachment-are-included-with-an-empty-inboundids-list-the-ui-shows-this-in-a-codemirror-viewer-copy--download-programmatic-callers-get-the-array-in-obj
+      - content: 'Import clients from a JSON body { "data": "<json>" }, where data is a
+          string-encoded array produced by /export ([{client, inboundIds,
+          traffic}]). Items with inboundIds are created and attached to those
+          inbounds; items with an empty inboundIds list are restored as
+          unattached client records. An optional traffic object restores the
+          usage counters, only for clients this import creates. Existing emails
+          are never overwritten — they are returned in skipped, and their live
+          counters are left untouched. Triggers a single Xray restart at the end
+          if any target inbound was running; a failure while restoring counters
+          still reports success=false after the clients were created.'
+        id: import-clients-from-a-json-body--data-json--where-data-is-a-string-encoded-array-produced-by-export-client-inboundids-traffic-items-with-inboundids-are-created-and-attached-to-those-inbounds-items-with-an-empty-inboundids-list-are-restored-as-unattached-client-records-an-optional-traffic-object-restores-the-usage-counters-only-for-clients-this-import-creates-existing-emails-are-never-overwritten--they-are-returned-in-skipped-and-their-live-counters-are-left-untouched-triggers-a-single-xray-restart-at-the-end-if-any-target-inbound-was-running-a-failure-while-restoring-counters-still-reports-successfalse-after-the-clients-were-created
+      - content: 'Shift expiry and/or traffic quota for many clients in one call.
+          addDays/addBytes may be negative. Clients with unlimited expiry
+          (expiryTime=0) or unlimited traffic (totalGB=0) are skipped for the
+          corresponding field — bulk extend never converts unlimited to limited.
+          A client that was auto-disabled solely because it was depleted
+          (expired or over quota) is automatically re-enabled — locally and on
+          its node — when the adjustment lifts it out of depletion; a
+          manually-disabled or still-depleted client is left disabled. The
+          optional flow directive sets the XTLS flow on every client: "none"
+          clears it, "xtls-rprx-vision"/"xtls-rprx-vision-udp443" set it where
+          the inbound supports it (omit or "" to leave it unchanged). The
+          optional limitHwid sets maximum registered devices (0 = unlimited).
+          The optional adTag sets MTProto Telegram sponsor channel ("none"
+          clears). Alternatively, send externalLinks to append external share
+          links and http(s) subscriptions to each selected client in one
+          transaction. This mode cannot be combined with other adjustments.
+          Existing entries, metadata, and ordering are preserved. Duplicates
+          match (kind, value) per client, including repeated input rows; the
+          first entry wins. Missing clients are not written and appear in
+          skipped. externalLinks.added counts inserted rows,
+          externalLinks.skipped counts duplicate rows across found clients,
+          externalLinks.errors counts missing clients, and adjusted counts
+          clients receiving at least one new row. Validation or database failure
+          aborts the whole append without writes. Repeating an append is
+          idempotent and does not restart Xray.'
+        id: shift-expiry-andor-traffic-quota-for-many-clients-in-one-call-adddaysaddbytes-may-be-negative-clients-with-unlimited-expiry-expirytime0-or-unlimited-traffic-totalgb0-are-skipped-for-the-corresponding-field--bulk-extend-never-converts-unlimited-to-limited-a-client-that-was-auto-disabled-solely-because-it-was-depleted-expired-or-over-quota-is-automatically-re-enabled--locally-and-on-its-node--when-the-adjustment-lifts-it-out-of-depletion-a-manually-disabled-or-still-depleted-client-is-left-disabled-the-optional-flow-directive-sets-the-xtls-flow-on-every-client-none-clears-it-xtls-rprx-visionxtls-rprx-vision-udp443-set-it-where-the-inbound-supports-it-omit-or--to-leave-it-unchanged-the-optional-limithwid-sets-maximum-registered-devices-0--unlimited-the-optional-adtag-sets-mtproto-telegram-sponsor-channel-none-clears-alternatively-send-externallinks-to-append-external-share-links-and-https-subscriptions-to-each-selected-client-in-one-transaction-this-mode-cannot-be-combined-with-other-adjustments-existing-entries-metadata-and-ordering-are-preserved-duplicates-match-kind-value-per-client-including-repeated-input-rows-the-first-entry-wins-missing-clients-are-not-written-and-appear-in-skipped-externallinksadded-counts-inserted-rows-externallinksskipped-counts-duplicate-rows-across-found-clients-externallinkserrors-counts-missing-clients-and-adjusted-counts-clients-receiving-at-least-one-new-row-validation-or-database-failure-aborts-the-whole-append-without-writes-repeating-an-append-is-idempotent-and-does-not-restart-xray
+      - content: 在一次调用中启用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中 的
+          Xray（本地或远程节点）会被更新以添加每个用户。请注意，启用一个配额已耗尽或已过期的
+          客户端只会翻转标志——流量循环会在下一个周期再次将其禁用。返回变更数量和按 email 的 跳过原因。
+        id: enable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-add-each-user-note-that-enabling-a-client-whose-quota-is-exhausted-or-whose-expiry-has-passed-only-flips-the-flag--the-traffic-loop-will-disable-it-again-on-the-next-tick-returns-the-changed-count-and-per-email-skip-reasons
+      - content: 在一次调用中禁用多个客户端。email 会按入站分组，并对每个入站执行一次读-改-写；运行中 的
+          Xray（本地或远程节点）会被更新以移除每个用户。返回变更数量和按 email 的跳过原因。
+        id: disable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-remove-each-user-returns-the-changed-count-and-per-email-skip-reasons
+      - content: Delete clients identified by emails or by a server-resolved group. Set
+          keepTraffic to retain client counters.
+        id: delete-clients-identified-by-emails-or-by-a-server-resolved-group-set-keeptraffic-to-retain-client-counters
+      - content: Create many clients in one call. Use subIdPrefix to generate a
+          subscription ID with an independent cryptographically random suffix.
+          Omit client.subId or leave it empty on that item. The result includes
+          per-email skip reasons.
+        id: create-many-clients-in-one-call-use-subidprefix-to-generate-a-subscription-id-with-an-independent-cryptographically-random-suffix-omit-clientsubid-or-leave-it-empty-on-that-item-the-result-includes-per-email-skip-reasons
+      - content: Move clients into a group and update every owning inbound's settings in
+          the same transaction.
+        id: move-clients-into-a-group-and-update-every-owning-inbounds-settings-in-the-same-transaction
+      - content: Clear group membership and preserve the clients. Use either emails or a
+          selection scoped to the named group.
+        id: clear-group-membership-and-preserve-the-clients-use-either-emails-or-a-selection-scoped-to-the-named-group
+      - content: Attach many existing clients to many inbounds in one call. Each client
+          keeps its identity (email/UUID/password/subId) and a shared traffic
+          row; all clients are added to a target inbound in a single
+          AddInboundClient call. Clients already present on a target are
+          reported under skipped. Explicit email requests return per-email
+          lists. Alternatively submit selection with explicit clientIds or a
+          frozen allMatching scopeToken plus excludedClientIds and the search
+          and group it was frozen under. Scoped requests start a background job
+          and return {jobId}. Poll GET /bulkAttach/:id for counts or a
+          stale-selection error. Newer IDs stay outside the frozen scope.
+          Changes to the frozen membership are rejected before applying changes.
+          Triggers a single Xray restart if any target inbound was running.
+        id: attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-explicit-email-requests-return-per-email-lists-alternatively-submit-selection-with-explicit-clientids-or-a-frozen-allmatching-scopetoken-plus-excludedclientids-and-the-search-and-group-it-was-frozen-under-scoped-requests-start-a-background-job-and-return-jobid-poll-get-bulkattachid-for-counts-or-a-stale-selection-error-newer-ids-stay-outside-the-frozen-scope-changes-to-the-frozen-membership-are-rejected-before-applying-changes-triggers-a-single-xray-restart-if-any-target-inbound-was-running
+      - content: Poll a scoped attachment job. The result contains counts per target
+          (attached, skipped, errors); an operation failure sets error instead.
+          Completed results are retained for up to 15 minutes in the running
+          panel process.
+        id: poll-a-scoped-attachment-job-the-result-contains-counts-per-target-attached-skipped-errors-an-operation-failure-sets-error-instead-completed-results-are-retained-for-up-to-15-minutes-in-the-running-panel-process
+      - content: Read up to 100 clients currently attached to one inbound. Search
+          matches email or comment. The response includes filtered and attached
+          totals, and marks candidates belonging to an optional frozen scope.
+        id: read-up-to-100-clients-currently-attached-to-one-inbound-search-matches-email-or-comment-the-response-includes-filtered-and-attached-totals-and-marks-candidates-belonging-to-an-optional-frozen-scope
+      - content: Freeze up to 100,000 current memberships of one inbound and return
+          their count and an opaque token. Search does not narrow this
+          selection. Tokens expire after 15 minutes and are held in a bounded
+          in-memory history.
+        id: freeze-up-to-100000-current-memberships-of-one-inbound-and-return-their-count-and-an-opaque-token-search-does-not-narrow-this-selection-tokens-expire-after-15-minutes-and-are-held-in-a-bounded-in-memory-history
+      - content: Detach client memberships while keeping records and traffic. Legacy
+          email requests accept multiple inbounds and return
+          detached/skipped/errors lists. Scoped requests take exactly one
+          inbound and either explicit clientIds or a frozen allMatching
+          scopeToken with excludedClientIds. Supply a requestId UUID and reuse
+          it with the same payload when retrying. The scoped response is
+          {jobId}. Poll GET /bulkDetach/:id for progress and counts. Changed
+          memberships are skipped and newly attached clients stay outside a
+          frozen scope.
+        id: detach-client-memberships-while-keeping-records-and-traffic-legacy-email-requests-accept-multiple-inbounds-and-return-detachedskippederrors-lists-scoped-requests-take-exactly-one-inbound-and-either-explicit-clientids-or-a-frozen-allmatching-scopetoken-with-excludedclientids-supply-a-requestid-uuid-and-reuse-it-with-the-same-payload-when-retrying-the-scoped-response-is-jobid-poll-get-bulkdetachid-for-progress-and-counts-changed-memberships-are-skipped-and-newly-attached-clients-stay-outside-a-frozen-scope
+      - content: Poll a scoped detachment job. A completed result reports detached,
+          skipped and failed client counts and whether node reconciliation is
+          pending. Jobs are retained in a bounded in-memory history for up to 15
+          minutes after completion.
+        id: poll-a-scoped-detachment-job-a-completed-result-reports-detached-skipped-and-failed-client-counts-and-whether-node-reconciliation-is-pending-jobs-are-retained-in-a-bounded-in-memory-history-for-up-to-15-minutes-after-completion
+      - content: Zero up/down counters for many clients in one call. Loops the
+          single-reset path so each client its quota had disabled is re-enabled
+          across its attached inbounds and pushed to Xray/remote nodes; a client
+          disabled by hand stays disabled. Returns the count of successfully
+          reset clients.
+        id: zero-updown-counters-for-many-clients-in-one-call-loops-the-single-reset-path-so-each-client-its-quota-had-disabled-is-re-enabled-across-its-attached-inbounds-and-pushed-to-xrayremote-nodes-a-client-disabled-by-hand-stays-disabled-returns-the-count-of-successfully-reset-clients
+      - content: 列出所有客户端分组及其成员数量。将持久化分组（client_groups 中的记录，包括空占位符） 与当前在客户端上设置的去重后的
+          group_name 值合并。按字母顺序排序（不区分大小写）。
+        id: list-all-client-groups-with-their-member-counts-and-the-host-groups-bound-to-each-merges-persisted-groups-rows-in-client_groups-including-empty-placeholders-with-the-distinct-group_name-values-currently-set-on-clients-sorted-alphabetically-case-insensitive
+      - content: Replace the host groups attached to a client group. Clients in this
+          group receive the bound host groups instead of the inbound default
+          host pool; other clients are unaffected. An empty array clears the
+          bindings. Returns the saved host group IDs.
+        id: replace-the-host-groups-attached-to-a-client-group-clients-in-this-group-receive-the-bound-host-groups-instead-of-the-inbound-default-host-pool-other-clients-are-unaffected-an-empty-array-clears-the-bindings-returns-the-saved-host-group-ids
+      - content: Page through group candidates, members or subscription IDs. Pages are
+          one-based with a fixed size of 100 and an exact total.
+        id: page-through-group-candidates-members-or-subscription-ids-pages-are-one-based-with-a-fixed-size-of-100-and-an-exact-total
+      - content: Stream all subscription links for a group as tab-separated text. Each
+          row has an email and regular link, followed by a JSON link when
+          enabled.
+        id: stream-all-subscription-links-for-a-group-as-tab-separated-text-each-row-has-an-email-and-regular-link-followed-by-a-json-link-when-enabled
+      - content: 仅返回当前属于指定分组的客户端 email 列表。适用于将单个批量操作扇出到整个分组，而无需 往返获取完整的客户端列表。
+        id: return-just-the-email-list-of-clients-that-currently-belong-to-the-given-group-useful-for-fanning-a-single-bulk-action-over-an-entire-group-without-round-tripping-the-full-client-list
+      - content: 创建一个新的空（占位）分组。即使尚未向其添加任何客户端，该分组也会在客户端表单和筛选 抽屉中变为可选。若已存在同名分组，则报错。
+        id: create-a-new-group-optionally-with-host-rules-bound-to-it-the-group-becomes-selectable-in-client-forms-and-the-filter-drawer-even-before-any-client-is-added-to-it-host-group-ids-are-validated-before-the-group-is-created-errors-if-a-group-with-the-same-name-already-exists
+      - content: 重命名分组。新名称会应用到 client_groups 记录，并在单个事务中传播到每个匹配的客户端 （包括
+          clients.group_name 以及每个所属入站的 settings JSON 内的客户端条目）。返回 标签被更新的客户端数量。
+        id: rename-a-group-and-optionally-replace-its-host-rules-in-one-transaction-the-new-name-is-applied-to-the-client_groups-row-and-propagated-to-every-matching-client-both-clientsgroup_name-and-the-client-entry-inside-every-owning-inbounds-settings-json-omit-hostgroupids-to-leave-the-bindings-unchanged-send-an-empty-array-to-clear-them-returns-the-number-of-clients-whose-label-was-updated
+      - content: 移除分组。删除 client_groups 记录，并从每个匹配的客户端清除分组标签（包括 clients.group_name 以及入站
+          settings JSON）。客户端本身不会被删除——如需删除请先按 分组筛选后再使用 /bulkDel。返回标签被清除的客户端数量。
+        id: remove-a-group-deletes-the-client_groups-row-and-clears-the-group-label-from-every-matching-client-both-clientsgroup_name-and-the-inbound-settings-json-the-clients-themselves-are-not-deleted--use-bulkdel-after-filtering-by-group-for-that-returns-the-count-of-clients-whose-label-was-cleared
+      - content: Reset only the group-level traffic counter shown on the groups page.
+          Snapshots the current up/down sum of the group's members as a baseline
+          so the group total reads zero, while leaving each client's own
+          counters (and their quotas) untouched. No Xray restart is triggered.
+          Creates the client_groups row if the group exists only as a derived
+          label.
+        id: reset-only-the-group-level-traffic-counter-shown-on-the-groups-page-snapshots-the-current-updown-sum-of-the-groups-members-as-a-baseline-so-the-group-total-reads-zero-while-leaving-each-clients-own-counters-and-their-quotas-untouched-no-xray-restart-is-triggered-creates-the-client_groups-row-if-the-group-exists-only-as-a-derived-label
+      - content: Zero out a single client’s up/down counters. Re-enables a client its
+          quota had disabled across every attached inbound and pushes the change
+          to Xray (or the remote node) so depleted users can connect again
+          immediately; a client disabled by hand stays disabled.
+        id: zero-out-a-single-clients-updown-counters-re-enables-a-client-its-quota-had-disabled-across-every-attached-inbound-and-pushes-the-change-to-xray-or-the-remote-node-so-depleted-users-can-connect-again-immediately-a-client-disabled-by-hand-stays-disabled
+      - content: 手动调整某个客户端的上传 + 下载计数器。适用于从外部计费系统迁移的场景。
+        id: manually-adjust-a-clients-upload--download-counters-useful-for-migrations-from-external-accounting-systems
+      - content: 列出曾使用指定客户端凭据连接过的来源 IP。返回一个 "ip (timestamp)" 字符串数组。
+        id: list-source-ips-that-have-connected-with-the-given-clients-credentials-returns-an-array-of-ip-timestamp-strings
       - content: 重置某个客户端已记录的 IP 列表。
         id: reset-the-recorded-ip-list-for-a-client
-      - content: >-
-          列出当前已连接的客户端 email（在心跳窗口内最近一次出现过），并跨所有节点去重。
-        id: >-
-          list-the-emails-of-currently-connected-clients-last-seen-within-the-heartbeat-window-deduped-across-every-node
-      - content: >-
-          按实际承载每个客户端的节点的 panelGuid 分组的在线客户端 email。本地面板使用自身的
-          GUID；链路中（任意深度）的每个节点使用其自身的 GUID。让入站页面能将在线状态归因到
-          真实节点，而非它所经由的中间节点。
-        id: >-
-          online-client-emails-grouped-by-the-panelguid-of-the-node-that-physically-hosts-each-client-the-local-panel-uses-its-own-guid-each-node-at-any-depth-in-a-chain-uses-its-guid-lets-the-inbounds-page-attribute-online-status-to-the-real-node-instead-of-the-intermediate-one-it-syncs-through
-      - content: >-
-          按观测到这些 IP 的节点的 panelGuid 分组的按客户端来源 IP。让中央面板能使用每个节点
-          所见的真实访客 IP 来归因并执行按客户端的 IP 限制，而非它所经由的中间面板的地址。
-        id: >-
-          per-client-source-ips-grouped-by-the-panelguid-of-the-node-that-observed-them-lets-the-central-panel-attribute-and-enforce-per-client-ip-limits-using-the-real-visitor-ips-each-node-sees-instead-of-the-address-of-the-intermediate-panel-it-syncs-through
-      - content: >-
-          在心跳窗口内承载过流量的入站标签，按承载节点的 panelGuid 分组。与 onlinesByGuid 配合，
-          使入站页面只在多入站客户端实际使用过的入站上将其标记为在线。不报告按入站活动的节点
-          将被省略。
-        id: >-
-          inbound-tags-that-carried-traffic-within-the-heartbeat-window-grouped-by-the-hosting-nodes-panelguid-pairs-with-onlinesbyguid-so-the-inbounds-page-only-marks-a-multi-inbound-client-online-on-the-inbounds-it-actually-used-nodes-that-do-not-report-per-inbound-activity-are-absent
+      - content: List registered HWID devices for a client with a short fingerprint and
+          a blocked flag. Bans are scoped to the subscription ID shared by the
+          client. Full hashes are not exposed.
+        id: list-registered-hwid-devices-for-a-client-with-a-short-fingerprint-and-a-blocked-flag-bans-are-scoped-to-the-subscription-id-shared-by-the-client-full-hashes-are-not-exposed
+      - content: Clear unblocked HWID registrations for a client so devices can register
+          again. Blocked devices and their bans are preserved.
+        id: clear-unblocked-hwid-registrations-for-a-client-so-devices-can-register-again-blocked-devices-and-their-bans-are-preserved
+      - content: Remove a single unblocked HWID device by its id, freeing one slot under
+          the HWID limit. A blocked device must be unblocked before it can be
+          removed.
+        id: remove-a-single-unblocked-hwid-device-by-its-id-freeing-one-slot-under-the-hwid-limit-a-blocked-device-must-be-unblocked-before-it-can-be-removed
+      - content: Block or unblock one device for the client subscription. Send an
+          explicit boolean blocked value. A ban denies subscription bodies for
+          that HWID even with limitHwid=0, does not consume a device slot, and
+          survives clearing devices or changing the limit. It does not revoke
+          copied credentials or identify requests with a different or missing
+          HWID.
+        id: block-or-unblock-one-device-for-the-client-subscription-send-an-explicit-boolean-blocked-value-a-ban-denies-subscription-bodies-for-that-hwid-even-with-limithwid0-does-not-consume-a-device-slot-and-survives-clearing-devices-or-changing-the-limit-it-does-not-revoke-copied-credentials-or-identify-requests-with-a-different-or-missing-hwid
+      - content: 列出当前已连接的客户端 email（在心跳窗口内最近一次出现过），并跨所有节点去重。
+        id: list-the-emails-of-currently-connected-clients-last-seen-within-the-heartbeat-window-deduped-across-every-node
+      - content: Online client emails grouped by the panelGuid of the node that
+          physically hosts each client. The local panel uses its own GUID; each
+          node (at any depth in a chain) uses its GUID. An empty list means the
+          node reported no online clients. An absent GUID means there is no
+          usable report.
+        id: online-client-emails-grouped-by-the-panelguid-of-the-node-that-physically-hosts-each-client-the-local-panel-uses-its-own-guid-each-node-at-any-depth-in-a-chain-uses-its-guid-an-empty-list-means-the-node-reported-no-online-clients-an-absent-guid-means-there-is-no-usable-report
+      - content: 按观测到这些 IP 的节点的 panelGuid 分组的按客户端来源 IP。让中央面板能使用每个节点 所见的真实访客 IP
+          来归因并执行按客户端的 IP 限制，而非它所经由的中间面板的地址。
+        id: per-client-source-ips-grouped-by-the-panelguid-of-the-node-that-observed-them-lets-the-central-panel-attribute-and-enforce-per-client-ip-limits-using-the-real-visitor-ips-each-node-sees-instead-of-the-address-of-the-intermediate-panel-it-syncs-through
+      - content: Inbound tags that carried traffic within the heartbeat window, grouped
+          by the hosting node's panelGuid. Use with onlinesByGuid to scope
+          online counts. An empty list means no active tags, an absent GUID
+          means there is no usable report, and null means a confirmed legacy
+          node lacks the activity endpoint. The reserved NUL tag (U+0000) marks
+          a partial report. Inbounds whose tags are absent remain unknown.
+        id: inbound-tags-that-carried-traffic-within-the-heartbeat-window-grouped-by-the-hosting-nodes-panelguid-use-with-onlinesbyguid-to-scope-online-counts-an-empty-list-means-no-active-tags-an-absent-guid-means-there-is-no-usable-report-and-null-means-a-confirmed-legacy-node-lacks-the-activity-endpoint-the-reserved-nul-tag-u0000-marks-a-partial-report-inbounds-whose-tags-are-absent-remain-unknown
       - content: 客户端 email → 最近一次出现的 unix 时间戳的映射。
         id: map-of-client-email--last-seen-unix-timestamp
       - content: 按 email 标识的客户端的流量计数器。
         id: traffic-counters-for-a-client-identified-by-email
-      - content: >-
-          返回与该订阅 ID 匹配的客户端的每个协议 URL（vless://、vmess://、trojan://、ss://、
+      - content: "Usage and change history for one client, behind the edit modal's
+          history button. lifetimeUp/lifetimeDown are every archived window plus
+          the client's live counters; currentUp/currentDown are the still-open
+          window. windows lists the closed cycles, newest first (reason: reset |
+          renew | earlier): one is archived whenever a traffic reset or an
+          auto-renewal zeroes the client's counters, the newest 100 are kept and
+          older ones are folded into a single earlier row, so the lifetime total
+          does not change. nodes is the per-node upload/download accumulated
+          since the last reset. changes is the metadata change log, newest
+          first, capped at the newest 200 rows: one row per changed field
+          (subId, expiry, dataLimit, enable, limitIp, limitHwid, adTag, group,
+          renewalPlan) and a name row for a rename; source is panel | tgbot |
+          auto-renew | node (renamed on a node or by another master of it). A
+          renamed client keeps its history under the new email. The history
+          belongs to the client: once the client is deleted, its history is
+          removed within five minutes. Requires an admin token or a panel login
+          session."
+        id: usage-and-change-history-for-one-client-behind-the-edit-modals-history-button-lifetimeuplifetimedown-are-every-archived-window-plus-the-clients-live-counters-currentupcurrentdown-are-the-still-open-window-windows-lists-the-closed-cycles-newest-first-reason-reset--renew--earlier-one-is-archived-whenever-a-traffic-reset-or-an-auto-renewal-zeroes-the-clients-counters-the-newest-100-are-kept-and-older-ones-are-folded-into-a-single-earlier-row-so-the-lifetime-total-does-not-change-nodes-is-the-per-node-uploaddownload-accumulated-since-the-last-reset-changes-is-the-metadata-change-log-newest-first-capped-at-the-newest-200-rows-one-row-per-changed-field-subid-expiry-datalimit-enable-limitip-limithwid-adtag-group-renewalplan-and-a-name-row-for-a-rename-source-is-panel--tgbot--auto-renew--node-renamed-on-a-node-or-by-another-master-of-it-a-renamed-client-keeps-its-history-under-the-new-email-the-history-belongs-to-the-client-once-the-client-is-deleted-its-history-is-removed-within-five-minutes-requires-an-admin-token-or-a-panel-login-session
+      - content: 返回与该订阅 ID 匹配的客户端的每个协议 URL（vless://、vmess://、trojan://、ss://、
           hysteria://、hy2://）。结果集与配置的 subPath 端点相同，但以 JSON 数组形式返回——不含
-          base64。当某入站设置了 streamSettings.externalProxy 时，每个外部代理会发出一条 URL。
-          当该 subId 没有已启用的客户端时返回空数组。
-        id: >-
-          return-every-protocol-url-vless-vmess-trojan-ss-hysteria-hy2-for-clients-matching-the-subscription-id-same-result-set-as-the-configured-subpath-endpoint-but-as-a-json-array--no-base64-when-an-inbound-has-streamsettingsexternalproxy-set-one-url-is-emitted-per-external-proxy-empty-array-when-the-subid-has-no-enabled-clients
-      - content: >-
-          返回单个客户端在所有挂载入站上的每个 URL——与面板 UI 中“复制 URL”按钮所复制的字符串
-          相同。支持的协议：vmess、vless、trojan、shadowsocks、hysteria。若设置了
-          streamSettings.externalProxy，则每个外部代理返回一条 URL。没有 URL 形式的协议
-          （socks、http、mixed、wireguard、dokodemo、tunnel）不产生任何内容。
-        id: >-
-          return-every-url-for-one-client-across-all-attached-inbounds--the-same-strings-the-copy-url-button-copies-in-the-panel-ui-supported-protocols-vmess-vless-trojan-shadowsocks-hysteria-if-streamsettingsexternalproxy-is-set-returns-one-url-per-external-proxy-protocols-without-a-url-form-socks-http-mixed-wireguard-dokodemo-tunnel-contribute-nothing
+          base64。当某入站设置了 streamSettings.externalProxy 时，每个外部代理会发出一条 URL。 当该
+          subId 没有已启用的客户端时返回空数组。
+        id: return-every-protocol-url-vless-vmess-trojan-ss-hysteria-hy2-for-clients-matching-the-subscription-id-same-result-set-as-the-configured-subpath-endpoint-but-as-a-json-array--no-base64-when-an-inbound-has-streamsettingsexternalproxy-set-one-url-is-emitted-per-external-proxy-empty-array-when-the-subid-has-no-enabled-clients
+      - content: Render a client subscription payload through the panel origin using the
+          active subscription server so browser downloads avoid cross-origin and
+          mixed-content blocking; the format selector chooses the raw
+          subscription, JSON, or Clash payload.
+        id: render-a-client-subscription-payload-through-the-panel-origin-using-the-active-subscription-server-so-browser-downloads-avoid-cross-origin-and-mixed-content-blocking-the-format-selector-chooses-the-raw-subscription-json-or-clash-payload
+      - content: "Generate a fresh Happ crypt5 link locally from the current client
+          subscription URL when Happ link generation is enabled. The panel
+          applies a resource limit of 8192 UTF-8 bytes to the source URL; this
+          is not a Happ client maximum. Longer sources return success: false
+          with msg: happ_source_too_long and obj: null. The source URL is not
+          sent to a generation provider, and the result is not stored or
+          reused."
+        id: generate-a-fresh-happ-crypt5-link-locally-from-the-current-client-subscription-url-when-happ-link-generation-is-enabled-the-panel-applies-a-resource-limit-of-8192-utf-8-bytes-to-the-source-url-this-is-not-a-happ-client-maximum-longer-sources-return-success-false-with-msg-happ_source_too_long-and-obj-null-the-source-url-is-not-sent-to-a-generation-provider-and-the-result-is-not-stored-or-reused
+      - content: "Return every URL for one client across all attached inbounds, one per
+          advertised endpoint: the managed hosts of the inbound, else its
+          streamSettings.externalProxy entries, else its own address. Supported
+          protocols: vmess, vless, trojan, shadowsocks, hysteria, mtproto.
+          Protocols without a URL form (socks, http, mixed, wireguard, dokodemo,
+          tunnel) contribute nothing."
+        id: return-every-url-for-one-client-across-all-attached-inbounds-one-per-advertised-endpoint-the-managed-hosts-of-the-inbound-else-its-streamsettingsexternalproxy-entries-else-its-own-address-supported-protocols-vmess-vless-trojan-shadowsocks-hysteria-mtproto-protocols-without-a-url-form-socks-http-mixed-wireguard-dokodemo-tunnel-contribute-nothing
     contents:
+      - content: Query-parameter alias for the path endpoint. Use email=. or email=.. to
+          manage legacy reserved names without URL dot-segment normalization.
+        heading: fetch-one-client-by-email-including-the-inbound-ids-and-external-config-ids-it-is-attached-to-1
+      - content: Matches the exact subscription ID and orders results by client ID.
+          Returns an array of the same payloads as GET /clients/get/:email,
+          since multiple clients can share a subscription ID. Includes disabled,
+          expired and unattached clients. An unknown ID returns HTTP 200 with
+          success:false, obj:null and a record-not-found message, matching the
+          email lookup. Requires an admin token or a panel login session.
+        heading: fetch-clients-by-subscription-id
+      - content: Accepts up to 1,000 emails in a 1 MiB JSON body. Returns only id, email
+          and subId for matching clients. Missing emails are omitted and
+          repeated emails return a single row. Match each row against the
+          original client ID before using its subscription ID.
+        heading: look-up-current-subscription-identities-for-selected-client-emails
       - content: >-
-          服务端在字段被省略时自动填充；调用方提供的有效值不会被覆盖。若以已存在的 email 重新添加，且其已存储的 `subId` 一致，则沿用已存储的 `id`、`password`、`auth` 和 `secret`，而不是重新生成，以保证同一身份在其各个入站之间保持一致。
+          Client email must not be exactly `.` or `..`. Existing reserved-name
+          clients can be read, renamed to a valid name, or deleted using the
+          query-parameter /get, /update and /del aliases. Fields the server
+          fills in when they are omitted — a valid value sent by the caller is
+          never overwritten. Re-adding an email that already exists, with its
+          stored `subId`, reuses the stored `id`, `password`, `auth` and
+          `secret` instead of minting new ones, so the identity stays in sync
+          across its inbounds.
 
 
-          - **VLESS / VMess** —— `id`，新生成的 UUID
+          - **VLESS / VMess** — `id`, a fresh UUID
 
-          - **Trojan** —— `password`
+          - **Trojan** — `password`
 
-          - **Shadowsocks** —— `password`。在 `2022-blake3-*` 入站上，若调用方提供的 password 经 base64 解码后的长度不等于该加密方式所需的密钥长度（16 或 32 字节），它会被替换为服务端生成的密钥，且调用仍然返回成功；因此若不打算交由服务端生成，请回读该客户端确认。传统加密方式则保留任何非空 password
+          - **Shadowsocks** — `password`. On a `2022-blake3-*` inbound a
+          supplied password that does not base64-decode to the key length of the
+          cipher (16 or 32 bytes) is replaced by a generated key and the call
+          still succeeds, so read the client back if you did not let the server
+          pick. Legacy ciphers keep any non-empty password
 
-          - **Hysteria** —— `auth`
+          - **Hysteria** — `auth`
 
-          - **mtproto** —— `secret`，由该入站的伪装域名派生的 FakeTLS 密钥；该入站未设置伪装域名时，则取自 `www.cloudflare.com`
+          - **mtproto** — `secret`, a FakeTLS secret derived from the fronting
+          domain of the inbound, or from `www.cloudflare.com` when it has none
 
-          - **WireGuard** —— 两个密钥都为空时生成 `privateKey` 与 `publicKey`；只提供了 `privateKey` 时仅推导 `publicKey`。此外还会分配 `allowedIPs`：从该入站现有对端所在的 /24 中取一个空闲的 `/32`，若该入站尚无对端，则取自 `10.0.0.0/24`
+          - **WireGuard** — `privateKey` and `publicKey` when both are blank, or
+          `publicKey` alone when only a `privateKey` was sent, plus
+          `allowedIPs`: one free `/32` taken from the /24 the existing peers of
+          that inbound already sit in, or from `10.0.0.0/24` when it has none
 
 
-          同一请求体也接受、但服务端不会自动生成的字段：`preSharedKey` 与 `keepAlive`（WireGuard）、`adTag`（mtproto）。
+          Accepted on the same body but never generated: `preSharedKey` and
+          `keepAlive` (WireGuard), `adTag` (mtproto).
 
 
-          其中只有 WireGuard 这一步可能失败。分配地址时会先把搜索范围扩大到所属的 /16，之后才以 `wireguard: no free address available in <scope>` 放弃；而调用方自行提供的 `allowedIPs` 只做校验、不做分配：当同一入站上的另一个客户端已占用该地址时，返回 `wireguard: allowedIPs entry already used by another client: <address>`。该校验按入站进行，因此同一地址出现在两个不同入站上是允许的。POST /panel/api/clients/{email}/attach 也执行同样的校验——已带有地址的客户端会把该地址带入新的入站。
+          WireGuard is the only one of these that can fail. Allocation widens
+          the search to the containing /16 before giving up with `inbound <id>:
+          wireguard: no free address available in <scope>`, and an `allowedIPs`
+          supplied by the caller is validated instead of allocated: `inbound
+          <id>: wireguard: allowedIPs entry <entry> overlaps <address> used by
+          another client` when its range overlaps an address or prefix a
+          different client of that same inbound holds, or `... used by a client
+          on <inbound>` when the holder sits on another WireGuard or AmneziaWG
+          inbound. Ranges are compared, not strings, so `10.0.0.9/24` collides
+          with `10.0.0.5/32`; a `/0` entry collides with every address of its
+          family another client holds, and only a `0.0.0.0/0` or `::/0` default
+          route that is already stored (legacy peers) keeps nobody out.
+          Allocation likewise skips every address inside a prefix another client
+          holds. The same validation runs on POST
+          /panel/api/clients/{email}/attach, where a client that already carries
+          an address brings it along.
+
+
+          An `inboundIds` entry that names no existing inbound rejects the whole
+          call before anything is written. Past that, the inbounds are applied
+          concurrently and independently: one that fails no longer stops the
+          others, so a `success:false` response can still have created the
+          client on the rest. Every error names the inbound it came from
+          (`inbound 7: <message>`), and several failures are reported together,
+          one per line. `limitHwid` is applied only when every inbound
+          succeeded, so re-run the call after fixing the failure.
+
+
+          For node-backed inbounds, `obj.nodeResults` reports each affected
+          node. `applied` means the direct peer acknowledged the change with no
+          reported downstream work, `pending` means a locally saved change still
+          needs reconciliation, and `failed` means a local inbound write failed.
+          For several inbounds on one node, the least complete result is
+          reported. `obj.nodePending` is true when any local change still needs
+          reconciliation. The outer `success` continues to report local save
+          success. `obj` is null when no node result is available.
         heading: create-a-new-client-and-attach-it-to-one-or-more-inbounds-in-a-single-call-body-is-json-per-protocol-secrets-are-generated-server-side-when-omitted-so-callers-can-send-only-the-universal-fields
+      - content: Uses the same calendar and catch-up calculation as auto-renew in the
+          panel timezone. resetWeekday is 1 (Monday) to 7 (Sunday), 0 disables
+          weekly mode; it cannot be combined with positive reset or resetDay.
+          Existing resetDay takes precedence over reset. With expiryTime=0,
+          calendar modes suggest a first cutoff but do not activate renewal.
+          Negative expiryTime waits for first-use activation. resetMax and
+          resetCount simulate the existing per-period allowance limit; the
+          preview is informational and does not reserve an allowance or
+          guarantee node availability.
+        heading: preview-client-auto-renewal-dates-without-saving-or-resetting-anything
       - content: >-
-          WireGuard 客户端会把已存储的 `allowedIPs` 带入新入站，而不是获得新分配的地址；因此当目标入站上的另一个客户端已占用该地址时，调用会以 `wireguard: allowedIPs entry already used by another client: <address>` 失败。请先在该入站上释放该地址——完整规则见 POST /panel/api/clients/add。
+          An omitted `flow` leaves every attached inbound on its own flow. Send
+          `"reverse": null` to remove the reverse tag. Credentials (`id`,
+          `password`, `auth`, `secret`, `subId`) and WireGuard/AmneziaWG
+          `allowedIPs` are never cleared: an empty value keeps the stored one.
+          The inbounds are applied concurrently and independently: one that
+          fails no longer stops the others. Every inbound error names the
+          inbound it came from (`inbound 7: <message>`), and several failures
+          are reported together, one per line. So a `success:false` response can
+          still have applied the edit to the remaining inbounds. The client
+          record is written after the inbounds, so a failure there is reported
+          without an `inbound <id>:` prefix and leaves the inbound edits in
+          place.
+
+
+          For node-backed inbounds, `obj.nodeResults` reports each affected
+          node. `applied` means the direct peer acknowledged the change with no
+          reported downstream work, `pending` means a locally saved change still
+          needs reconciliation, and `failed` means a local inbound write failed.
+          For several inbounds on one node, the least complete result is
+          reported. `obj.nodePending` is true when any local change still needs
+          reconciliation. The outer `success` continues to report local save
+          success. `obj` is null when no node result is available.
+        heading: update-an-existing-client-by-email-changes-propagate-to-every-attached-inbound-body-is-the-json-client-payload-omitted-fields-keep-their-current-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except-as-noted-below
+      - content: >-
+          Query-parameter alias for the path endpoint. Use email=. or email=..
+          to manage legacy reserved names without URL dot-segment normalization.
+          An omitted `flow` leaves every attached inbound on its own flow. Send
+          `"reverse": null` to remove the reverse tag. Credentials (`id`,
+          `password`, `auth`, `secret`, `subId`) and WireGuard/AmneziaWG
+          `allowedIPs` are never cleared: an empty value keeps the stored one.
+          The inbounds are applied concurrently and independently: one that
+          fails no longer stops the others. Every inbound error names the
+          inbound it came from (`inbound 7: <message>`), and several failures
+          are reported together, one per line. So a `success:false` response can
+          still have applied the edit to the remaining inbounds. The client
+          record is written after the inbounds, so a failure there is reported
+          without an `inbound <id>:` prefix and leaves the inbound edits in
+          place.
+
+
+          For node-backed inbounds, `obj.nodeResults` reports each affected
+          node. `applied` means the direct peer acknowledged the change with no
+          reported downstream work, `pending` means a locally saved change still
+          needs reconciliation, and `failed` means a local inbound write failed.
+          For several inbounds on one node, the least complete result is
+          reported. `obj.nodePending` is true when any local change still needs
+          reconciliation. The outer `success` continues to report local save
+          success. `obj` is null when no node result is available.
+        heading: update-an-existing-client-by-email-changes-propagate-to-every-attached-inbound-body-is-the-json-client-payload-omitted-fields-keep-their-current-values-and-an-explicit-zero-empty-or-null-value-clears-a-field-except-as-noted-below-1
+      - content: >-
+          The inbounds are applied concurrently and independently: one that
+          fails no longer stops the others. Every inbound error names the
+          inbound it came from (`inbound 7: <message>`), and several failures
+          are reported together, one per line. So a `success:false` response can
+          still have removed the client from the remaining inbounds; the client
+          record is kept in that case, so re-running the call retries exactly
+          the leftovers. The record and traffic rows are dropped after the
+          inbounds, so a failure there is reported without an `inbound <id>:`
+          prefix and leaves the client already removed from every inbound.
+
+
+          For node-backed inbounds, `obj.nodeResults` reports each affected
+          node. `applied` means the direct peer acknowledged the change with no
+          reported downstream work, `pending` means a locally saved change still
+          needs reconciliation, and `failed` means a local inbound write failed.
+          For several inbounds on one node, the least complete result is
+          reported. `obj.nodePending` is true when any local change still needs
+          reconciliation. The outer `success` continues to report local save
+          success. `obj` is null when no node result is available. Node sync
+          requests with deleteOutcome=1 and the X-3x-Master-Push header receive
+          an explicit deleteOutcome. Applied and verified_absent acknowledge
+          convergence. Pending keeps the operation queued while runtime or
+          downstream cleanup remains unverified.
+        heading: delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drops-its-traffic-record-unless-keeptraffic1-is-passed
+      - content: >-
+          Query-parameter alias for the path endpoint. Use email=. or email=..
+          to manage legacy reserved names without URL dot-segment normalization.
+          The inbounds are applied concurrently and independently: one that
+          fails no longer stops the others. Every inbound error names the
+          inbound it came from (`inbound 7: <message>`), and several failures
+          are reported together, one per line. So a `success:false` response can
+          still have removed the client from the remaining inbounds; the client
+          record is kept in that case, so re-running the call retries exactly
+          the leftovers. The record and traffic rows are dropped after the
+          inbounds, so a failure there is reported without an `inbound <id>:`
+          prefix and leaves the client already removed from every inbound.
+
+
+          For node-backed inbounds, `obj.nodeResults` reports each affected
+          node. `applied` means the direct peer acknowledged the change with no
+          reported downstream work, `pending` means a locally saved change still
+          needs reconciliation, and `failed` means a local inbound write failed.
+          For several inbounds on one node, the least complete result is
+          reported. `obj.nodePending` is true when any local change still needs
+          reconciliation. The outer `success` continues to report local save
+          success. `obj` is null when no node result is available. The node sync
+          deleteOutcome option works the same as on the path endpoint.
+        heading: delete-a-client-by-email-removes-it-from-every-attached-inbound-and-drops-its-traffic-record-unless-keeptraffic1-is-passed-1
+      - content: Requires the authenticated node push header and the binding returned by
+          GET /clients/get. Replays retain the original record ID. Record ID
+          zero requests absence verification only.
+        heading: apply-a-client-delete-against-the-receiver-record-previously-identified-by-a-node-push
+      - content: Internal node-sync endpoint. Requires the authenticated node push
+          header and verifies durable upstream ownership, frozen client
+          identity, zero surviving memberships, and runtime absence before
+          retiring the replica row. Independently owned, imported, locally
+          claimed, changed, or attached clients are retained with a typed
+          conflict outcome.
+        heading: conditionally-retire-an-unattached-master-owned-replica-matching-the-frozen-original-identity-and-master-guid
+      - content: >-
+          A WireGuard client brings its stored `allowedIPs` into the new inbound
+          instead of being given a fresh address, so the call fails with
+          `inbound <id>: wireguard: allowedIPs entry <entry> overlaps <address>
+          used by another client` when its range overlaps an address or prefix a
+          different client of the target inbound holds. Free the address on that
+          inbound first — see POST /panel/api/clients/add for the full rule.
+          Inbounds are applied independently, so the remaining ones are still
+          attached and a `success:false` response can be partial.
+
+
+          For node-backed inbounds, `obj.nodeResults` reports each affected
+          node. `applied` means the direct peer acknowledged the change with no
+          reported downstream work, `pending` means a locally saved change still
+          needs reconciliation, and `failed` means a local inbound write failed.
+          For several inbounds on one node, the least complete result is
+          reported. `obj.nodePending` is true when any local change still needs
+          reconciliation. The outer `success` continues to report local save
+          success. `obj` is null when no node result is available.
         heading: attach-an-existing-client-to-one-or-more-additional-inbounds-body-is-json
+      - content: >-
+          The inbounds are applied concurrently and independently: one that
+          fails no longer stops the others. Every inbound error names the
+          inbound it came from (`inbound 7: <message>`), and several failures
+          are reported together, one per line. So a `success:false` response can
+          still have detached the remaining inbounds. Detach writes nothing
+          beyond the inbounds, so every error carries the prefix.
+
+
+          For node-backed inbounds, `obj.nodeResults` reports each affected
+          node. `applied` means the direct peer acknowledged the change with no
+          reported downstream work, `pending` means a locally saved change still
+          needs reconciliation, and `failed` means a local inbound write failed.
+          For several inbounds on one node, the least complete result is
+          reported. `obj.nodePending` is true when any local change still needs
+          reconciliation. The outer `success` continues to report local save
+          success. `obj` is null when no node result is available.
+        heading: detach-a-client-from-one-or-more-inbounds-without-deleting-the-client
+      - content: The original credentials remain the primary device. Additional devices
+          share their parent client email, traffic quota, expiry and enable
+          state. Keep each device configuration on one device. Device-specific
+          subscriptions use the existing subscription URL with the wgDevice
+          query parameter set to the device ID.
+        heading: list-wireguard-devices-and-their-per-inbound-addresses
+      - content: Keys are generated once and each inbound allocates an available tunnel
+          address. All inbounds commit together. The default limit is 5 devices
+          including primary.
+        heading: create-a-wireguard-device-on-every-attached-wireguard-inbound
+      - content: The limit includes primary and disabled devices. Choose 1 to 32. Values
+          below the current device count are rejected.
+        heading: set-the-maximum-number-of-wireguard-devices
+      - content: The primary device is managed through the parent client. Disabled
+          additional devices retain their reserved addresses.
+        heading: rename-or-enable-a-wireguard-device
+      - content: The device is removed from every attached WireGuard inbound. Its
+          previously downloaded configuration loses access after the
+          configuration is applied.
+        heading: delete-an-additional-wireguard-device-and-release-its-address
+      - content: Returns redacted per-client provenance diagnostics (no raw emails or
+          credentials) and aggregate reason counts, separating unknown
+          historical unattached rows from proven managed replicas, sync-orphan
+          marks, and explicit local/imported records.
+        heading: read-only-bounded-keyset-audit-of-unattached-client-records-classified-by-durable-provenance
+      - content: For node-backed changes, the result can include obj.nodeResults and
+          obj.nodePending alongside the bulk counts and per-email results. A
+          direct acknowledgment with downstream work pending still allows the
+          batch to continue. Send emails for explicit clients or group for
+          server-resolved members. Optionally send an unfiltered remove
+          scopeToken from clientPage to reject stale membership while excluding
+          clients created after the scope was frozen. Clients are checked before
+          their first write. If a client changes groups after its first commit,
+          the adjustment continues for the same client identity. Group responses
+          include skippedCount and at most 20 representative skip records.
+        heading: shift-expiry-andor-traffic-quota-for-many-clients-in-one-call-adddaysaddbytes-may-be-negative-clients-with-unlimited-expiry-expirytime0-or-unlimited-traffic-totalgb0-are-skipped-for-the-corresponding-field--bulk-extend-never-converts-unlimited-to-limited-a-client-that-was-auto-disabled-solely-because-it-was-depleted-expired-or-over-quota-is-automatically-re-enabled--locally-and-on-its-node--when-the-adjustment-lifts-it-out-of-depletion-a-manually-disabled-or-still-depleted-client-is-left-disabled-the-optional-flow-directive-sets-the-xtls-flow-on-every-client-none-clears-it-xtls-rprx-visionxtls-rprx-vision-udp443-set-it-where-the-inbound-supports-it-omit-or--to-leave-it-unchanged-the-optional-limithwid-sets-maximum-registered-devices-0--unlimited-the-optional-adtag-sets-mtproto-telegram-sponsor-channel-none-clears-alternatively-send-externallinks-to-append-external-share-links-and-https-subscriptions-to-each-selected-client-in-one-transaction-this-mode-cannot-be-combined-with-other-adjustments-existing-entries-metadata-and-ordering-are-preserved-duplicates-match-kind-value-per-client-including-repeated-input-rows-the-first-entry-wins-missing-clients-are-not-written-and-appear-in-skipped-externallinksadded-counts-inserted-rows-externallinksskipped-counts-duplicate-rows-across-found-clients-externallinkserrors-counts-missing-clients-and-adjusted-counts-clients-receiving-at-least-one-new-row-validation-or-database-failure-aborts-the-whole-append-without-writes-repeating-an-append-is-idempotent-and-does-not-restart-xray
+      - content: For node-backed changes, the result can include obj.nodeResults and
+          obj.nodePending alongside the bulk counts and per-email results. A
+          direct acknowledgment with downstream work pending still allows the
+          batch to continue.
+        heading: enable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-add-each-user-note-that-enabling-a-client-whose-quota-is-exhausted-or-whose-expiry-has-passed-only-flips-the-flag--the-traffic-loop-will-disable-it-again-on-the-next-tick-returns-the-changed-count-and-per-email-skip-reasons
+      - content: For node-backed changes, the result can include obj.nodeResults and
+          obj.nodePending alongside the bulk counts and per-email results. A
+          direct acknowledgment with downstream work pending still allows the
+          batch to continue.
+        heading: disable-many-clients-in-one-call-emails-are-grouped-by-inbound-and-applied-with-a-single-read-modify-write-per-inbound-the-running-xray-local-or-remote-node-is-updated-to-remove-each-user-returns-the-changed-count-and-per-email-skip-reasons
+      - content: For node-backed changes, the result can include obj.nodeResults and
+          obj.nodePending alongside the bulk counts and per-email results. A
+          direct acknowledgment with downstream work pending still allows the
+          batch to continue. For group deletion, an unfiltered remove scopeToken
+          from clientPage rejects stale membership before planning. Clients that
+          leave the scope during the operation are skipped. Group responses
+          include skippedCount and at most 20 representative skip records.
+        heading: delete-clients-identified-by-emails-or-by-a-server-resolved-group-set-keeptraffic-to-retain-client-counters
+      - content: For node-backed changes, the result can include obj.nodeResults and
+          obj.nodePending alongside the bulk counts and per-email results. A
+          direct acknowledgment with downstream work pending still allows the
+          batch to continue.
+        heading: create-many-clients-in-one-call-use-subidprefix-to-generate-a-subscription-id-with-an-independent-cryptographically-random-suffix-omit-clientsubid-or-leave-it-empty-on-that-item-the-result-includes-per-email-skip-reasons
+      - content: Send one of emails, inboundId, or selection with the target group.
+          Emails and inboundId can create the group. A picker selection targets
+          an existing group and excludes current members. Explicit selections
+          use clientIds. Frozen selections use scopeToken, the original search
+          and up to 1,000 excludedClientIds. A stale selection makes no changes.
+        heading: move-clients-into-a-group-and-update-every-owning-inbounds-settings-in-the-same-transaction
+      - content: Explicit selections use clientIds. Frozen selections use scopeToken,
+          the original search and up to 1,000 excludedClientIds. Only members of
+          the selected group are eligible. A stale selection makes no changes.
+        heading: clear-group-membership-and-preserve-the-clients-use-either-emails-or-a-selection-scoped-to-the-named-group
+      - content: For node-backed changes, the result can include obj.nodeResults and
+          obj.nodePending alongside the bulk counts and per-email results. A
+          direct acknowledgment with downstream work pending still allows the
+          batch to continue.
+        heading: attach-many-existing-clients-to-many-inbounds-in-one-call-each-client-keeps-its-identity-emailuuidpasswordsubid-and-a-shared-traffic-row-all-clients-are-added-to-a-target-inbound-in-a-single-addinboundclient-call-clients-already-present-on-a-target-are-reported-under-skipped-explicit-email-requests-return-per-email-lists-alternatively-submit-selection-with-explicit-clientids-or-a-frozen-allmatching-scopetoken-plus-excludedclientids-and-the-search-and-group-it-was-frozen-under-scoped-requests-start-a-background-job-and-return-jobid-poll-get-bulkattachid-for-counts-or-a-stale-selection-error-newer-ids-stay-outside-the-frozen-scope-changes-to-the-frozen-membership-are-rejected-before-applying-changes-triggers-a-single-xray-restart-if-any-target-inbound-was-running
+      - content: For node-backed changes, the result can include obj.nodeResults and
+          obj.nodePending alongside the bulk counts and per-email results. A
+          direct acknowledgment with downstream work pending still allows the
+          batch to continue.
+        heading: detach-client-memberships-while-keeping-records-and-traffic-legacy-email-requests-accept-multiple-inbounds-and-return-detachedskippederrors-lists-scoped-requests-take-exactly-one-inbound-and-either-explicit-clientids-or-a-frozen-allmatching-scopetoken-with-excludedclientids-supply-a-requestid-uuid-and-reuse-it-with-the-same-payload-when-retrying-the-scoped-response-is-jobid-poll-get-bulkdetachid-for-progress-and-counts-changed-memberships-are-skipped-and-newly-attached-clients-stay-outside-a-frozen-scope
+      - content: Add mode excludes current members. Remove mode selects current members.
+          Links mode selects members with a subscription ID. Search matches
+          email, comment and group. freeze=true returns only the matching count,
+          a scope token and the maximum ID for an add or remove selection. For
+          subsequent pages, send maxId and scopeSearch to mark rows inside the
+          frozen filter.
+        heading: page-through-group-candidates-members-or-subscription-ids-pages-are-one-based-with-a-fixed-size-of-100-and-an-exact-total
+      - content: "The new usage holds on every server of the client: a node that counted
+          more starts from zero again. A client its quota had switched off comes
+          back when the new usage is below the quota."
+        heading: manually-adjust-a-clients-upload--download-counters-useful-for-migrations-from-external-accounting-systems
 ---
 
 {/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
 
 export default function Layout(props) {
-  const { APIPage, OpenAPIPage } = props.components ?? {};
-  // "APIPage" is the old name from v10, this allows both for backward compatibility
-  const Comp = OpenAPIPage ?? APIPage;
+  const { OpenAPIPage } = props.components ?? {};
   return (
     <>
       {props.children}
-      <Comp document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/clients/list","method":"get"},{"path":"/panel/api/clients/list/paged","method":"get"},{"path":"/panel/api/clients/get/{email}","method":"get"},{"path":"/panel/api/clients/add","method":"post"},{"path":"/panel/api/clients/update/{email}","method":"post"},{"path":"/panel/api/clients/del/{email}","method":"post"},{"path":"/panel/api/clients/{email}/attach","method":"post"},{"path":"/panel/api/clients/{email}/detach","method":"post"},{"path":"/panel/api/clients/{email}/externalLinks","method":"post"},{"path":"/panel/api/clients/resetAllTraffics","method":"post"},{"path":"/panel/api/clients/delDepleted","method":"post"},{"path":"/panel/api/clients/delOrphans","method":"post"},{"path":"/panel/api/clients/export","method":"get"},{"path":"/panel/api/clients/import","method":"post"},{"path":"/panel/api/clients/bulkAdjust","method":"post"},{"path":"/panel/api/clients/bulkEnable","method":"post"},{"path":"/panel/api/clients/bulkDisable","method":"post"},{"path":"/panel/api/clients/bulkDel","method":"post"},{"path":"/panel/api/clients/bulkCreate","method":"post"},{"path":"/panel/api/clients/groups/bulkAdd","method":"post"},{"path":"/panel/api/clients/groups/bulkRemove","method":"post"},{"path":"/panel/api/clients/bulkAttach","method":"post"},{"path":"/panel/api/clients/bulkDetach","method":"post"},{"path":"/panel/api/clients/bulkResetTraffic","method":"post"},{"path":"/panel/api/clients/groups","method":"get"},{"path":"/panel/api/clients/groups/{name}/emails","method":"get"},{"path":"/panel/api/clients/groups/create","method":"post"},{"path":"/panel/api/clients/groups/rename","method":"post"},{"path":"/panel/api/clients/groups/delete","method":"post"},{"path":"/panel/api/clients/resetTraffic/{email}","method":"post"},{"path":"/panel/api/clients/updateTraffic/{email}","method":"post"},{"path":"/panel/api/clients/ips/{email}","method":"post"},{"path":"/panel/api/clients/clearIps/{email}","method":"post"},{"path":"/panel/api/clients/onlines","method":"post"},{"path":"/panel/api/clients/onlinesByGuid","method":"post"},{"path":"/panel/api/clients/clientIpsByGuid","method":"post"},{"path":"/panel/api/clients/activeInbounds","method":"post"},{"path":"/panel/api/clients/lastOnline","method":"post"},{"path":"/panel/api/clients/traffic/{email}","method":"get"},{"path":"/panel/api/clients/subLinks/{subId}","method":"get"},{"path":"/panel/api/clients/links/{email}","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/clients/list","method":"get"},{"path":"/panel/api/clients/attachCandidates","method":"get"},{"path":"/panel/api/clients/userSuggestions","method":"get"},{"path":"/panel/api/clients/list/paged","method":"get"},{"path":"/panel/api/clients/get/{email}","method":"get"},{"path":"/panel/api/clients/get","method":"get"},{"path":"/panel/api/clients/get/subId/{subId}","method":"get"},{"path":"/panel/api/clients/get/tgId/{tgId}","method":"get"},{"path":"/panel/api/clients/subLinks/lookup","method":"post"},{"path":"/panel/api/clients/add","method":"post"},{"path":"/panel/api/clients/renewalPreview","method":"post"},{"path":"/panel/api/clients/update/{email}","method":"post"},{"path":"/panel/api/clients/update","method":"post"},{"path":"/panel/api/clients/del/{email}","method":"post"},{"path":"/panel/api/clients/del","method":"post"},{"path":"/panel/api/clients/del","method":"delete"},{"path":"/panel/api/clients/retireReplica","method":"post"},{"path":"/panel/api/clients/{email}/attach","method":"post"},{"path":"/panel/api/clients/{email}/detach","method":"post"},{"path":"/panel/api/clients/{email}/externalLinks","method":"post"},{"path":"/panel/api/clients/wireguardDevices","method":"get"},{"path":"/panel/api/clients/wireguardDevices","method":"post"},{"path":"/panel/api/clients/wireguardDevices/limit","method":"put"},{"path":"/panel/api/clients/wireguardDevices/{deviceId}","method":"patch"},{"path":"/panel/api/clients/wireguardDevices/{deviceId}","method":"delete"},{"path":"/panel/api/clients/resetAllTraffics","method":"post"},{"path":"/panel/api/clients/delDepleted","method":"post"},{"path":"/panel/api/clients/delOrphans","method":"post"},{"path":"/panel/api/clients/unattachedAudit","method":"get"},{"path":"/panel/api/clients/export","method":"get"},{"path":"/panel/api/clients/import","method":"post"},{"path":"/panel/api/clients/bulkAdjust","method":"post"},{"path":"/panel/api/clients/bulkEnable","method":"post"},{"path":"/panel/api/clients/bulkDisable","method":"post"},{"path":"/panel/api/clients/bulkDel","method":"post"},{"path":"/panel/api/clients/bulkCreate","method":"post"},{"path":"/panel/api/clients/groups/bulkAdd","method":"post"},{"path":"/panel/api/clients/groups/bulkRemove","method":"post"},{"path":"/panel/api/clients/bulkAttach","method":"post"},{"path":"/panel/api/clients/bulkAttach/{id}","method":"get"},{"path":"/panel/api/clients/detachCandidates","method":"get"},{"path":"/panel/api/clients/detachCandidates/freeze","method":"post"},{"path":"/panel/api/clients/bulkDetach","method":"post"},{"path":"/panel/api/clients/bulkDetach/{id}","method":"get"},{"path":"/panel/api/clients/bulkResetTraffic","method":"post"},{"path":"/panel/api/clients/groups","method":"get"},{"path":"/panel/api/clients/groups/{name}/hosts","method":"post"},{"path":"/panel/api/clients/groups/clientPage","method":"get"},{"path":"/panel/api/clients/groups/subLinks/export","method":"get"},{"path":"/panel/api/clients/groups/{name}/emails","method":"get"},{"path":"/panel/api/clients/groups/create","method":"post"},{"path":"/panel/api/clients/groups/rename","method":"post"},{"path":"/panel/api/clients/groups/delete","method":"post"},{"path":"/panel/api/clients/groups/resetTraffic","method":"post"},{"path":"/panel/api/clients/resetTraffic/{email}","method":"post"},{"path":"/panel/api/clients/updateTraffic/{email}","method":"post"},{"path":"/panel/api/clients/ips/{email}","method":"post"},{"path":"/panel/api/clients/clearIps/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"post"},{"path":"/panel/api/clients/hwids/{email}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}","method":"delete"},{"path":"/panel/api/clients/hwids/{email}/{id}/block","method":"post"},{"path":"/panel/api/clients/onlines","method":"post"},{"path":"/panel/api/clients/onlinesByGuid","method":"post"},{"path":"/panel/api/clients/clientIpsByGuid","method":"post"},{"path":"/panel/api/clients/activeInbounds","method":"post"},{"path":"/panel/api/clients/lastOnline","method":"post"},{"path":"/panel/api/clients/traffic/{email}","method":"get"},{"path":"/panel/api/clients/usageHistory/{email}","method":"get"},{"path":"/panel/api/clients/subLinks/{subId}","method":"get"},{"path":"/panel/api/clients/subscription/download/{subId}","method":"get"},{"path":"/panel/api/clients/happLink/{id}","method":"post"},{"path":"/panel/api/clients/links/{email}","method":"get"}]} showTitle />
     </>
   );
 }

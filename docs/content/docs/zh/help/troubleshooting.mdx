@@ -16,7 +16,7 @@ icon: Wrench
 ## 502 / 通过代理时面板无法访问
 
 - 确认面板确实在监听上游端口（例如 `2053`）。
-- 确保你的[反向代理](/docs/operations/reverse-proxy)传递了 WebSocket
+- 确保你的[反向代理](/zh/docs/operations/reverse-proxy)传递了 WebSocket
   升级头，并指向正确的端口和**网站根路径（web base path）**。
 - 检查防火墙没有阻断代理 → 面板的连接。
 
@@ -25,11 +25,11 @@ icon: Wrench
 - 在签发证书之前，域名的 DNS 必须已指向服务器。
 - 80/443 端口必须可访问，以便进行 HTTP/TLS 验证（或改用 DNS 验证）。
 - 对于 REALITY，请记住它**无需证书**——问题通常出在错误的
-  `dest`/SNI 上（参见 [REALITY 常见陷阱](/docs/config/reality)）。
+  `dest`/SNI 上（参见 [REALITY 常见陷阱](/zh/docs/config/reality)）。
 
 ## 客户端无法连接
 
-- 使用[分享链接检查器](/docs/config/share-links)解码客户端的链接，
+- 使用[分享链接检查器](/zh/docs/config/share-links)解码客户端的链接，
   并确认每一个参数。
 - 检查两端的**传输方式和安全设置是否匹配**。
 - 确认客户端未触及其**流量、到期时间或 IP 限制**。
@@ -40,3 +40,11 @@ icon: Wrench
   [GitHub issues](https://github.com/ekho/ex-ui/issues)——你遇到的现象
   很可能此前已有人遇到过。
 </Callout>
+
+## 重启延迟与 Xray 拒绝配置
+
+重启响应仅表示请求已受理。用 `docker compose logs ex-ui` 确认面板和订阅服务均已启动。整个过程限时 75 秒。若 Xray 拒绝配置，检查状态页、证书与地理数据文件，修复后重试。必须切断会话时，旧内核可能停止。
+
+## 节点在线但配置未生效
+
+在**状态 → 配置**中区分主面板队列与 Xray 报告。旧的在线人数仅表示最后一次完整采样。检查采样时间与同步日志。遇到 HTTP 413（`CONFIG_TOO_LARGE`），将压缩前表单大小与 `limitBytes` 比较。默认上限 8 MiB，节点可通过 `X-3x-Config-Max-Decoded` 告知更小限制。拒绝后仍保留原配置。参见[节点同步](/zh/docs/operations/multi-node)。

@@ -1,66 +1,63 @@
 ---
 title: Database
-description: 3x-ui storage backends — SQLite (default) and PostgreSQL — the database path, connection pool, and SQLite-to-PostgreSQL migration.
+description: SQLite paths, PostgreSQL connections and moving an ex-ui database into a new Compose project.
 icon: Database
 ---
 
-3x-ui stores everything — inbounds, clients, settings — in a database. You choose
-the backend at install time; both are first-class.
+## Storage
 
-## SQLite (default)
+SQLite is the default. In `deploy/compose`, volume `panel` contains `/etc/x-ui/x-ui.db`. The native [installation example](/docs/guide/installation) uses `$HOME/ex-ui-data/x-ui.db`. Windows defaults to the executable directory.
 
-A single file at `/etc/x-ui/x-ui.db`. Zero setup, ideal for small and medium
-deployments. The folder is configurable with
-[`XUI_DB_FOLDER`](/docs/reference/env-vars#database) (on Windows it defaults next
-to the binary).
+For PostgreSQL 16, Compose sets `XUI_DB_TYPE=postgres` and `XUI_DB_DSN` for `postgres:5432` on the project network. The `pgdata` volume holds the database. Keep `EX_UI_POSTGRES_PASSWORD` in the private `.env`. The dedicated cluster uses its bootstrap role. Do not share it. For native builds use a DSN reachable from the host. Tune `XUI_DB_MAX_OPEN_CONNS` and `XUI_DB_MAX_IDLE_CONNS` in the [panel environment](/docs/reference/env-vars).
 
-## PostgreSQL
+## SQLite → PostgreSQL with Compose
 
-Recommended for high client counts or multi-node setups. The installer can
-install PostgreSQL locally for you, or accept a DSN to an existing server. At
-runtime the backend is selected via environment variables, which the installer
-writes to `/etc/default/x-ui`:
+**Only use an empty target.** The importer clears destination tables. Switching Compose files alone starts a different database. Make a [full SQLite backup](/docs/guide/update-uninstall) and leave the source stopped. Keep custom keys, mounts and settings separately.
 
-```bash title="/etc/default/x-ui"
-XUI_DB_TYPE=postgres
-XUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
-```
-
-Tune the connection pool with `XUI_DB_MAX_OPEN_CONNS` and
-`XUI_DB_MAX_IDLE_CONNS`.
-
-### Docker Compose
-
-[Build from source with Compose or directly on Linux.](/docs/guide/installation)
-
-## Migrate SQLite → PostgreSQL
-
-Stop the panel, then move the existing SQLite install to PostgreSQL with the
-built-in command:
+In a clean Bash session, set `backup` to the absolute path of that trusted backup. Use a separate clean checkout at the commit in `revision`. Run from its `deploy/compose` without an existing `.env`. Reserve local port `12055`. This example uses the standard files and the saved image on the same architecture. It copies the stopped panel’s volumes before importing, without starting a second panel first.
 
 ```bash
-x-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+(
+  set -eu
+  umask 077
+  test -f "$backup/complete"
+  test ! -e "$backup/db.dump"
+  test "$(git rev-parse HEAD)" = "$(cat "$backup/revision")"
+  test ! -e .env
+  unset COMPOSE_FILE COMPOSE_PROJECT_NAME EX_UI_PORT EX_UI_POSTGRES_PASSWORD
+  project=exui-pg-$(openssl rand -hex 6)
+  password=$(openssl rand -hex 32)
+  volumes=$(docker volume ls -q)
+  if grep -q "^${project}_" <<< "$volumes"; then exit 1; fi
+  set -C
+  {
+    printf 'COMPOSE_PROJECT_NAME=%s\nEX_UI_PORT=12055\n' "$project"
+    printf 'COMPOSE_FILE=compose.yaml:compose.postgres.yaml\nEX_UI_POSTGRES_PASSWORD=%s\n' "$password"
+  } > .env
+  set +C
+  docker image load -i "$backup/image.tar"
+  docker image tag "$(cat "$backup/image.id")" "$project-ex-ui:latest"
+  docker compose up -d --wait postgres
+  docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < "$backup/state.tar"
+  docker compose run --rm --no-deps -T --entrypoint sh ex-ui -ec \
+    'exec /app/x-ui migrate-db --src /etc/x-ui/x-ui.db --dsn "$XUI_DB_DSN"'
+  docker compose up -d --no-build
+)
 ```
 
-Then set `XUI_DB_TYPE` and `XUI_DB_DSN` in `/etc/default/x-ui` and restart:
+Check `docker compose ps`, sign in at [127.0.0.1:12055](http://127.0.0.1:12055/) with the old password and verify clients, settings, certificates and Xray. Keep this checkout and its `.env`. The old SQLite copy in `panel` is now stale. On failure stop the target and use a new project for any retry. Before accepting writes you can restart the original with `docker compose start ex-ui` from its directory. Later changes do not flow back.
 
-```bash
-systemctl restart x-ui
-```
+For native migration stop the panel, back up [all data](/docs/operations/backup-restore) and run `./x-ui migrate-db --src "$XUI_DB_FOLDER/x-ui.db" --dsn "$XUI_DB_DSN"` from `build` against a new empty database. Use a password-free DSN and supply credentials separately. After success set `XUI_DB_TYPE=postgres` with that DSN and credentials before restarting.
 
-<Callout type="info">
-  The source SQLite file is left untouched — remove it manually only after you've
-  verified the new backend works.
-</Callout>
+The CLI suggests `/etc/default/x-ui`. It is optional. On Linux the binary reads the first existing file in the list below without replacing variables already set in the process. Before starting a second installation, check for inherited database settings to avoid connecting to the original database. The source build does not install a systemd unit.
 
-## Backups
-
-Whichever backend you use, back it up regularly — see
-[Backup & restore](/docs/operations/backup-restore).
+1. `/etc/default/x-ui`
+2. `/etc/conf.d/x-ui`
+3. `/etc/sysconfig/x-ui`
 
 ## Maintenance locks
 
-Stop the panel before running `x-ui migrate`. The command waits up to five
+Stop the panel before running `./x-ui migrate`. The command waits up to five
 seconds for the database maintenance lock and reports an error if another panel
 or CLI process still holds it. In-panel restore drains admitted node polls and
 queued database writes before switching their database, then resumes work once
@@ -79,7 +76,7 @@ that migration before serving requests. Cooperating installations share the
 recovery state in `xui_maintenance.restore_pending` in the target database.
 The first restore creates this schema, which needs database-level `CREATE`
 permission. Panel backups and restores exclude it. To recover after an
-interruption, restart the panel or run `x-ui migrate` while the panel is stopped,
+interruption, restart the panel or run `./x-ui migrate` while the panel is stopped,
 using the original application schema. Archive restore uses `pg_restore` and
 `psql` from a client package with the
 [restricted-mode security fix](https://www.postgresql.org/support/security/CVE-2026-18408/).
@@ -142,20 +139,9 @@ SQLite, remote PostgreSQL, Docker containers, non-Linux hosts, custom non-`publi
 `clients` schemas, legacy superuser/privileged panel roles and unenrolled systems
 stay functional but never execute automatic compaction.
 
-### One-step setup from the root SSH menu (recommended)
+### Host setup for an existing managed installation
 
-On a supported Debian/Ubuntu systemd host already running the panel on local
-PostgreSQL 16–18 with a restricted `public.clients` owner role, run the root SSH
-menu and select:
-
-```text
-sudo x-ui
-  25. PostgreSQL Management
-    11. Setup & Enable Automatic Maintenance
-```
-
-After explicit confirmation, this runs the single reusable idempotent setup
-command:
+The following procedure assumes a separately provisioned systemd host with the panel, scripts and restricted role already installed. Neither the Compose project nor the foreground source build sets this up. Only use this example if the installed paths and service match your host.
 
 ```bash
 sudo bash /usr/local/x-ui/scripts/install-postgres-maintenance.sh \
@@ -184,8 +170,7 @@ compaction or unresolved recovery markers. It then:
 
 **Limitations and safety boundaries:**
 
-- The panel installer (`install.sh`), updater (`update.sh`), backup restore and
-  SQLite import never opt in silently and preserve existing enrollment, cooldown
+- Panel backup restore and SQLite import never opt in silently and preserve existing enrollment, cooldown
   and recovery state.
 - Legacy installations whose panel PostgreSQL role is a superuser or inherits
   elevated roles (`CREATEROLE`, `CREATEDB`, `REPLICATION`, `BYPASSRLS`,
@@ -328,8 +313,7 @@ off in Panel Settings (an in-flight run is not killed solely by the switch). To
 uninstall the host runner later, run
 `sudo scripts/install-postgres-maintenance.sh --uninstall`; it stops scheduling and removes the units and runner only after a clean stop.
 Enrollment, cooldown and recovery evidence remain on the host. Unresolved recovery
-blocks removal until it is verified. PostgreSQL extensions remain installed. Panel updates refresh an
-installed runner copy, and panel uninstall removes the runner service/timer. Restoring or cloning a
+blocks removal until it is verified. PostgreSQL extensions remain installed. A source rebuild does not manage the host runner. Restoring or cloning a
 database forces automatic maintenance back to disabled, so re-run the enrollment
 script (to bind the restored database/table OIDs) and re-enable it explicitly per
 host after restore. External DBA tools that bypass this coordination protocol

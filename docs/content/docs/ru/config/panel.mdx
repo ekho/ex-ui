@@ -1,6 +1,6 @@
 ---
 title: Настройки панели
-description: Все настройки панели 3x-ui — веб-сервер, TLS, отображение, безопасность и уведомления — со значениями по умолчанию из исходного кода.
+description: Все настройки панели ex-ui — веб-сервер, TLS, отображение, безопасность и уведомления — со значениями по умолчанию из исходного кода.
 icon: SlidersHorizontal
 ---
 
@@ -24,14 +24,14 @@ icon: SlidersHorizontal
 
 После изменения порта или базового пути URL панели становится
 `http(s)://<server>:<port><web-base-path>`. Вы можете заранее задать базовый путь
-при первом запуске с помощью [`XUI_INIT_WEB_BASE_PATH`](/docs/reference/env-vars).
+при первом запуске с помощью [`XUI_INIT_WEB_BASE_PATH`](/ru/docs/reference/env-vars).
 
 ### TLS
 
 Обслуживание панели по HTTPS защищает ваши учётные данные при передаче. Либо
-задайте `webCertFile` + `webKeyFile` — [меню SSL в `x-ui`](/docs/config/ssl-certificates)
+задайте `webCertFile` + `webKeyFile` — [меню SSL в `x-ui`](/ru/docs/config/ssl-certificates)
 может получить для вас сертификат Let's Encrypt — либо завершайте TLS на
-[обратном прокси](/docs/operations/reverse-proxy).
+[обратном прокси](/ru/docs/operations/reverse-proxy).
 
 <Callout type="warn">
   Никогда не выставляйте панель по обычному HTTP в публичный интернет. Используйте
@@ -45,34 +45,42 @@ icon: SlidersHorizontal
 | `pageSize`       | `25`                                             | Строк на странице в списках (`0` отключает разбивку на страницы). |
 | `expireDiff`     | `0`                                              | За сколько дней до истечения срока начинать предупреждать.    |
 | `trafficDiff`    | `0`                                              | Процент оставшейся квоты, при котором начинать предупреждать. |
-| `remarkTemplate` | `{{INBOUND}}-{{EMAIL}}\|📊{{TRAFFIC_LEFT}}\|⏳{{DAYS_LEFT}}D` | Шаблон примечания клиента по умолчанию (см. [Ссылки для обмена](/docs/config/share-links#remark-template-variables)). |
+| `remarkTemplate` | `{{INBOUND}}-{{EMAIL}}\|📊{{TRAFFIC_LEFT}}\|⏳{{DAYS_LEFT}}D` | Шаблон примечания клиента по умолчанию (см. [Ссылки для обмена](/ru/docs/config/share-links#переменные-шаблона-примечания)). |
 | `timeLocation`   | `Local`                                          | Часовой пояс для статистики и сроков истечения.               |
 | `datepicker`     | `gregorian`                                      | Календарь для ввода дат (григорианский или джалали/персидский). |
 
 ## Безопасность и аутентификация
 
 Учётные данные, двухфакторная аутентификация, ограничитель перебора паролей,
-сессии и LDAP описаны в разделах [Первый вход](/docs/guide/first-login) и
-[Безопасность](/docs/operations/security). Вкратце:
+сессии и LDAP описаны в разделах [Первый вход](/ru/docs/guide/first-login) и
+[Безопасность](/ru/docs/operations/security). Вкратце:
 
 - Пароли хранятся в виде хешей **bcrypt**; их изменение завершает все сессии.
 - При входе может требоваться **2FA (TOTP)**.
 - Резервный механизм **LDAP** может аутентифицировать пользователей, когда локальная проверка пароля не проходит.
 - Доступ к API использует **токены API**, управляемые в разделе «Настройки панели» (см.
-  [справочник по API](/docs/reference/api/api-tokens)).
+  [справочник по API](/ru/docs/reference/api/api-tokens)).
 
 ## Уведомления и подписка
 
 У них есть собственные группы настроек и страницы:
 
 <Cards>
-  <Card title="Бот Telegram" href="/docs/operations/telegram-bot" description="Токен, идентификаторы чатов, оповещения и отчёты." />
-  <Card title="Discord-бот" href="/docs/operations/discord-bot" description="Токен, ID канала и оповещения о событиях." />
-  <Card title="Подписка" href="/docs/config/subscription" description="Сервер подписок, форматы и пути." />
-  <Card title="Безопасность" href="/docs/operations/security" description="2FA, ограничения по IP и усиление защиты." />
+  <Card title="Бот Telegram" href="/ru/docs/operations/telegram-bot" description="Токен, идентификаторы чатов, оповещения и отчёты." />
+  <Card title="Discord-бот" href="/ru/docs/operations/discord-bot" description="Токен, ID канала и оповещения о событиях." />
+  <Card title="Подписка" href="/ru/docs/config/subscription" description="Сервер подписок, форматы и пути." />
+  <Card title="Безопасность" href="/ru/docs/operations/security" description="2FA, ограничения по IP и усиление защиты." />
 </Cards>
 
 <Callout type="info">
   Уведомления по электронной почте (SMTP) также настраиваются (хост, порт,
   шифрование, получатели) с теми же типами событий, что и у бота Telegram.
 </Callout>
+
+## Интерфейс сети и уведомления
+
+Для графиков трафика `networkTrafficMode` поддерживает `legacy` (по умолчанию), `auto` и `manual`. В ручном режиме задайте точное имя интерфейса в `networkTrafficInterface`, например `eth0`. Это не меняет квоты клиентов.
+
+Интервал внешнего уведомления о трафике — от 5 до 3600 секунд, по умолчанию 5. Каждая отправка содержит накопленные изменения. Если за 3 секунды получатель не ответил кодом 2xx, пакет отбрасывается без повтора.
+
+Перезапуск Xray при исчерпании квоты или истечении срока настраивается отдельно от ручного отключения и удаления. Пока выбор не сохранён, используется значение прежней настройки. Тайм-аут получения статистики узла — 1–30 секунд, по умолчанию 4.

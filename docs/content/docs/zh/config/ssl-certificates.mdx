@@ -1,8 +1,10 @@
 ---
 title: SSL 证书
-description: 为 3x-ui 面板和入站获取并续期 TLS 证书——可使用 x-ui 的 ACME 菜单（域名或裸 IP）、Cloudflare DNS-01 通配符，或手动 Certbot。
+description: 为 ex-ui 面板和入站获取并续期 TLS 证书——可使用 x-ui 的 ACME 菜单（域名或裸 IP）、Cloudflare DNS-01 通配符，或手动 Certbot。
 icon: ShieldCheck
 ---
+
+若在主机上使用[反向代理](/zh/docs/operations/reverse-proxy)，请在代理端配置 TLS 和续期。直接启用 TLS 时，面板须能读取证书路径。Compose 持久化 `/root/cert` 和 `/root/.acme.sh`。下文菜单来自脚本 `docker compose exec ex-ui /usr/bin/x-ui`，原生 Go 二进制文件 `./x-ui` 没有此菜单，请参照手动配置章节。HTTP 验证时端口 80 必须能到达签发服务。续期后检查外部实际返回的证书。IP 证书续期失败时，在重试前保留日志和 `.xui-retired-*` 目录。
 
 TLS 证书让你能够通过 HTTPS 提供**面板**服务（这样你的登录和 API
 流量都会被加密），并在**入站**上终止 TLS（VLESS-TLS、Trojan、
@@ -16,8 +18,8 @@ Shadowsocks-TLS 等等）。获取证书有三种方式：
 
 <Callout type="info">
   如果你将面板置于 Nginx 或 Caddy 之后，可以改为让反向代理来处理
-  证书——参见[反向代理](/docs/operations/reverse-proxy)。
-  [REALITY](/docs/config/reality) 入站**完全不需要**证书；它们
+  证书——参见[反向代理](/zh/docs/operations/reverse-proxy)。
+  [REALITY](/zh/docs/config/reality) 入站**完全不需要**证书；它们
   借用真实站点的 TLS。本页面针对的是面板和传统的 TLS 入站。
 </Callout>
 
@@ -50,7 +52,7 @@ Shadowsocks-TLS 等等）。获取证书有三种方式：
 ### 腾出 80 端口
 
 HTTP 验证需要 **80 端口**可从互联网访问且未被占用。请在验证期间
-停止任何绑定该端口的程序，并在[防火墙](/docs/reference/ports-firewall)中放行它。
+停止任何绑定该端口的程序，并在[防火墙](/zh/docs/reference/ports-firewall)中放行它。
 </Step>
 
 <Step>
@@ -66,7 +68,7 @@ HTTP 验证需要 **80 端口**可从互联网访问且未被占用。请在验�
 
 选择 **Set Cert paths for the panel** 来填写 `webCertFile` 和
 `webKeyFile` 并重启面板，或者在
-[面板设置](/docs/config/panel#tls)中自行设置。两项都设置完成后，面板便会
+[面板设置](/zh/docs/config/panel#tls)中自行设置。两项都设置完成后，面板便会
 立即提供 HTTPS 服务。
 </Step>
 
@@ -113,7 +115,7 @@ TXT 记录、完成验证，并在之后将其清理。
 ### 将面板指向证书
 
 与域名流程一样，使用 **Set Cert paths for the panel**（菜单 `20`）或在
-[面板设置](/docs/config/panel#tls)中设置
+[面板设置](/zh/docs/config/panel#tls)中设置
 `webCertFile` / `webKeyFile`。
 </Step>
 
@@ -136,20 +138,20 @@ certbot renew --dry-run
 ```
 
 Certbot 会将证书写入 `/etc/letsencrypt/live/yourdomain.com/`
-（`fullchain.pem` 和 `privkey.pem`）。在[面板设置](/docs/config/panel#tls)中
+（`fullchain.pem` 和 `privkey.pem`）。在[面板设置](/zh/docs/config/panel#tls)中
 将面板指向这两个文件，并设置好续期——`certbot renew`
 默认会在 systemd 定时器上运行。
 
 ## 使用证书
 
-- **面板**——在[面板设置](/docs/config/panel#tls)中设置 `webCertFile`（完整证书链）
+- **面板**——在[面板设置](/zh/docs/config/panel#tls)中设置 `webCertFile`（完整证书链）
   和 `webKeyFile`（私钥）。两项都必须设置，面板才会
   切换到 HTTPS。菜单选项 **`11` — View Current Settings** 会打印
   当前正在使用的路径。
 - **入站**——当你在某个入站上启用 TLS 时，在该入站的 TLS
   设置中引用相同的证书和密钥文件（或粘贴其内容）。参见
-  [入站](/docs/config/inbounds)和
-  [传输](/docs/config/transports)。
+  [入站](/zh/docs/config/inbounds)和
+  [传输](/zh/docs/config/transports)。
 
 <Callout type="warn">
   证书会过期（Let's Encrypt：90 天；IP 证书：约 6 天）。菜单和
@@ -164,17 +166,17 @@ Certbot 会将证书写入 `/etc/letsencrypt/live/yourdomain.com/`
 <Cards>
   <Card
     title="面板设置"
-    href="/docs/config/panel#tls"
+    href="/zh/docs/config/panel#tls"
     description="webCertFile / webKeyFile 以及其余的 Web 服务器设置。"
   />
   <Card
     title="反向代理"
-    href="/docs/operations/reverse-proxy"
+    href="/zh/docs/operations/reverse-proxy"
     description="改为让 Nginx 或 Caddy 替你终止 TLS。"
   />
   <Card
     title="REALITY"
-    href="/docs/config/reality"
+    href="/zh/docs/config/reality"
     description="面向入站的隐身 TLS——无需任何证书。"
   />
 </Cards>

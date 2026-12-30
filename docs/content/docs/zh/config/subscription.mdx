@@ -1,6 +1,6 @@
 ---
 title: 订阅
-description: 运行 3x-ui 订阅服务器 —— base64/JSON/Clash 格式、端口与路径、TLS、响应头以及自定义模板。
+description: 运行 ex-ui 订阅服务器 —— base64/JSON/Clash 格式、端口与路径、TLS、响应头以及自定义模板。
 icon: Rss
 ---
 
@@ -69,7 +69,7 @@ Clash / Mihomo 配置只列出 Mihomo 能够连接的节点。基于 XHTTP 的 V
 
 ### Base64 与 JSON
 
-**Base64** 内容只是用换行符连接的分享链接，经标准 base64 编码（通过 `subEncrypt` 开关控制）。**JSON** 内容则将每个客户端包装为一份完整的 Xray 客户端配置 —— 一套固定的骨架（绑定到 127.0.0.1 的本地 SOCKS/HTTP 入站、DNS、路由、策略）加上一个指向该入站的 `proxy` 出站。3x-ui **对单个客户端输出单个配置对象，对多个客户端输出数组**，使用扁平的出站 `settings` 形式（`address`/`port`/`id`，`level: 8`），并从 `streamSettings` 中剥离 `sockopt`。
+**Base64** 内容只是用换行符连接的分享链接，经标准 base64 编码（通过 `subEncrypt` 开关控制）。**JSON** 内容则将每个客户端包装为一份完整的 Xray 客户端配置 —— 一套固定的骨架（绑定到 127.0.0.1 的本地 SOCKS/HTTP 入站、DNS、路由、策略）加上一个指向该入站的 `proxy` 出站。ex-ui **对单个客户端输出单个配置对象，对多个客户端输出数组**，使用扁平的出站 `settings` 形式（`address`/`port`/`id`，`level: 8`），并从 `streamSettings` 中剥离 `sockopt`。
 
 ## 响应头
 
@@ -93,9 +93,16 @@ Clash / Mihomo 配置只列出 Mihomo 能够连接的节点。基于 XHTTP 的 V
 
 ## 自定义页面模板
 
-将 `subThemeDir` 指向一个包含自定义信息页模板的文件夹，即可为 HTML 订阅页面定制品牌。每条链接上的客户端备注完全支持模板化 —— 参见[分享链接 → 备注变量](/docs/config/share-links#remark-template-variables)。
+将 `subThemeDir` 指向一个包含自定义信息页模板的文件夹，即可为 HTML 订阅页面定制品牌。每条链接上的客户端备注完全支持模板化 —— 参见[分享链接 → 备注变量](/zh/docs/config/share-links#备注模板变量)。
 
 <Callout type="info">
   将订阅服务器置于 TLS 之后（设置 `subCertFile`/`subKeyFile`，或使用
-  [反向代理](/docs/operations/reverse-proxy)），以免订阅内容在传输过程中被暴露。
+  [反向代理](/zh/docs/operations/reverse-proxy)），以免订阅内容在传输过程中被暴露。
 </Callout>
+
+## 告警、节点顺序和有效期
+
+- `subLeakAlertEnable` 默认关闭。统计成功获取有效配置的 GET 200 请求，不计 HEAD、错误和 HWID 拒绝。
+- `subHostSortMode` 默认按入站分组。选择 `hosts-first` 后，下次获取订阅时按 Hosts 全局顺序排列，无需重启 Xray。
+- 启用 `subHwidRejectWithConfig` 后，缺少 HWID 或设备已满时返回带不可用节点的 200 响应，代替 404。客户端必须刷新订阅，已复制的凭据不会撤销。
+- 当全部客户端均在每月 1 日续期且到期时间相同、恰好为 1 日零点时，`subCalendarExpireInclusive` 可将 `Subscription-Userinfo` 显示为上月最后一秒。实际到期时间不变。

@@ -1,15 +1,17 @@
 ---
 title: Multi-node & Managed Hosts
-description: Manage multiple 3x-ui panels from one master, with API-token or mTLS trust, heartbeats, and per-inbound host overrides for subscriptions.
+description: Manage multiple ex-ui panels from one master, with API-token or mTLS trust, heartbeats, and per-inbound host overrides for subscriptions.
 icon: Boxes
 ---
 
-3x-ui can manage **multiple servers** from a single master panel, and override
+Use `panelVersion` for node compatibility (the upstream base, e.g. `3.13.5`). Check the ex-ui build separately with `/app/x-ui -v` in the container. Both `updatePanel` endpoints refuse installation. [Rebuild each host](/docs/guide/update-uninstall), starting with the master.
+
+ex-ui can manage **multiple servers** from a single master panel, and override
 how each inbound is advertised in subscriptions with **managed hosts**.
 
 ## Nodes
 
-A **node** is another 3x-ui panel that your master panel manages over the node's
+A **node** is another ex-ui panel that your master panel manages over the node's
 API. The master polls each node and shows its status, versions, CPU/memory,
 uptime, and traffic in one place.
 
@@ -23,7 +25,7 @@ Provide the node's connection details:
 | **Scheme**        | `https` (default) or `http`.                                          |
 | **Address / Port**| The node panel's host and port.                                       |
 | **Base path**     | The node's web base path.                                             |
-| **API token**     | A Bearer token created on the node. Optional in mTLS mode, except for **Update panel** (needs `node-admin`). |
+| **API token**     | Use a token issued on the node. mTLS alone grants `node-sync`. |
 | **TLS verify**    | `verify` (default), `skip`, `pin` (pin a cert SHA-256), or `mtls`.    |
 | **Inbound sync**  | `all` inbounds, or `selected` by tag.                                 |
 | **Outbound tag**  | Optionally reach the node **through** a named outbound (egress bridge).|
@@ -184,11 +186,7 @@ Set the node's TLS verify mode to `mtls`. The master now presents a client
 certificate instead of an API token.
 
 <Callout type="warn">
-  A node reached over mTLS without a token only has the `node-sync` scope, which
-  cannot run **Update panel** (the node answers HTTP 403, "this API token is not
-  permitted to access this endpoint"). To update such a node from the master,
-  create an API token with the `node-admin` scope on the node and paste it into
-  the master's **API token** field for that node. Keep TLS verify on `mtls`.
+  mTLS alone grants `node-sync`. For shared routing or a panel restart over mTLS, also supply an explicit `node-admin` token. Restarting a service does not install a new version.
 </Callout>
 </Step>
 
@@ -335,7 +333,7 @@ the master logs `node client delete set aside` once, and it probes the
 generation every five minutes until one of the recovery paths above settles it.
 Runtime-only users whose identity cannot be established need operator verification.
 A database restore can lose or rewind the original evidence and requires the
-restore/replay precautions tracked in [#7391](https://github.com/MHSanaei/3x-ui/issues/7391).
+restore/replay precautions tracked in [upstream #7391](https://github.com/MHSanaei/3x-ui/issues/7391).
 
 A replay with a saved receiver binding can remove local settings-only
 memberships when their stored credentials and creation identity match that

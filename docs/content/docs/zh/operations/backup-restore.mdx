@@ -1,54 +1,39 @@
 ---
 title: 备份与恢复
-description: 手动或通过 Telegram 机器人备份并恢复你的 3x-ui 数据库与证书。
+description: 更新或迁移 ex-ui 前备份数据，并在独立环境中验证恢复结果。
 icon: DatabaseBackup
 ---
 
-<Callout type="info">
-  使用 Docker Compose 部署 ex-ui 时，请按[卷和数据库备份与恢复指南](/zh/docs/guide/update-uninstall)操作。SQLite 运行时，请勿只复制数据库文件而忽略日志。
-</Callout>
+**复制 SQLite 前，先停止面板和所有写入数据库的进程。** 复制整个数据目录，包括日志和 WAL 文件。只复制 `x-ui.db` 可能丢失已提交的更改。
 
-你的全部配置——入站、客户端、各项设置——都存放在面板的数据库中。
-请定期备份，以便日后恢复或迁移。
+## Docker Compose
 
-## 需要备份的内容
+在 `deploy/compose` 中按[保存当前版本和回滚](/zh/docs/guide/update-uninstall)的步骤操作。保留整个备份目录，包括 `.env`（如有）、`image.tar`、`image.id`、两个 Compose 文件和 `state.tar`（面板数据、证书和 ACME）。PostgreSQL 还需要数据库容器导出的 `db.dump`。另行保存外部密钥和自定义挂载目录。
 
-- **数据库** —— 默认为位于 `/etc/x-ui/x-ui.db` 的 SQLite（如果你使用
-  PostgreSQL 后端，则为对应的 PostgreSQL 数据库）。
-- **证书** —— `/root/cert/` 下的所有内容（或你存放 TLS 证书的任意位置）。
+确认 `complete` 存在。若只做备份，运行 `docker compose start ex-ui` 恢复服务。在服务器外保存加密副本。用新项目和空卷测试恢复，阻止测试环境连接生产节点和机器人。检查登录、客户端、Xray 和证书。
 
-## 手动备份
+## 原生安装与 SQLite
 
-你可以从面板的概览页下载备份，也可以直接从服务器上复制数据库文件：
+停止进程后，一起保存 `build`、`XUI_DB_FOLDER`、证书、密钥和启动设置。使用相同构建在新目录中恢复。启动前，将 `XUI_DB_FOLDER` 指向恢复后的目录。验证完成之前保留原始数据。
 
-```bash title="copy the SQLite database"
-cp /etc/x-ui/x-ui.db /root/x-ui-backup-$(date +%F).db
+如需验证 SQL 导出和恢复，在 `build` 中执行以下命令，按[安装指南](/zh/docs/guide/installation)设置 `XUI_DB_FOLDER`。仅恢复可信的转储文件。`--out` 必须指向尚不存在的文件。
+
+```bash
+(
+  set -eu
+  umask 077
+  dest=$(mktemp -d "$HOME/ex-ui-sqlite.XXXXXXXX")
+  echo "$dest"
+  ./x-ui migrate-db --src "$XUI_DB_FOLDER/x-ui.db" --dump "$dest/data.sql"
+  ./x-ui migrate-db --restore "$dest/data.sql" --out "$dest/x-ui.db"
+  test -s "$dest/x-ui.db"
+)
 ```
 
-要恢复时，先停止面板，把数据库文件放回原位，然后重新启动面板。
-
-<Callout type="warn">
-  尽量将备份恢复到与其来源**相同的主版本**上。跨主版本升级时，应让面板自行
-  运行迁移，而不要强行套用旧的数据库结构。
-</Callout>
+原生安装使用 PostgreSQL 时，先停止写入，用 `pg_dump -Fc` 导出，再用 `pg_restore --exit-on-error` 在新的空数据库中验证。机器人附件不包含完整部署。参见[数据库锁与迁移](/zh/docs/reference/database)。
 
 ## 机器人自动备份（Telegram 与 Discord）
 
-如果你已配置 [Telegram 机器人](/docs/operations/telegram-bot) 或 [Discord 机器人](/docs/operations/discord-bot)，启用 **`tgBotBackup`** 或 **`discordBotBackup`** 即可在周期性报告中附带一份备份（按 `tgRunTime` / `discordRunTime` 计划执行，默认每天一次）。机器人会将**数据库**与 Xray 的 **`config.json`** 一并发送到你的管理员聊天或频道，从而让你始终拥有一份服务器之外的副本。管理员也可以随时从 Telegram 机器人的菜单或使用 Discord 的 `!backup` 命令按需请求备份。
+文件包含敏感信息，仅发送到管理员私密会话。面板导出 PostgreSQL 需要本地 `pg_dump`，标准 ex-ui 镜像不包含该工具。请按上文从数据库容器导出并单独验证转储文件，不要依赖机器人报告。
 
-## SQLite 转储 / 恢复
-
-`x-ui migrate-db` 命令可在 SQLite 数据库与纯文本 SQL 转储之间相互转换
-（便于检查，或在不同机器之间转移）：
-
-```bash
-x-ui migrate-db --dump /root/x-ui.sql       # SQLite -> SQL text
-x-ui migrate-db --restore /root/x-ui.sql     # SQL text -> SQLite
-```
-
-若想改用 PostgreSQL，请参阅[数据库](/docs/reference/database)。
-
-<Callout type="info">
-  无论采用哪种方式，都请将备份保存在**服务器之外**，并不时测试一次恢复——
-  未经测试的备份算不上备份。
-</Callout>
+如果你已配置 [Telegram 机器人](/zh/docs/operations/telegram-bot) 或 [Discord 机器人](/zh/docs/operations/discord-bot)，启用 **`tgBotBackup`** 或 **`discordBotBackup`** 即可在周期性报告中附带一份备份（按 `tgRunTime` / `discordRunTime` 计划执行，默认每天一次）。机器人会将**数据库**与 Xray 的 **`config.json`** 一并发送到你的管理员聊天或频道，从而让你始终拥有一份服务器之外的副本。管理员也可以随时从 Telegram 机器人的菜单或使用 Discord 的 `!backup` 命令按需请求备份。

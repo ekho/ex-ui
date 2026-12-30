@@ -1,6 +1,6 @@
 ---
 title: تنظیمات پنل
-description: تمام تنظیمات پنل 3x-ui — وب‌سرور، TLS، نمایش، امنیت و اعلان‌ها — همراه با مقادیر پیش‌فرض برگرفته از سورس.
+description: تمام تنظیمات پنل ex-ui — وب‌سرور، TLS، نمایش، امنیت و اعلان‌ها — همراه با مقادیر پیش‌فرض برگرفته از سورس.
 icon: SlidersHorizontal
 ---
 
@@ -24,14 +24,14 @@ icon: SlidersHorizontal
 
 پس از تغییر پورت یا مسیر پایه، آدرس پنل به‌صورت
 `http(s)://<server>:<port><web-base-path>` درمی‌آید. می‌توانید مسیر پایه را در
-نخستین اجرا با [`XUI_INIT_WEB_BASE_PATH`](/docs/reference/env-vars) از پیش تعیین کنید.
+نخستین اجرا با [`XUI_INIT_WEB_BASE_PATH`](/fa/docs/reference/env-vars) از پیش تعیین کنید.
 
 ### TLS
 
 ارائه‌ی پنل روی HTTPS از اطلاعات احراز هویت شما در حین انتقال محافظت می‌کند. یا
-`webCertFile` + `webKeyFile` را تنظیم کنید — [منوی SSL در `x-ui`](/docs/config/ssl-certificates)
+`webCertFile` + `webKeyFile` را تنظیم کنید — [منوی SSL در `x-ui`](/fa/docs/config/ssl-certificates)
 می‌تواند یک گواهی Let's Encrypt برای شما تهیه کند — یا TLS را روی یک
-[پروکسی معکوس](/docs/operations/reverse-proxy) خاتمه دهید.
+[پروکسی معکوس](/fa/docs/operations/reverse-proxy) خاتمه دهید.
 
 <Callout type="warn">
   هرگز پنل را روی اینترنت عمومی با HTTP ساده در دسترس قرار ندهید. از TLS، یک پورت
@@ -45,34 +45,42 @@ icon: SlidersHorizontal
 | `pageSize`       | `25`                                             | تعداد ردیف در هر صفحه از فهرست‌ها (`0` صفحه‌بندی را غیرفعال می‌کند).             |
 | `expireDiff`     | `0`                                              | تعداد روز پیش از انقضا برای شروع هشدار.                          |
 | `trafficDiff`    | `0`                                              | درصد باقی‌مانده از سهمیه که در آن هشدار آغاز می‌شود.         |
-| `remarkTemplate` | `{{INBOUND}}-{{EMAIL}}\|📊{{TRAFFIC_LEFT}}\|⏳{{DAYS_LEFT}}D` | الگوی پیش‌فرض یادداشت کلاینت (نگاه کنید به [لینک‌های اشتراک‌گذاری](/docs/config/share-links#remark-template-variables)). |
+| `remarkTemplate` | `{{INBOUND}}-{{EMAIL}}\|📊{{TRAFFIC_LEFT}}\|⏳{{DAYS_LEFT}}D` | الگوی پیش‌فرض یادداشت کلاینت (نگاه کنید به [لینک‌های اشتراک‌گذاری](/fa/docs/config/share-links#متغیرهای-قالب-توضیحات)). |
 | `timeLocation`   | `Local`                                          | منطقه‌ی زمانی برای آمار و انقضا.                               |
 | `datepicker`     | `gregorian`                                      | تقویم برای ورودی‌های تاریخ (میلادی یا جلالی/شمسی).       |
 
 ## امنیت و احراز هویت
 
 اطلاعات احراز هویت، احراز هویت دومرحله‌ای، محدودکننده‌ی حملات جستجوی فراگیر،
-نشست‌ها و LDAP در [نخستین ورود](/docs/guide/first-login) و
-[امنیت](/docs/operations/security) پوشش داده شده‌اند. به‌طور خلاصه:
+نشست‌ها و LDAP در [نخستین ورود](/fa/docs/guide/first-login) و
+[امنیت](/fa/docs/operations/security) پوشش داده شده‌اند. به‌طور خلاصه:
 
 - گذرواژه‌ها به‌صورت هش‌های **bcrypt** ذخیره می‌شوند؛ تغییر آن‌ها همه‌ی نشست‌ها را از سیستم خارج می‌کند.
 - **۲FA (TOTP)** می‌تواند در زمان ورود الزامی شود.
 - یک سازوکار جایگزین **LDAP** می‌تواند زمانی که بررسی گذرواژه‌ی محلی ناموفق باشد، کاربران را احراز هویت کند.
 - دسترسی API از **توکن‌های API** استفاده می‌کند که زیر تنظیمات پنل مدیریت می‌شوند (نگاه کنید به
-  [مرجع API](/docs/reference/api/api-tokens)).
+  [مرجع API](/fa/docs/reference/api/api-tokens)).
 
 ## اعلان‌ها و اشتراک
 
 این موارد گروه‌های تنظیمات و صفحه‌های مخصوص خود را دارند:
 
 <Cards>
-  <Card title="ربات Telegram" href="/docs/operations/telegram-bot" description="توکن، شناسه‌های چت، هشدارها و گزارش‌ها." />
-  <Card title="ربات Discord" href="/docs/operations/discord-bot" description="توکن، شناسه کانال و هشدارهای رویداد." />
-  <Card title="اشتراک" href="/docs/config/subscription" description="سرور اشتراک، قالب‌ها و مسیرها." />
-  <Card title="امنیت" href="/docs/operations/security" description="۲FA، محدودیت‌های IP و سخت‌سازی." />
+  <Card title="ربات Telegram" href="/fa/docs/operations/telegram-bot" description="توکن، شناسه‌های چت، هشدارها و گزارش‌ها." />
+  <Card title="ربات Discord" href="/fa/docs/operations/discord-bot" description="توکن، شناسه کانال و هشدارهای رویداد." />
+  <Card title="اشتراک" href="/fa/docs/config/subscription" description="سرور اشتراک، قالب‌ها و مسیرها." />
+  <Card title="امنیت" href="/fa/docs/operations/security" description="۲FA، محدودیت‌های IP و سخت‌سازی." />
 </Cards>
 
 <Callout type="info">
   اعلان‌های ایمیل (SMTP) نیز قابل پیکربندی‌اند (میزبان، پورت، رمزنگاری،
   گیرندگان) با همان انواع رویدادهای ربات Telegram.
 </Callout>
+
+## رابط شبکه و اعلان‌ها
+
+برای نمودارها `networkTrafficMode` یکی از `legacy` (پیش‌فرض)، `auto` یا `manual` است. در حالت دستی نام دقیق رابط مانند `eth0` را در `networkTrafficInterface` وارد کنید. سهمیهٔ کلاینت تغییر نمی‌کند.
+
+فاصلهٔ اعلان مصرف ۵ تا ۳۶۰۰ ثانیه و پیش‌فرض ۵ است. هر پیام تغییرات جمع‌شده را دارد. اگر طی ۳ ثانیه پاسخ 2xx نرسد، پیام بدون تکرار حذف می‌شود.
+
+راه‌اندازی دوبارهٔ Xray هنگام پایان سهمیه یا انقضا از حذف و غیرفعال‌سازی دستی جداست. تا ذخیرهٔ انتخاب جدید مقدار قبلی اعمال می‌شود. مهلت دریافت آمار نود ۱ تا ۳۰ ثانیه و پیش‌فرض ۴ است.

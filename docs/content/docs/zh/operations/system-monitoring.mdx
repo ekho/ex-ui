@@ -1,0 +1,15 @@
+---
+title: 系统监控
+description: ex-ui 图表、采样间隔与历史存储。
+icon: ChartNoAxesCombined
+---
+
+概览显示 CPU、内存、交换空间、磁盘、网络速率和 TCP/UDP 连接数。**系统历史**还提供包速率、磁盘读写、Xray 在线客户端数以及 1、5、15 分钟平均负载。容器中无法获取的 CPU 和交换空间指标留空。
+
+## 时间范围与单位
+
+选择 2、5、30 分钟或 1、6、12 小时。浏览器记住时间范围与速率单位 `B/s` 或 `bit/s`。概览最多显示 60 个点。默认两分钟视图每两秒更新，较长窗口使用平均值。单项历史最长可查看七天。
+
+## 存储
+
+每两秒的样本保留一小时，每分钟的样本保留 48 小时，每十分钟的样本保留七天。面板每分钟及关机时将 `system_metrics.gob` 写入数据库目录，重启后恢复。概览使用 `GET /panel/api/server/overviewHistory/{bucket}`，单项历史使用 `GET /panel/api/server/history/{metric}/{bucket}`。参见[服务器 API](/zh/docs/reference/api/server)。

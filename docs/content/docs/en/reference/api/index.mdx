@@ -1,11 +1,10 @@
 ---
 title: API Reference
-description: The 3x-ui panel REST API — authentication, inbounds, clients, server stats, and more, generated from the OpenAPI spec.
+description: The ex-ui panel REST API — authentication, inbounds, clients, server stats, and more, generated from the OpenAPI spec.
 icon: Webhook
 ---
 
-The 3x-ui panel exposes a REST API for automation. These pages are generated from
-the panel's OpenAPI specification, so they always match the documented schema.
+Use the REST API to automate ex-ui. Check the OpenAPI specification served by the target panel before relying on a version-specific operation.
 
 ## Authentication
 
@@ -16,8 +15,7 @@ Requests authenticate with either a **session cookie** (from `POST /login`) or a
 Authorization: Bearer <token>
 ```
 
-Create API tokens in the panel; they are full-admin credentials, so store them
-securely. See [API Tokens](/docs/reference/api/api-tokens).
+Choose the narrowest [token scope](/docs/reference/api/api-tokens). `monitor` reads status and metrics, `node-sync` handles node synchronization, `node-admin` also supports panel restarts and shared routing, and `admin` has full API access. Copy the secret when it is issued. No token installs panel updates.
 
 Build an authenticated request for any endpoint below:
 

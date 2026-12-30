@@ -1,0 +1,36 @@
+---
+title: مسیریابی Happ، Clash و Incy
+description: تعریف قواعد مسیریابی اشتراک با JSON، YAML یا نشانی HTTPS.
+icon: GitBranch
+---
+
+در تنظیمات اشتراک زبانهٔ برنامه را انتخاب کنید. برای Happ و Clash پنل فایل HTTPS عمومی بدون نام کاربری و رمز را در پس‌زمینه می‌گیرد و ده دقیقه نگه می‌دارد. اگر فایل جدید نامعتبر باشد آخرین نسخهٔ سالم باقی می‌ماند.
+
+## Happ و Incy
+
+در Happ مسیریابی را روشن کنید. لینک `happ://routing/onadd/<base64>` یا نشانی HTTPS فایل JSON را بدهید. نتیجه در هدر `Routing` می‌آید. برای خاموش کردن از `happ://routing/off` استفاده کنید. در Incy لینک `incy://routing/onadd/<base64>` یا نشانی HTTPS بدهید. خود برنامه فایل را می‌گیرد و پروفایل برای User-Agent مربوط به INCY در متن اشتراک قرار می‌گیرد.
+
+```json
+{
+  "Name": "RU bypass",
+  "GlobalProxy": "true",
+  "RouteOrder": "block-proxy-direct",
+  "DirectSites": ["geosite:private", "domain:ru", "geosite:category-ru"],
+  "DirectIp": ["geoip:ru", "geoip:private"],
+  "ProxySites": [],
+  "ProxyIp": [],
+  "BlockSites": ["geosite:category-ads-all"],
+  "BlockIp": [],
+  "DomainStrategy": "IPIfNonMatch"
+}
+```
+
+## Clash / Mihomo
+
+قواعد را به‌صورت فهرست YAML یا نشانی مستقیم HTTPS وارد کنید. ترتیب قواعد را بررسی کنید.
+
+```yaml
+- GEOSITE,category-ads-all,REJECT
+- DOMAIN-SUFFIX,example.com,DIRECT
+- GEOIP,RU,DIRECT,no-resolve
+```

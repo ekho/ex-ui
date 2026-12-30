@@ -1,58 +1,64 @@
 ---
 title: База данных
-description: Хранилища данных 3x-ui — SQLite (по умолчанию) и PostgreSQL — путь к базе данных, пул соединений и миграция с SQLite на PostgreSQL.
+description: Пути SQLite, подключение PostgreSQL и перенос базы ex-ui в новый проект Compose.
 icon: Database
 ---
 
-3x-ui хранит всё — входящие подключения, клиентов, настройки — в базе данных.
-Бэкенд выбирается во время установки; оба являются полноценными.
+## Где хранятся данные
 
-## SQLite (по умолчанию)
+По умолчанию используется SQLite. В `deploy/compose` файл `/etc/x-ui/x-ui.db` находится в томе `panel`. В [примере нативного запуска](/ru/docs/guide/installation) база лежит в `$HOME/ex-ui-data/x-ui.db`. В Windows по умолчанию используется каталог исполняемого файла.
 
-Один файл по пути `/etc/x-ui/x-ui.db`. Никакой настройки не требуется, идеально
-подходит для небольших и средних развёртываний. Папку можно изменить с помощью
-[`XUI_DB_FOLDER`](/docs/reference/env-vars#database) (в Windows по умолчанию она
-располагается рядом с бинарным файлом).
+Для PostgreSQL 16 Compose задаёт `XUI_DB_TYPE=postgres` и `XUI_DB_DSN` с адресом `postgres:5432` в сети проекта. База хранится в томе `pgdata`. Храните `EX_UI_POSTGRES_PASSWORD` в закрытом файле `.env`. Панель использует начальную роль выделенного кластера. Не подключайте к нему другие приложения. При нативном запуске укажите адрес БД, доступный с хоста. Размер пула задают `XUI_DB_MAX_OPEN_CONNS` и `XUI_DB_MAX_IDLE_CONNS` в [окружении панели](/ru/docs/reference/env-vars).
 
-## PostgreSQL
+## Из SQLite в PostgreSQL через Compose
 
-Рекомендуется при большом количестве клиентов или конфигурациях с несколькими
-узлами. Инсталлятор может установить PostgreSQL локально за вас либо принять DSN
-к уже существующему серверу. Во время выполнения бэкенд выбирается через
-переменные окружения, которые инсталлятор записывает в `/etc/default/x-ui`:
+**Используйте только пустую целевую базу.** При импорте содержимое целевых таблиц удаляется. Простое переключение файлов Compose подключит другую базу. Создайте [полную копию установки с SQLite](/ru/docs/guide/update-uninstall) и оставьте исходную панель остановленной. Сохраните отдельно нестандартные ключи, настройки и подключённые каталоги.
 
-```bash title="/etc/default/x-ui"
-XUI_DB_TYPE=postgres
-XUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
-```
-
-Настройте пул соединений с помощью `XUI_DB_MAX_OPEN_CONNS` и
-`XUI_DB_MAX_IDLE_CONNS`.
-
-### Docker Compose
-
-[Сборка из исходников через Compose или напрямую в Linux.](/ru/docs/guide/installation)
-
-## Миграция SQLite → PostgreSQL
-
-Перенесите существующую установку SQLite на PostgreSQL встроенной командой:
+В новом сеансе Bash задайте переменной `backup` абсолютный путь к этой доверенной копии. В отдельном чистом клоне выберите коммит из `revision`. Перейдите в его `deploy/compose` без файла `.env`. Нужен свободный локальный порт `12055`. Пример рассчитан на стандартные файлы и сохранённый образ той же архитектуры. Сначала он переносит содержимое томов остановленной панели и импортирует данные, затем запускает панель.
 
 ```bash
-x-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+(
+  set -eu
+  umask 077
+  test -f "$backup/complete"
+  test ! -e "$backup/db.dump"
+  test "$(git rev-parse HEAD)" = "$(cat "$backup/revision")"
+  test ! -e .env
+  unset COMPOSE_FILE COMPOSE_PROJECT_NAME EX_UI_PORT EX_UI_POSTGRES_PASSWORD
+  project=exui-pg-$(openssl rand -hex 6)
+  password=$(openssl rand -hex 32)
+  volumes=$(docker volume ls -q)
+  if grep -q "^${project}_" <<< "$volumes"; then exit 1; fi
+  set -C
+  {
+    printf 'COMPOSE_PROJECT_NAME=%s\nEX_UI_PORT=12055\n' "$project"
+    printf 'COMPOSE_FILE=compose.yaml:compose.postgres.yaml\nEX_UI_POSTGRES_PASSWORD=%s\n' "$password"
+  } > .env
+  set +C
+  docker image load -i "$backup/image.tar"
+  docker image tag "$(cat "$backup/image.id")" "$project-ex-ui:latest"
+  docker compose up -d --wait postgres
+  docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < "$backup/state.tar"
+  docker compose run --rm --no-deps -T --entrypoint sh ex-ui -ec \
+    'exec /app/x-ui migrate-db --src /etc/x-ui/x-ui.db --dsn "$XUI_DB_DSN"'
+  docker compose up -d --no-build
+)
 ```
 
-Затем задайте `XUI_DB_TYPE` и `XUI_DB_DSN` в `/etc/default/x-ui` и перезапустите:
+Проверьте `docker compose ps`, войдите на [127.0.0.1:12055](http://127.0.0.1:12055/) со старым паролем и сверьте клиентов, настройки, сертификаты и Xray. Сохраните этот клон с его `.env`. Копия SQLite в томе `panel` больше не обновляется. При ошибке остановите целевой проект и повторите в новом. До первой записи можно вернуться к исходной установке командой `docker compose start ex-ui` из её каталога. Позднейшие изменения обратно не переносятся.
 
-```bash
-systemctl restart x-ui
-```
+При нативном запуске остановите панель, сохраните [все данные](/ru/docs/operations/backup-restore) и из `build` выполните `./x-ui migrate-db --src "$XUI_DB_FOLDER/x-ui.db" --dsn "$XUI_DB_DSN"` для новой пустой базы. Укажите строку подключения без пароля и передайте пароль отдельно. После успешного импорта задайте `XUI_DB_TYPE=postgres`, сохраните те же параметры подключения и перезапустите панель.
 
-<Callout type="info">
-  Исходный файл SQLite остаётся нетронутым — удаляйте его вручную только после
-  того, как убедитесь, что новый бэкенд работает.
-</Callout>
+CLI предлагает использовать `/etc/default/x-ui`. Это необязательно. В Linux бинарник читает первый существующий файл из списка ниже и сохраняет приоритет переменных окружения процесса. Перед запуском второй установки проверьте параметры БД в этих файлах, чтобы случайно не подключиться к исходной базе. Сборка из исходников не устанавливает службу systemd.
 
-## Резервные копии
+1. `/etc/default/x-ui`
+2. `/etc/conf.d/x-ui`
+3. `/etc/sysconfig/x-ui`
 
-Какой бы бэкенд вы ни использовали, регулярно создавайте резервные копии — см.
-[Резервное копирование и восстановление](/docs/operations/backup-restore).
+## Блокировки и восстановление
+
+Перед `./x-ui migrate` остановите панель. При занятой блокировке команда ждёт до пяти секунд. Не удаляйте `.maintenance-lock` и `.maintenance-intent` рядом с файлом SQLite во время работы панели или CLI.
+
+Для PostgreSQL соединение `3x-ui-maintenance` должно сохранять сессию. При её потере панель приостанавливает работу с БД до возврата блокировки. После прерванного восстановления через панель запустите её снова с исходной схемой. Она повторит миграцию до обработки запросов. Для создания `xui_maintenance.restore_pending` нужно право `CREATE` на базу. Не удаляйте маркер вручную.
+
+При активном или незавершённом уплотнении восстановление и миграция блокируются. При статусе `Recovery required` проверьте состояние фонового процесса перед повтором. Автоматическое уплотнение `public.clients` через `pg_repack` требует отдельной настройки на хосте с systemd. В Compose оно недоступно. См. [подробную процедуру для администратора на английском](/docs/reference/database).

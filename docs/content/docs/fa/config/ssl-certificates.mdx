@@ -1,8 +1,10 @@
 ---
 title: گواهی‌های SSL
-description: دریافت و تمدید گواهی‌های TLS برای پنل و ورودی‌های 3x-ui — با منوی ACME در x-ui (دامنه یا IP خام)، گواهی wildcard از طریق Cloudflare DNS-01، یا Certbot دستی.
+description: دریافت و تمدید گواهی‌های TLS برای پنل و ورودی‌های ex-ui — با منوی ACME در x-ui (دامنه یا IP خام)، گواهی wildcard از طریق Cloudflare DNS-01، یا Certbot دستی.
 icon: ShieldCheck
 ---
+
+اگر [پراکسی معکوس](/fa/docs/operations/reverse-proxy) روی میزبان دارید، TLS و تمدید را همان‌جا تنظیم کنید. برای TLS مستقیم مسیرهای خواندنی برای پنل لازم است. Compose مسیرهای `/root/cert` و `/root/.acme.sh` را حفظ می‌کند. منوی زیر اسکریپت `docker compose exec ex-ui /usr/bin/x-ui` است. فایل `./x-ui` ساخته‌شده با Go این منو را ندارد. برای نصب مستقیم از بخش دستی استفاده کنید. برای تأیید HTTP درگاه ۸۰ باید به سرویس صدور برسد. بعد از تمدید گواهی عمومی را بررسی کنید. هنگام خطای تمدید IP، گزارش و پوشه‌های `.xui-retired-*` را حفظ کنید.
 
 یک گواهی TLS به شما امکان می‌دهد **پنل** را روی HTTPS سرویس‌دهی کنید (تا ترافیک ورود و
 API شما رمزگذاری شود) و TLS را روی **ورودی‌ها** خاتمه دهید (VLESS-TLS، Trojan،
@@ -16,8 +18,8 @@ Shadowsocks-TLS و موارد مشابه). سه راه برای به‌دست‌
 
 <Callout type="info">
   اگر پنل را پشت Nginx یا Caddy قرار می‌دهید، بگذارید پراکسی به‌جای شما گواهی را
-  مدیریت کند — به [پراکسی معکوس](/docs/operations/reverse-proxy) مراجعه کنید.
-  ورودی‌های [REALITY](/docs/config/reality) **هیچ** گواهی‌ای نیاز ندارند؛ آن‌ها
+  مدیریت کند — به [پراکسی معکوس](/fa/docs/operations/reverse-proxy) مراجعه کنید.
+  ورودی‌های [REALITY](/fa/docs/config/reality) **هیچ** گواهی‌ای نیاز ندارند؛ آن‌ها
   TLS یک سایت واقعی را قرض می‌گیرند. این صفحه برای پنل و برای ورودی‌های کلاسیک TLS است.
 </Callout>
 
@@ -51,7 +53,7 @@ Shadowsocks-TLS و موارد مشابه). سه راه برای به‌دست‌
 
 اعتبارسنجی HTTP نیاز دارد که **پورت 80** از اینترنت در دسترس باشد و از پیش در حال
 استفاده نباشد. هر چیزی را که به آن متصل است برای این مدت متوقف کنید و آن را از
-[فایروال](/docs/reference/ports-firewall) عبور دهید.
+[فایروال](/fa/docs/reference/ports-firewall) عبور دهید.
 </Step>
 
 <Step>
@@ -67,7 +69,7 @@ Shadowsocks-TLS و موارد مشابه). سه راه برای به‌دست‌
 
 گزینه‌ی **Set Cert paths for the panel** را انتخاب کنید تا `webCertFile` و
 `webKeyFile` پر شوند و پنل راه‌اندازی مجدد شود، یا آن‌ها را خودتان در
-[تنظیمات پنل](/docs/config/panel#tls) تنظیم کنید. به‌محض تنظیم‌شدن هر دو، پنل HTTPS را
+[تنظیمات پنل](/fa/docs/config/panel#tls) تنظیم کنید. به‌محض تنظیم‌شدن هر دو، پنل HTTPS را
 سرویس‌دهی می‌کند.
 </Step>
 
@@ -114,7 +116,7 @@ DNS دامنه‌ی شما باید توسط Cloudflare مدیریت شود و �
 ### پنل را به آن اشاره دهید
 
 مانند جریان دامنه، از **Set Cert paths for the panel** (منوی `20`) استفاده کنید یا
-`webCertFile` / `webKeyFile` را در [تنظیمات پنل](/docs/config/panel#tls) تنظیم کنید.
+`webCertFile` / `webKeyFile` را در [تنظیمات پنل](/fa/docs/config/panel#tls) تنظیم کنید.
 </Step>
 
 </Steps>
@@ -136,19 +138,19 @@ certbot renew --dry-run
 ```
 
 Certbot گواهی را در `/etc/letsencrypt/live/yourdomain.com/` می‌نویسد
-(`fullchain.pem` و `privkey.pem`). پنل را در [تنظیمات پنل](/docs/config/panel#tls) به آن
+(`fullchain.pem` و `privkey.pem`). پنل را در [تنظیمات پنل](/fa/docs/config/panel#tls) به آن
 دو فایل اشاره دهید و تمدید را راه‌اندازی کنید — `certbot renew` به‌صورت پیش‌فرض روی یک
 تایمر systemd اجرا می‌شود.
 
 ## استفاده از گواهی
 
 - **پنل** — `webCertFile` (زنجیره‌ی کامل) و `webKeyFile` (کلید خصوصی) را در
-  [تنظیمات پنل](/docs/config/panel#tls) تنظیم کنید. برای آنکه پنل به HTTPS سوئیچ کند،
+  [تنظیمات پنل](/fa/docs/config/panel#tls) تنظیم کنید. برای آنکه پنل به HTTPS سوئیچ کند،
   هر دو باید تنظیم شوند. گزینه‌ی منوی **`11` — View Current Settings** مسیرهای
   درحال‌استفاده‌ی فعلی را چاپ می‌کند.
 - **ورودی‌ها** — وقتی TLS را روی یک ورودی فعال می‌کنید، در تنظیمات TLS همان ورودی به
   همان فایل‌های گواهی و کلید ارجاع دهید (یا محتوای آن‌ها را جای‌گذاری کنید). به
-  [ورودی‌ها](/docs/config/inbounds) و [ترابری‌ها](/docs/config/transports) مراجعه کنید.
+  [ورودی‌ها](/fa/docs/config/inbounds) و [ترابری‌ها](/fa/docs/config/transports) مراجعه کنید.
 
 <Callout type="warn">
   گواهی‌ها منقضی می‌شوند (Let's Encrypt: ۹۰ روز؛ گواهی‌های IP: حدود ۶ روز). هم منو و هم
@@ -163,17 +165,17 @@ Certbot گواهی را در `/etc/letsencrypt/live/yourdomain.com/` می‌نو
 <Cards>
   <Card
     title="تنظیمات پنل"
-    href="/docs/config/panel#tls"
+    href="/fa/docs/config/panel#tls"
     description="webCertFile / webKeyFile و بقیه‌ی تنظیمات وب‌سرور."
   />
   <Card
     title="پراکسی معکوس"
-    href="/docs/operations/reverse-proxy"
+    href="/fa/docs/operations/reverse-proxy"
     description="به‌جای آن، بگذارید Nginx یا Caddy کار خاتمه‌دادن TLS را برایتان انجام دهد."
   />
   <Card
     title="REALITY"
-    href="/docs/config/reality"
+    href="/fa/docs/config/reality"
     description="TLS مخفیانه برای ورودی‌ها — بدون نیاز به گواهی."
   />
 </Cards>

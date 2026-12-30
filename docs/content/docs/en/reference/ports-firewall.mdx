@@ -1,8 +1,10 @@
 ---
 title: Ports & Firewall
-description: The ports 3x-ui uses by default and ready-made ufw / nftables rules to open them.
+description: The ports ex-ui uses by default and ready-made ufw / nftables rules to open them.
 icon: Network
 ---
+
+Run `docker compose ps` in `deploy/compose`. Only the panel is published, on `127.0.0.1:2053` by default. `EX_UI_PORT` changes the host port. Publish subscriptions and inbound TCP or UDP ports separately. Opening the host firewall alone does not publish a service.
 
 Open only the ports you actually use. Below are the common ones and a generator
 for `ufw` and `nftables` rules.
@@ -21,12 +23,11 @@ Your actual inbound ports depend on the inbounds you create.
 
 ## Generate firewall rules
 
-<FirewallRulesGenerator />
-
 <Callout type="warn">
-  Always keep SSH allowed before enabling a default-deny policy, and test from a
-  second session so you don't lock yourself out.
+  Check your actual SSH port (the example uses `22`) and keep a second session open. Do not apply this nftables example on a Docker host. `flush ruleset` removes existing rules, including Docker networking. Review [Docker packet filtering](https://docs.docker.com/engine/network/packet-filtering-firewalls/) before using UFW with published ports.
 </Callout>
+
+<FirewallRulesGenerator />
 
 ## Related
 

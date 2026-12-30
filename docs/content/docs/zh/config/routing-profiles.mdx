@@ -1,0 +1,36 @@
+---
+title: Happ、Clash 和 Incy 路由
+description: 使用 JSON、YAML 或 HTTPS 地址配置订阅路由规则。
+icon: GitBranch
+---
+
+在订阅设置中选择应用标签。对于 Happ 和 Clash，面板在后台读取不带凭据的公共 HTTPS 文件并缓存十分钟。若新文件无效，继续使用上一次有效配置。
+
+## Happ 和 Incy
+
+在 Happ 标签中启用路由，填写 `happ://routing/onadd/<base64>` 或 JSON 文件的 HTTPS 地址。面板通过 `Routing` 响应头下发配置。使用 `happ://routing/off` 关闭路由。Incy 可填写 `incy://routing/onadd/<base64>` 或 HTTPS 地址，文件由客户端自行获取。对于 INCY User-Agent，配置通过订阅正文下发。
+
+```json
+{
+  "Name": "RU bypass",
+  "GlobalProxy": "true",
+  "RouteOrder": "block-proxy-direct",
+  "DirectSites": ["geosite:private", "domain:ru", "geosite:category-ru"],
+  "DirectIp": ["geoip:ru", "geoip:private"],
+  "ProxySites": [],
+  "ProxyIp": [],
+  "BlockSites": ["geosite:category-ads-all"],
+  "BlockIp": [],
+  "DomainStrategy": "IPIfNonMatch"
+}
+```
+
+## Clash / Mihomo
+
+输入 YAML 列表或指向原始文件的 HTTPS 地址。请检查规则顺序。
+
+```yaml
+- GEOSITE,category-ads-all,REJECT
+- DOMAIN-SUFFIX,example.com,DIRECT
+- GEOIP,RU,DIRECT,no-resolve
+```

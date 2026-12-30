@@ -1,0 +1,18 @@
+---
+title: AmneziaWG
+description: 在 ex-ui 中使用内置 AmneziaWG 或 Linux 内核模块。
+icon: Lock
+---
+
+Compose 默认使用内置模式，在 ex-ui 进程中运行，无需内核模块。每个客户端的流量通过本地 SOCKS5 进入 Xray，由 Xray 处理路由和统计。
+
+## 配置
+
+1. 创建 **AmneziaWG** 入站，选择空闲 UDP 端口和隧道子网。在 Compose 中单独发布 UDP 端口。
+2. 保留自动生成的 AmneziaWG 3.1 参数。更改后需要更新客户端配置。
+3. 添加客户端并导出配置或二维码。**Client AllowedIPs** 决定导出配置 `[Peer]` 段中的网段，留空表示 `0.0.0.0/0, ::/0`，不改变服务端对等配置。
+4. 仅为需要外部访问的服务配置 `forwardedPorts`。在实际节点上检查端口占用。
+
+## Linux 内核模式
+
+流量绕过 Xray。主机需要 root 权限、`amneziawg` 模块及 `awg`、`ip`、`nft`。在 Debian 或 Ubuntu 上先检查系统变更、内核头文件及安全启动要求。原生构建可在 `build` 中运行 `sudo ./x-ui install-awg-kernel`。不要在 Compose 容器内运行。重启后检查 `xui-awg<id>` 接口。远程节点兼容版本至少为 `3.7.0`。

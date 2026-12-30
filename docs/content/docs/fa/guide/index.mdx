@@ -53,9 +53,7 @@ flowchart LR
 | پایگاه‌داده    | SQLite (پیش‌فرض) یا PostgreSQL                 |
 | موتور پروکسی | Xray-core (همراه و مدیریت‌شده توسط پنل)        |
 
-پایگاه‌دادهٔ پیش‌فرض SQLite در مسیر `/etc/x-ui/x-ui.db` قرار دارد و پنل به‌صورت
-پیش‌فرض روی پورت **2053** گوش می‌دهد. هر دو قابل پیکربندی هستند — به
-[نخستین ورود](/fa/docs/guide/first-login) و مرجع متغیرهای محیطی مراجعه کنید.
+در Compose فایل SQLite در مسیر `/etc/x-ui/x-ui.db` **داخل کانتینر** است. در [نصب مستقیم](/fa/docs/guide/installation) مقدار `XUI_DB_FOLDER` برابر `$HOME/ex-ui-data` است. [درگاه پیش‌فرض پنل](/fa/docs/guide/first-login) `2053` است.
 
 ## برای چه کسانی است
 

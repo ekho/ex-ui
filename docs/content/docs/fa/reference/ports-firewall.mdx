@@ -1,8 +1,10 @@
 ---
 title: پورت‌ها و فایروال
-description: پورت‌هایی که 3x-ui به‌صورت پیش‌فرض استفاده می‌کند و قواعد آماده ufw / nftables برای باز کردن آن‌ها.
+description: پورت‌هایی که ex-ui به‌صورت پیش‌فرض استفاده می‌کند و قواعد آماده ufw / nftables برای باز کردن آن‌ها.
 icon: Network
 ---
+
+در `deploy/compose` دستور `docker compose ps` را اجرا کنید. به‌طور پیش‌فرض فقط پنل روی `127.0.0.1:2053` منتشر می‌شود. درگاه میزبان را با `EX_UI_PORT` تعیین کنید. درگاه‌های TCP یا UDP اشتراک و ورودی‌ها را جداگانه منتشر کنید. باز کردن فایروال به‌تنهایی کافی نیست.
 
 فقط پورت‌هایی را باز کنید که واقعاً استفاده می‌کنید. در ادامه پورت‌های رایج و یک
 سازنده برای قواعد `ufw` و `nftables` آمده است.
@@ -21,16 +23,15 @@ icon: Network
 
 ## ساخت قواعد فایروال
 
-<FirewallRulesGenerator />
-
 <Callout type="warn">
-  همیشه پیش از فعال‌سازی سیاست رد پیش‌فرض (default-deny)، اجازه SSH را باز نگه
-  دارید و از یک نشست دوم آزمایش کنید تا خودتان را پشت در نگذارید.
+  درگاه واقعی SSH را بررسی کنید (در مثال `22` است) و یک نشست دیگر باز نگه دارید. این نمونهٔ nftables را روی میزبان Docker اجرا نکنید. `flush ruleset` قواعد فعلی از جمله قواعد Docker را پاک می‌کند. پیش از استفاده از UFW برای درگاه‌های منتشرشده [راهنمای Docker](https://docs.docker.com/engine/network/packet-filtering-firewalls/) را بخوانید.
 </Callout>
+
+<FirewallRulesGenerator />
 
 ## مرتبط
 
 <Cards>
-  <Card title="امنیت" href="/docs/operations/security" description="Fail2ban، محدودیت‌های IP و سخت‌سازی." />
-  <Card title="متغیرهای محیطی" href="/docs/reference/env-vars" description="XUI_PORT و موارد مشابه." />
+  <Card title="امنیت" href="/fa/docs/operations/security" description="Fail2ban، محدودیت‌های IP و سخت‌سازی." />
+  <Card title="متغیرهای محیطی" href="/fa/docs/reference/env-vars" description="XUI_PORT و موارد مشابه." />
 </Cards>

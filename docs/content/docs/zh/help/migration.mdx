@@ -1,48 +1,18 @@
 ---
 title: 迁移
-description: 在 Compose 中恢复 ex-ui 或迁移现有的 3x-ui 安装。
+description: 将 ex-ui 迁移至另一台服务器，验证数据并保留回退方案。
 icon: ArrowRightLeft
 ---
 
-<Callout type="info">
-  使用 Docker Compose 部署 ex-ui 时，请按[卷和数据库备份与恢复指南](/zh/docs/guide/update-uninstall)操作。SQLite 运行时，请勿只复制数据库文件而忽略日志。
-</Callout>
+## 在服务器之间迁移 ex-ui
 
-## 在服务器之间迁移 (3x-ui)
+1. 迁移时保持数据库类型和处理器架构不变。记录版本、端口、域名和挂载目录。停止写入并创建[完整备份](/zh/docs/operations/backup-restore)。保持源面板停止运行。
+2. 通过安全通道传输整个备份目录，包括隐藏文件。与源文件核对校验和。单独传输外部密钥和代理配置。
+3. 在装有 Docker Compose 的目标服务器上，从备份目录执行[在独立项目中回滚](/zh/docs/guide/update-uninstall)。若源面板已停止，跳过停止步骤。使用保存的镜像、新项目名、空卷和空闲端口。记录项目名和端口，供后续 Compose 命令使用。
+4. 切换 DNS 或代理前，检查原账号登录、客户端、Xray、证书和订阅。避免重复同步节点或同时运行两份机器人。若尚无新写入，可停止目标面板并重启源面板。之后的写入需单独核对。
 
-迁移到新服务器本质上就是迁移数据库：
+原生安装应从[备份](/zh/docs/operations/backup-restore)恢复匹配的构建、数据和环境。启动前检查路径和权限。[从 SQLite 迁移至 PostgreSQL](/zh/docs/reference/database) 应单独进行。
 
-<Steps>
+## 从 3x-ui 或旧版 x-ui 迁移
 
-<Step>
-### 备份旧服务器
-
-复制数据库（默认位于 `/etc/x-ui/x-ui.db`）以及你的证书。参见
-[备份与恢复](/docs/operations/backup-restore)。
-</Step>
-
-<Step>
-### 在新服务器上安装 3x-ui
-
-使用相同的安装方式以及兼容的版本。
-</Step>
-
-<Step>
-### 恢复数据库
-
-停止面板，将数据库放置到位，恢复证书，然后启动面板。同时更新所有与 IP/域名相关的设置。
-</Step>
-
-</Steps>
-
-## 更新 ex-ui
-
-备份 ex-ui，然后[从源码重新构建](/zh/docs/guide/update-uninstall)。内置更新程序会安装 3x-ui。
-
-## 从 x-ui 迁移
-
-将旧版 x-ui 面板的数据库直接导入 3x-ui **不受支持**——两者的数据库结构不同。请全新安装 3x-ui 并重新创建入站/客户端，同时从旧面板逐一导出分享链接。
-
-<Callout type="warn">
-  在任何迁移之前都要先做好备份，并在确认新服务器正常工作之前保持旧服务器继续运行。
-</Callout>
+保留原安装和备份。尚未验证不同分支或任意版本之间的直接导入。请[单独安装 ex-ui](/zh/docs/guide/installation)，在隔离环境中重新创建设置和客户端。不要共用生产数据卷。

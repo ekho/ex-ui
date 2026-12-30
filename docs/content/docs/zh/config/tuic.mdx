@@ -1,0 +1,31 @@
+---
+title: TUIC
+description: 配置 ex-ui 的 TUIC v5、QUIC 和 TLS。
+icon: Zap
+---
+
+TUIC 服务器在 ex-ui 进程内运行，流量转交 Xray 进行路由和配额统计。
+
+1. 创建 **TUIC** 入站并发布 UDP 端口，例如 `8443`。
+2. 指定完整证书链和私钥。SNI 应与证书域名匹配。
+3. 默认值为 `bbr`、`h3` 和 `native`。选择 `cubic` 时，客户端配置保留该值，服务端实际使用 `new_reno`。
+4. 为每个客户端创建独立的 UUID 和密码，替换示例数据。`64001–65000` 范围内的本地中继端口仅供内部使用。
+
+## Clash 示例
+
+```yaml title="clash-tuic.yaml"
+proxies:
+  - name: "ex-ui-tuic"
+    type: tuic
+    server: vpn.example.com
+    port: 8443
+    uuid: 8a47f2b1-5e8c-4a3d-9b1e-7f6c5d4a3b2a
+    password: secure-random-password
+    alpn:
+      - h3
+    sni: vpn.example.com
+    congestion-controller: bbr
+    udp-relay-mode: native
+    reduce-rtt: false
+    skip-cert-verify: false
+```

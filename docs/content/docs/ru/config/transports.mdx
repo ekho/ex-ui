@@ -1,6 +1,6 @@
 ---
 title: Транспорты и безопасность
-description: Все транспорты, которые предоставляет 3x-ui — TCP, mKCP, WebSocket, gRPC, HTTPUpgrade, XHTTP, Hysteria, XDRIVE, MASQUE — с их настройками, а также обфускация FinalMask, sockopt, TLS/REALITY, XTLS-Vision и шифрование VLESS.
+description: Все транспорты, которые предоставляет ex-ui — TCP, mKCP, WebSocket, gRPC, HTTPUpgrade, XHTTP, Hysteria, XDRIVE, MASQUE — с их настройками, а также обфускация FinalMask, sockopt, TLS/REALITY, XTLS-Vision и шифрование VLESS.
 icon: Network
 ---
 
@@ -26,7 +26,7 @@ network записывает свой собственный ключ настр
 | **XHTTP**       | `xhttpSettings`       | Современный HTTP-транспорт с мультиплексированием потоков; дружественный к CDN и совместимый с REALITY. |
 | **Hysteria**    | `hysteriaSettings`    | Транспорт на базе QUIC — только для протокола **Hysteria2**.           |
 | **XDRIVE**      | `xdriveSettings`      | Туннелирует поток через файлы в общем облачном хранилище (Google Drive, локальная папка или любой HTTP API хранилища). |
-| **MASQUE**      | `masqueSettings`      | CONNECT-IP поверх HTTP/3 или HTTP/2 — только для протокола **MASQUE**. См. [MASQUE](/docs/config/masque). |
+| **MASQUE**      | `masqueSettings`      | CONNECT-IP поверх HTTP/3 или HTTP/2 — только для протокола **MASQUE**. См. [MASQUE](/ru/docs/config/masque). |
 
 <Callout type="info">
   Inbound-соединения **WireGuard** и **Tunnel** (dokodemo-door) не предоставляют
@@ -257,7 +257,7 @@ FinalMask заменяет обфускацию `header`/`seed` на уровн�
 mKCP и Hysteria не используют отдельный уровень TLS/REALITY — mKCP работает в
 открытом виде (обфусцируйте его с помощью FinalMask), а Hysteria по своей природе
 использует QUIC/TLS. REALITY маскирует ваш сервер под настоящий TLS-сайт и не
-требует сертификата — см. [REALITY](/docs/config/reality).
+требует сертификата — см. [REALITY](/ru/docs/config/reality).
 
 ## Поток XTLS-Vision
 
@@ -291,5 +291,5 @@ Inbound-соединения Shadowsocks поддерживают как кла�
   Транспорты и безопасность должны совпадать на обоих концах. Ссылка на
   подключение, которую использует клиент, кодирует их (`type=ws`,
   `security=reality`, `flow=xtls-rprx-vision`, …) — декодируйте любую ссылку с
-  помощью [инспектора ссылок на подключение](/docs/config/share-links).
+  помощью [инспектора ссылок на подключение](/ru/docs/config/share-links).
 </Callout>

@@ -1,75 +1,76 @@
 ---
 title: احراز هویت
-description: >-
-  دو حالت احراز هویت پشتیبانی می‌شود. نشست‌های UI از یک کوکی استفاده می‌کنند که
-  توسط نقطه‌پایانی ورود تنظیم می‌شود. کلاینت‌های برنامه‌نویسی‌شده (ربات‌ها،
-  اسکریپت‌ها، پنل‌های راه دور) با یک توکن Bearer که از مسیر Settings → Security →
-  API Token گرفته می‌شود احراز هویت می‌کنند. هر دو روش برای همهٔ نقاط‌پایانی زیر
-  ‎/panel/api/*‎ کار می‌کنند.
+description: دو حالت احراز هویت پشتیبانی می‌شود. نشست‌های UI از یک کوکی استفاده
+  می‌کنند که توسط نقطه‌پایانی ورود تنظیم می‌شود. کلاینت‌های برنامه‌نویسی‌شده
+  (ربات‌ها، اسکریپت‌ها، پنل‌های راه دور) با یک توکن Bearer که از مسیر Settings →
+  Security → API Token گرفته می‌شود احراز هویت می‌کنند. هر دو روش برای همهٔ
+  نقاط‌پایانی زیر ‎/panel/api/*‎ کار می‌کنند.
 full: true
 _openapi:
   preload:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: >-
-        با نام کاربری + رمز عبور احراز هویت کنید و یک کوکی نشست دریافت کنید.
-        پیش از هر فراخوانی API مبتنی بر کوکی الزامی است.
-      url: >-
-        #authenticate-with-username--password-and-receive-a-session-cookie-required-before-any-cookie-based-api-call
+      title: با نام کاربری + رمز عبور احراز هویت کنید و یک کوکی نشست دریافت کنید. پیش
+        از هر فراخوانی API مبتنی بر کوکی الزامی است.
+      url: "#authenticate-with-username--password-and-receive-a-session-cookie-requir\
+        ed-before-any-cookie-based-api-call"
     - depth: 2
       title: کوکی نشست را پاک می‌کند. برای نشست‌های مرورگر به هدر CSRF نیاز دارد.
-      url: '#clear-the-session-cookie-requires-the-csrf-header-for-browser-sessions'
+      url: "#clear-the-session-cookie-requires-the-csrf-header-for-browser-sessions"
     - depth: 2
-      title: >-
-        یک توکن CSRF برای نشست جاری صادر می‌کند. SPA آن را در هدر X-CSRF-Token
+      title: یک توکن CSRF برای نشست جاری صادر می‌کند. SPA آن را در هدر X-CSRF-Token
         روی درخواست‌های ناامن بازپخش می‌کند. فراخوانندگانی که از توکن Bearer
         استفاده می‌کنند می‌توانند از این مرحله صرف‌نظر کنند — میان‌افزار برای
         درخواست‌های API احراز هویت‌شده CSRF را دور می‌زند.
-      url: >-
-        #mint-a-csrf-token-for-the-current-session-the-spa-replays-it-in-the-x-csrf-token-header-on-unsafe-requests-bearer-token-callers-can-skip-this--the-middleware-short-circuits-csrf-for-authenticated-api-requests
+      url: "#mint-a-csrf-token-for-the-current-session-the-spa-replays-it-in-the-x-cs\
+        rf-token-header-on-unsafe-requests-bearer-token-callers-can-skip-this--\
+        the-middleware-short-circuits-csrf-for-authenticated-api-requests"
     - depth: 2
-      title: >-
-        مشخص می‌کند که آیا 2FA روی پنل فعال است یا خیر — صفحهٔ ورود از آن برای
+      title: Public. Active paid sponsor placements read from the project
+        sponsors.json (cached for 1h); entries outside their from/until window
+        are dropped. Logos are proxied by the panel at /sponsors/logo/{name}.
+        Used by the login page and panel sponsor slots.
+      url: "#public-active-paid-sponsor-placements-read-from-the-project-sponsorsjson\
+        -cached-for-1h-entries-outside-their-fromuntil-window-are-dropped-logos\
+        -are-proxied-by-the-panel-at-sponsorslogoname-used-by-the-login-page-an\
+        d-panel-sponsor-slots"
+    - depth: 2
+      title: مشخص می‌کند که آیا 2FA روی پنل فعال است یا خیر — صفحهٔ ورود از آن برای
         تصمیم‌گیری دربارهٔ نمایش فیلد OTP استفاده می‌کند.
-      url: >-
-        #returns-whether-2fa-is-enabled-on-the-panel--used-by-the-login-page-to-decide-whether-to-show-the-otp-field
+      url: "#returns-whether-2fa-is-enabled-on-the-panel--used-by-the-login-page-to-d\
+        ecide-whether-to-show-the-otp-field"
   structuredData:
     headings:
-      - content: >-
-          با نام کاربری + رمز عبور احراز هویت کنید و یک کوکی نشست دریافت کنید.
+      - content: با نام کاربری + رمز عبور احراز هویت کنید و یک کوکی نشست دریافت کنید.
           پیش از هر فراخوانی API مبتنی بر کوکی الزامی است.
-        id: >-
-          authenticate-with-username--password-and-receive-a-session-cookie-required-before-any-cookie-based-api-call
-      - content: >-
-          کوکی نشست را پاک می‌کند. برای نشست‌های مرورگر به هدر CSRF نیاز
-          دارد.
+        id: authenticate-with-username--password-and-receive-a-session-cookie-required-before-any-cookie-based-api-call
+      - content: کوکی نشست را پاک می‌کند. برای نشست‌های مرورگر به هدر CSRF نیاز دارد.
         id: clear-the-session-cookie-requires-the-csrf-header-for-browser-sessions
-      - content: >-
-          یک توکن CSRF برای نشست جاری صادر می‌کند. SPA آن را در هدر X-CSRF-Token
+      - content: یک توکن CSRF برای نشست جاری صادر می‌کند. SPA آن را در هدر X-CSRF-Token
           روی درخواست‌های ناامن بازپخش می‌کند. فراخوانندگانی که از توکن Bearer
           استفاده می‌کنند می‌توانند از این مرحله صرف‌نظر کنند — میان‌افزار برای
           درخواست‌های API احراز هویت‌شده CSRF را دور می‌زند.
-        id: >-
-          mint-a-csrf-token-for-the-current-session-the-spa-replays-it-in-the-x-csrf-token-header-on-unsafe-requests-bearer-token-callers-can-skip-this--the-middleware-short-circuits-csrf-for-authenticated-api-requests
-      - content: >-
-          مشخص می‌کند که آیا 2FA روی پنل فعال است یا خیر — صفحهٔ ورود از آن
-          برای تصمیم‌گیری دربارهٔ نمایش فیلد OTP استفاده می‌کند.
-        id: >-
-          returns-whether-2fa-is-enabled-on-the-panel--used-by-the-login-page-to-decide-whether-to-show-the-otp-field
+        id: mint-a-csrf-token-for-the-current-session-the-spa-replays-it-in-the-x-csrf-token-header-on-unsafe-requests-bearer-token-callers-can-skip-this--the-middleware-short-circuits-csrf-for-authenticated-api-requests
+      - content: Public. Active paid sponsor placements read from the project
+          sponsors.json (cached for 1h); entries outside their from/until window
+          are dropped. Logos are proxied by the panel at /sponsors/logo/{name}.
+          Used by the login page and panel sponsor slots.
+        id: public-active-paid-sponsor-placements-read-from-the-project-sponsorsjson-cached-for-1h-entries-outside-their-fromuntil-window-are-dropped-logos-are-proxied-by-the-panel-at-sponsorslogoname-used-by-the-login-page-and-panel-sponsor-slots
+      - content: مشخص می‌کند که آیا 2FA روی پنل فعال است یا خیر — صفحهٔ ورود از آن برای
+          تصمیم‌گیری دربارهٔ نمایش فیلد OTP استفاده می‌کند.
+        id: returns-whether-2fa-is-enabled-on-the-panel--used-by-the-login-page-to-decide-whether-to-show-the-otp-field
     contents: []
 ---
 
 {/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
 
 export default function Layout(props) {
-  const { APIPage, OpenAPIPage } = props.components ?? {};
-  // "APIPage" is the old name from v10, this allows both for backward compatibility
-  const Comp = OpenAPIPage ?? APIPage;
+  const { OpenAPIPage } = props.components ?? {};
   return (
     <>
       {props.children}
-      <Comp document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/csrf-token","method":"get"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/login","method":"post"},{"path":"/logout","method":"post"},{"path":"/csrf-token","method":"get"},{"path":"/sponsors","method":"get"},{"path":"/getTwoFactorEnable","method":"post"}]} showTitle />
     </>
   );
 }

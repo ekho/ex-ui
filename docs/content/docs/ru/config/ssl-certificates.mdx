@@ -1,8 +1,10 @@
 ---
 title: SSL-сертификаты
-description: Получение и продление TLS-сертификатов для панели и входящих подключений 3x-ui — через меню ACME в x-ui (домен или голый IP), wildcard через Cloudflare DNS-01 или вручную с помощью Certbot.
+description: Получение и продление TLS-сертификатов для панели и входящих подключений ex-ui — через меню ACME в x-ui (домен или голый IP), wildcard через Cloudflare DNS-01 или вручную с помощью Certbot.
 icon: ShieldCheck
 ---
+
+При использовании [обратного прокси](/ru/docs/operations/reverse-proxy) на хосте настройте TLS и продление на нём. Для прямого TLS укажите доступные панели пути. Compose сохраняет `/root/cert` и `/root/.acme.sh` в томах. Меню ниже запускается скриптом `docker compose exec ex-ui /usr/bin/x-ui`. У собранного из Go бинарника `./x-ui` этого меню нет. Для нативной сборки используйте раздел о ручной настройке. При проверке по HTTP порт 80 должен вести к службе выпуска. После продления проверьте сертификат на внешнем адресе. При сбое продления IP-сертификата сохраните журнал и каталоги `.xui-retired-*` до повторной попытки.
 
 TLS-сертификат позволяет обслуживать **панель** по HTTPS (чтобы трафик входа и API
 был зашифрован) и терминировать TLS на **входящих подключениях** (VLESS-TLS, Trojan,
@@ -16,8 +18,8 @@ Shadowsocks-TLS и им подобных). Получить его можно т
 
 <Callout type="info">
   Если вы размещаете панель за Nginx или Caddy, доверьте управление
-  сертификатом прокси-серверу — см. [Обратный прокси](/docs/operations/reverse-proxy).
-  Входящим подключениям [REALITY](/docs/config/reality) сертификат **не нужен вовсе**; они
+  сертификатом прокси-серверу — см. [Обратный прокси](/ru/docs/operations/reverse-proxy).
+  Входящим подключениям [REALITY](/ru/docs/config/reality) сертификат **не нужен вовсе**; они
   заимствуют TLS реального сайта. Эта страница — про панель и про классические TLS-входящие
   подключения.
 </Callout>
@@ -52,7 +54,7 @@ Shadowsocks-TLS и им подобных). Получить его можно т
 
 HTTP-проверке нужен **порт 80**, доступный из интернета и ещё не занятый. На время
 проверки остановите всё, что к нему привязано, и откройте его в
-[файрволе](/docs/reference/ports-firewall).
+[файрволе](/ru/docs/reference/ports-firewall).
 </Step>
 
 <Step>
@@ -68,7 +70,7 @@ HTTP-проверке нужен **порт 80**, доступный из инт
 
 Выберите **Set Cert paths for the panel**, чтобы заполнить `webCertFile` и
 `webKeyFile` и перезапустить панель, либо задайте их сами в разделе
-[Настройки панели](/docs/config/panel#tls). Панель начинает обслуживать HTTPS, как только
+[Настройки панели](/ru/docs/config/panel#tls). Панель начинает обслуживать HTTPS, как только
 заданы оба значения.
 </Step>
 
@@ -115,7 +117,7 @@ TXT-запись, проходит проверку и убирает её.
 ### Направьте на него панель
 
 Как и в случае с доменом, используйте **Set Cert paths for the panel** (меню `20`) или задайте
-`webCertFile` / `webKeyFile` в разделе [Настройки панели](/docs/config/panel#tls).
+`webCertFile` / `webKeyFile` в разделе [Настройки панели](/ru/docs/config/panel#tls).
 </Step>
 
 </Steps>
@@ -138,19 +140,19 @@ certbot renew --dry-run
 
 Certbot записывает сертификат в `/etc/letsencrypt/live/yourdomain.com/`
 (`fullchain.pem` и `privkey.pem`). Укажите панели путь к этим двум файлам в разделе
-[Настройки панели](/docs/config/panel#tls) и настройте продление — `certbot renew`
+[Настройки панели](/ru/docs/config/panel#tls) и настройте продление — `certbot renew`
 по умолчанию запускается через таймер systemd.
 
 ## Использование сертификата
 
 - **Панель** — задайте `webCertFile` (полная цепочка) и `webKeyFile` (приватный
-  ключ) в разделе [Настройки панели](/docs/config/panel#tls). Чтобы панель переключилась
+  ключ) в разделе [Настройки панели](/ru/docs/config/panel#tls). Чтобы панель переключилась
   на HTTPS, должны быть заданы оба. Пункт меню **`11` — View Current Settings** выводит
   пути, используемые в данный момент.
 - **Входящие подключения** — когда вы включаете TLS на входящем подключении, укажите те же
   файлы сертификата и ключа (или вставьте их содержимое) в настройках TLS этого подключения.
-  См. [Входящие подключения](/docs/config/inbounds) и
-  [Транспорты](/docs/config/transports).
+  См. [Входящие подключения](/ru/docs/config/inbounds) и
+  [Транспорты](/ru/docs/config/transports).
 
 <Callout type="warn">
   Сертификаты истекают (Let's Encrypt: 90 дней; IP-сертификаты: ~6 дней). И меню, и
@@ -165,17 +167,17 @@ Certbot записывает сертификат в `/etc/letsencrypt/live/your
 <Cards>
   <Card
     title="Настройки панели"
-    href="/docs/config/panel#tls"
+    href="/ru/docs/config/panel#tls"
     description="webCertFile / webKeyFile и остальные настройки веб-сервера."
   />
   <Card
     title="Обратный прокси"
-    href="/docs/operations/reverse-proxy"
+    href="/ru/docs/operations/reverse-proxy"
     description="Доверьте терминирование TLS Nginx или Caddy."
   />
   <Card
     title="REALITY"
-    href="/docs/config/reality"
+    href="/ru/docs/config/reality"
     description="Скрытный TLS для входящих подключений — сертификат не требуется."
   />
 </Cards>

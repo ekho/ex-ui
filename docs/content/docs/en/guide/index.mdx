@@ -52,9 +52,7 @@ flowchart LR
 | Database     | SQLite (default) or PostgreSQL               |
 | Proxy engine | Xray-core (bundled and managed by the panel) |
 
-The default SQLite database lives at `/etc/x-ui/x-ui.db`, and the panel listens
-on port **2053** by default. Both are configurable — see
-[First login](/docs/guide/first-login) and the environment variable reference.
+Compose stores SQLite at `/etc/x-ui/x-ui.db` **inside the container**. The [native example](/docs/guide/installation) sets `XUI_DB_FOLDER` to `$HOME/ex-ui-data`. The default [panel port](/docs/guide/first-login) is `2053`.
 
 ## Who it's for
 

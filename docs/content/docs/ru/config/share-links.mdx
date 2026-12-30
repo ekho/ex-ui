@@ -1,10 +1,10 @@
 ---
 title: Ссылки для обмена
-description: Форматы ссылок для обмена в 3x-ui (vless, vmess, trojan, ss, hysteria2, mtproto), переменные шаблона примечания и инспектор ссылок в браузере.
+description: Форматы ссылок для обмена в ex-ui (vless, vmess, trojan, ss, hysteria2, mtproto), переменные шаблона примечания и инспектор ссылок в браузере.
 icon: Link
 ---
 
-3x-ui генерирует **ссылку для обмена** (и QR-код) для каждого клиента. Клиентские приложения,
+ex-ui генерирует **ссылку для обмена** (и QR-код) для каждого клиента. Клиентские приложения,
 такие как v2rayNG, Hiddify и Mihomo, импортируют эти ссылки для собственной настройки.
 
 ## Форматы ссылок
@@ -79,6 +79,10 @@ icon: Link
 ## Связанные материалы
 
 <Cards>
-  <Card title="REALITY" href="/docs/config/reality" description="Сгенерируйте конфигурацию и ссылку VLESS + REALITY." />
-  <Card title="Подписка" href="/docs/config/subscription" description="Отдавайте все ссылки клиента с одного URL." />
+  <Card title="REALITY" href="/ru/docs/config/reality" description="Сгенерируйте конфигурацию и ссылку VLESS + REALITY." />
+  <Card title="Подписка" href="/ru/docs/config/subscription" description="Отдавайте все ссылки клиента с одного URL." />
 </Cards>
+
+## Импорт SOCKS и HTTP
+
+В редакторе исходящего подключения выберите **JSON → Импорт** и вставьте URL. Проверьте адрес, учётные данные и тег. В `socks5://` имя разрешает Xray, в `socks5h://` — прокси. Порт по умолчанию — 1080 для SOCKS и 80 для `http://`. Кодируйте специальные символы логина и пароля отдельно, например `%40` для `@`.

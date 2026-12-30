@@ -1,59 +1,64 @@
 ---
 title: پایگاه داده
-description: بک‌اندهای ذخیره‌سازی 3x-ui — SQLite (پیش‌فرض) و PostgreSQL — مسیر پایگاه داده، استخر اتصال و مهاجرت از SQLite به PostgreSQL.
+description: مسیرهای SQLite، اتصال PostgreSQL و انتقال پایگاه‌دادهٔ ex-ui به پروژهٔ تازهٔ Compose.
 icon: Database
 ---
 
-3x-ui همه چیز را — inboundها، کلاینت‌ها و تنظیمات — در یک پایگاه داده ذخیره می‌کند.
-بک‌اند را هنگام نصب انتخاب می‌کنید؛ هر دو کاملاً پشتیبانی می‌شوند.
+## محل ذخیرهٔ داده‌ها
 
-## SQLite (پیش‌فرض)
+SQLite پیش‌فرض است. در `deploy/compose` فایل `/etc/x-ui/x-ui.db` در volume با نام `panel` قرار دارد. [نصب مستقیم](/fa/docs/guide/installation) از `$HOME/ex-ui-data/x-ui.db` استفاده می‌کند. در ویندوز مسیر پیش‌فرض پوشهٔ فایل اجرایی است.
 
-یک فایل واحد در مسیر `/etc/x-ui/x-ui.db`. بدون نیاز به هیچ راه‌اندازی، ایده‌آل برای
-استقرارهای کوچک و متوسط. این پوشه با
-[`XUI_DB_FOLDER`](/docs/reference/env-vars#database) قابل تنظیم است (در ویندوز به‌طور
-پیش‌فرض کنار فایل اجرایی قرار می‌گیرد).
+برای PostgreSQL 16، ‏Compose مقدار `XUI_DB_TYPE=postgres` و `XUI_DB_DSN` را با نشانی `postgres:5432` در شبکهٔ پروژه تنظیم می‌کند. داده‌ها در `pgdata` هستند. `EX_UI_POSTGRES_PASSWORD` را در فایل خصوصی `.env` نگه دارید. پنل از نقش اولیهٔ این کلاستر اختصاصی استفاده می‌کند. آن را با برنامه‌های دیگر به اشتراک نگذارید. در نصب مستقیم نشانی قابل دسترس از میزبان را انتخاب کنید. اندازهٔ استخر اتصال با `XUI_DB_MAX_OPEN_CONNS` و `XUI_DB_MAX_IDLE_CONNS` در [محیط پنل](/fa/docs/reference/env-vars) تنظیم می‌شود.
 
-## PostgreSQL
+## انتقال از SQLite به PostgreSQL در Compose
 
-برای تعداد بالای کلاینت‌ها یا راه‌اندازی‌های چندنودی توصیه می‌شود. نصب‌کننده می‌تواند
-PostgreSQL را به‌صورت محلی برای شما نصب کند، یا یک DSN به سروری موجود را بپذیرد. در زمان
-اجرا بک‌اند از طریق متغیرهای محیطی انتخاب می‌شود که نصب‌کننده آن‌ها را در
-`/etc/default/x-ui` می‌نویسد:
+**فقط از مقصد خالی استفاده کنید.** ورود داده محتوای جدول‌های مقصد را پاک می‌کند. تغییر فایل‌های Compose به‌تنهایی پایگاه‌دادهٔ دیگری را متصل می‌کند. [پشتیبان کامل SQLite](/fa/docs/guide/update-uninstall) بگیرید و پنل مبدأ را متوقف نگه دارید. کلیدها، مسیرهای متصل و تنظیمات سفارشی را جداگانه ذخیره کنید.
 
-```bash title="/etc/default/x-ui"
-XUI_DB_TYPE=postgres
-XUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
-```
-
-استخر اتصال را با `XUI_DB_MAX_OPEN_CONNS` و
-`XUI_DB_MAX_IDLE_CONNS` تنظیم کنید.
-
-### Docker Compose
-
-[ساخت از کد منبع با Compose یا به‌صورت مستقیم روی لینوکس.](/fa/docs/guide/installation)
-
-## مهاجرت از SQLite به PostgreSQL
-
-یک نصب موجود SQLite را با دستور داخلی به PostgreSQL منتقل کنید:
+در نشست تازهٔ Bash متغیر `backup` را برابر مسیر مطلق این پشتیبان مورد اعتماد قرار دهید. در یک کلون تمیز جداگانه کامیت ثبت‌شده در `revision` را انتخاب کنید. به `deploy/compose` آن بروید که نباید `.env` داشته باشد. درگاه محلی `12055` باید آزاد باشد. مثال از فایل‌های استاندارد و ایمیج ذخیره‌شده برای همان معماری استفاده می‌کند. ابتدا داده‌های volumeهای پنل متوقف‌شده را کپی و وارد می‌کند، سپس پنل را اجرا می‌کند.
 
 ```bash
-x-ui migrate-db --dsn "postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable"
+(
+  set -eu
+  umask 077
+  test -f "$backup/complete"
+  test ! -e "$backup/db.dump"
+  test "$(git rev-parse HEAD)" = "$(cat "$backup/revision")"
+  test ! -e .env
+  unset COMPOSE_FILE COMPOSE_PROJECT_NAME EX_UI_PORT EX_UI_POSTGRES_PASSWORD
+  project=exui-pg-$(openssl rand -hex 6)
+  password=$(openssl rand -hex 32)
+  volumes=$(docker volume ls -q)
+  if grep -q "^${project}_" <<< "$volumes"; then exit 1; fi
+  set -C
+  {
+    printf 'COMPOSE_PROJECT_NAME=%s\nEX_UI_PORT=12055\n' "$project"
+    printf 'COMPOSE_FILE=compose.yaml:compose.postgres.yaml\nEX_UI_POSTGRES_PASSWORD=%s\n' "$password"
+  } > .env
+  set +C
+  docker image load -i "$backup/image.tar"
+  docker image tag "$(cat "$backup/image.id")" "$project-ex-ui:latest"
+  docker compose up -d --wait postgres
+  docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < "$backup/state.tar"
+  docker compose run --rm --no-deps -T --entrypoint sh ex-ui -ec \
+    'exec /app/x-ui migrate-db --src /etc/x-ui/x-ui.db --dsn "$XUI_DB_DSN"'
+  docker compose up -d --no-build
+)
 ```
 
-سپس `XUI_DB_TYPE` و `XUI_DB_DSN` را در `/etc/default/x-ui` تنظیم کرده و سرویس را مجدداً
-راه‌اندازی کنید:
+با `docker compose ps` وضعیت را بررسی کنید. در [127.0.0.1:12055](http://127.0.0.1:12055/) با رمز قبلی وارد شوید و کلاینت‌ها، تنظیمات، گواهی‌ها و Xray را بررسی کنید. این کلون و `.env` را نگه دارید. نسخهٔ SQLite در `panel` دیگر به‌روز نمی‌شود. در صورت خطا مقصد را متوقف و در پروژهٔ جدید تلاش کنید. پیش از پذیرش تغییرات می‌توانید با `docker compose start ex-ui` در مسیر اصلی برگردید. تغییرات بعدی به مبدأ منتقل نمی‌شوند.
 
-```bash
-systemctl restart x-ui
-```
+در نصب مستقیم ابتدا پنل را متوقف کنید و از [همهٔ داده‌ها](/fa/docs/operations/backup-restore) پشتیبان بگیرید. در `build` دستور `./x-ui migrate-db --src "$XUI_DB_FOLDER/x-ui.db" --dsn "$XUI_DB_DSN"` را برای پایگاه‌دادهٔ تازه و خالی اجرا کنید. رمز را جدا از DSN بدهید. پس از موفقیت با `XUI_DB_TYPE=postgres` و همان اطلاعات اتصال پنل را اجرا کنید.
 
-<Callout type="info">
-  فایل مبدأ SQLite دست‌نخورده باقی می‌ماند — آن را تنها پس از اینکه از کارکرد صحیح
-  بک‌اند جدید مطمئن شدید، به‌صورت دستی حذف کنید.
-</Callout>
+پیشنهاد CLI برای استفاده از `/etc/default/x-ui` اختیاری است. در لینوکس برنامه اولین فایل موجود در فهرست زیر را می‌خواند و متغیرهای محیطی فرایند اولویت دارند. پیش از اجرای نصب دوم، تنظیمات پایگاه‌داده را بررسی کنید تا به پایگاه‌دادهٔ اصلی وصل نشوید. ساخت از کد منبع سرویس systemd نصب نمی‌کند.
 
-## پشتیبان‌گیری
+1. `/etc/default/x-ui`
+2. `/etc/conf.d/x-ui`
+3. `/etc/sysconfig/x-ui`
 
-از هر بک‌اندی که استفاده می‌کنید، به‌طور منظم از آن پشتیبان بگیرید — به
-[پشتیبان‌گیری و بازیابی](/docs/operations/backup-restore) مراجعه کنید.
+## قفل‌ها و بازیابی
+
+پیش از `./x-ui migrate` پنل را متوقف کنید. فرمان تا پنج ثانیه منتظر قفل می‌ماند. تا وقتی پنل یا CLI فعال است فایل‌های `.maintenance-lock` و `.maintenance-intent` کنار SQLite را حذف نکنید.
+
+در PostgreSQL اتصال `3x-ui-maintenance` باید نشست را حفظ کند. اگر نشست قطع شود، کار با پایگاه‌داده تا دریافت دوبارهٔ قفل متوقف می‌شود. اگر بازیابی از پنل قطع شد، پنل را با اسکیمای اصلی دوباره اجرا کنید. پیش از پذیرش درخواست‌ها مهاجرت را تکرار می‌کند. ایجاد `xui_maintenance.restore_pending` به مجوز `CREATE` روی پایگاه‌داده نیاز دارد. نشانگر را دستی حذف نکنید.
+
+هنگام فشرده‌سازی یا تا رفع وضعیت ناتمام آن، بازیابی و انتقال مسدود است. در حالت `Recovery required` ابتدا فرایند پس‌زمینه را بررسی کنید. فشرده‌سازی خودکار `public.clients` با `pg_repack` به تنظیم جداگانه روی میزبان systemd نیاز دارد و در Compose در دسترس نیست. [راهنمای کامل مدیر به انگلیسی](/docs/reference/database).

@@ -1,101 +1,133 @@
 ---
 title: 设置
-description: >-
-  面板配置与用户凭据。所有端点均位于 /panel/api/setting 之下，需要已登录的会话或 Bearer 令牌。
+description: 面板配置与用户凭据。所有端点均位于 /panel/api/setting 之下，需要已登录的会话或 Bearer 令牌。
 full: true
 _openapi:
   preload:
     - ./public/openapi.json
   toc:
     - depth: 2
-      title: >-
-        返回每一项面板设置：Web 服务器、Telegram 机器人、订阅、安全、LDAP。即“设置”页面所编辑的完整 JSON
-        数据。
-      url: >-
-        #return-every-panel-setting-web-server-telegram-bot-subscription-security-ldap-the-full-json-blob-that-the-settings-page-edits
+      title: 返回每一项面板设置：Web 服务器、Telegram 机器人、订阅、安全、LDAP。即“设置”页面所编辑的完整 JSON 数据。
+      url: "#return-every-panel-setting-web-server-telegram-bot-subscription-security\
+        -ldap-the-full-json-blob-that-the-settings-page-edits"
     - depth: 2
-      title: >-
-        根据请求主机返回计算得出的默认设置。可用于预览全新安装将采用的配置。
-      url: >-
-        #return-the-computed-default-settings-based-on-the-request-host-useful-to-preview-what-a-fresh-install-would-use
+      title: 根据请求主机返回计算得出的默认设置。可用于预览全新安装将采用的配置。
+      url: "#return-the-computed-default-settings-based-on-the-request-host-useful-to\
+        -preview-what-a-fresh-install-would-use"
     - depth: 2
-      title: >-
-        一次性保存全部设置。请求体与 /all 返回的结构一致。无效值（端口错误、证书对缺失等）会在写入前被拒绝。
-      url: >-
-        #persist-every-setting-at-once-the-body-mirrors-the-shape-returned-by-all-invalid-values-bad-ports-missing-cert-pairs-etc-are-rejected-before-write
+      title: Return the shipped (factory) default value per browser-safe setting key,
+        so clients can tell a stored value apart from the default it would fall
+        back to. Per-install material (secret, panelGuid, mTLS keys) and
+        credential fields are never included.
+      url: "#return-the-shipped-factory-default-value-per-browser-safe-setting-key-so\
+        -clients-can-tell-a-stored-value-apart-from-the-default-it-would-fall-b\
+        ack-to-per-install-material-secret-panelguid-mtls-keys-and-credential-f\
+        ields-are-never-included"
     - depth: 2
-      title: >-
-        更改面板管理员的用户名和密码。需要提供当前凭据以供验证。成功后会话将以新值刷新。
-      url: >-
-        #change-the-panel-admin-username-and-password-requires-the-current-credentials-for-verification-the-session-is-refreshed-with-the-new-values-on-success
+      title: 一次性保存全部设置。请求体与 /all 返回的结构一致。无效值（端口错误、证书对缺失等）会在写入前被拒绝。
+      url: "#persist-every-setting-at-once-the-body-mirrors-the-shape-returned-by-all\
+        -invalid-values-bad-ports-missing-cert-pairs-etc-are-rejected-before-wr\
+        ite"
     - depth: 2
-      title: >-
-        在 3 秒缓冲期后重启整个 3x-ui 进程。连接会立即断开；面板将在约 5-10 秒后重新上线。
-      url: >-
-        #restart-the-entire-3x-ui-process-after-a-3-second-grace-period-the-connection-drops-immediately-the-panel-comes-back-online-5-10-seconds-later
+      title: Validate any regular expression with the backend Go RE2 compiler without
+        saving it.
+      url: "#validate-any-regular-expression-with-the-backend-go-re2-compiler-without\
+        -saving-it"
     - depth: 2
-      title: >-
-        测试 SMTP 连接，并按阶段（连接、认证、发送）逐步报告。返回包含阶段和消息的结构化结果。
-      url: >-
-        #test-smtp-connection-with-stage-by-stage-reporting-connect-auth-send-returns-structured-result-with-stage-and-message
+      title: 更改面板管理员的用户名和密码。需要提供当前凭据以供验证。成功后会话将以新值刷新。
+      url: "#change-the-panel-admin-username-and-password-requires-the-current-creden\
+        tials-for-verification-the-session-is-refreshed-with-the-new-values-on-\
+        success"
     - depth: 2
-      title: >-
-        通过向已配置的聊天发送一条测试消息来测试 Telegram 机器人连接。
-      url: >-
-        #test-telegram-bot-connection-by-sending-a-test-message-to-the-configured-chat
+      title: Restart the entire ex-ui process after a 3-second grace period. The
+        connection drops immediately; the panel comes back online ~5-10 seconds
+        later.
+      url: "#restart-the-entire-ex-ui-process-after-a-3-second-grace-period-the-conne\
+        ction-drops-immediately-the-panel-comes-back-online-5-10-seconds-later"
     - depth: 2
-      title: >-
-        返回随此面板版本一同提供的内置默认 Xray JSON 配置模板。
-      url: >-
-        #return-the-built-in-default-xray-json-config-template-that-ships-with-this-panel-version
+      title: 测试 SMTP 连接，并按阶段（连接、认证、发送）逐步报告。返回包含阶段和消息的结构化结果。
+      url: "#test-smtp-connection-with-stage-by-stage-reporting-connect-auth-send-ret\
+        urns-structured-result-with-stage-and-message"
+    - depth: 2
+      title: 通过向已配置的聊天发送一条测试消息来测试 Telegram 机器人连接。
+      url: "#test-telegram-bot-connection-by-sending-a-test-message-to-the-configured\
+        -chat"
+    - depth: 2
+      title: Report what the configured bot can do. Inline mode is a BotFather switch,
+        so the panel warns when it is off.
+      url: "#report-what-the-configured-bot-can-do-inline-mode-is-a-botfather-switch-\
+        so-the-panel-warns-when-it-is-off"
+    - depth: 2
+      title: Test Discord bot connection by sending a test embed to the configured
+        channel.
+      url: "#test-discord-bot-connection-by-sending-a-test-embed-to-the-configured-ch\
+        annel"
+    - depth: 2
+      title: Send a text test notification using the saved WeChat destination.
+        Supports WeCom group robots and compatible personal WeChat webhook
+        gateways. Requires WeChat notifications to be enabled.
+      url: "#send-a-text-test-notification-using-the-saved-wechat-destination-support\
+        s-wecom-group-robots-and-compatible-personal-wechat-webhook-gateways-re\
+        quires-wechat-notifications-to-be-enabled"
+    - depth: 2
+      title: 返回随此面板版本一同提供的内置默认 Xray JSON 配置模板。
+      url: "#return-the-built-in-default-xray-json-config-template-that-ships-with-th\
+        is-panel-version"
   structuredData:
     headings:
-      - content: >-
-          返回每一项面板设置：Web 服务器、Telegram 机器人、订阅、安全、LDAP。即“设置”页面所编辑的完整 JSON
-          数据。
-        id: >-
-          return-every-panel-setting-web-server-telegram-bot-subscription-security-ldap-the-full-json-blob-that-the-settings-page-edits
-      - content: >-
-          根据请求主机返回计算得出的默认设置。可用于预览全新安装将采用的配置。
-        id: >-
-          return-the-computed-default-settings-based-on-the-request-host-useful-to-preview-what-a-fresh-install-would-use
-      - content: >-
-          一次性保存全部设置。请求体与 /all 返回的结构一致。无效值（端口错误、证书对缺失等）会在写入前被拒绝。
-        id: >-
-          persist-every-setting-at-once-the-body-mirrors-the-shape-returned-by-all-invalid-values-bad-ports-missing-cert-pairs-etc-are-rejected-before-write
-      - content: >-
-          更改面板管理员的用户名和密码。需要提供当前凭据以供验证。成功后会话将以新值刷新。
-        id: >-
-          change-the-panel-admin-username-and-password-requires-the-current-credentials-for-verification-the-session-is-refreshed-with-the-new-values-on-success
-      - content: >-
-          在 3 秒缓冲期后重启整个 3x-ui 进程。连接会立即断开；面板将在约 5-10 秒后重新上线。
-        id: >-
-          restart-the-entire-3x-ui-process-after-a-3-second-grace-period-the-connection-drops-immediately-the-panel-comes-back-online-5-10-seconds-later
-      - content: >-
-          测试 SMTP 连接，并按阶段（连接、认证、发送）逐步报告。返回包含阶段和消息的结构化结果。
-        id: >-
-          test-smtp-connection-with-stage-by-stage-reporting-connect-auth-send-returns-structured-result-with-stage-and-message
-      - content: >-
-          通过向已配置的聊天发送一条测试消息来测试 Telegram 机器人连接。
-        id: >-
-          test-telegram-bot-connection-by-sending-a-test-message-to-the-configured-chat
-      - content: >-
-          返回随此面板版本一同提供的内置默认 Xray JSON 配置模板。
-        id: >-
-          return-the-built-in-default-xray-json-config-template-that-ships-with-this-panel-version
-    contents: []
+      - content: 返回每一项面板设置：Web 服务器、Telegram 机器人、订阅、安全、LDAP。即“设置”页面所编辑的完整 JSON 数据。
+        id: return-every-panel-setting-web-server-telegram-bot-subscription-security-ldap-the-full-json-blob-that-the-settings-page-edits
+      - content: 根据请求主机返回计算得出的默认设置。可用于预览全新安装将采用的配置。
+        id: return-the-computed-default-settings-based-on-the-request-host-useful-to-preview-what-a-fresh-install-would-use
+      - content: Return the shipped (factory) default value per browser-safe setting
+          key, so clients can tell a stored value apart from the default it
+          would fall back to. Per-install material (secret, panelGuid, mTLS
+          keys) and credential fields are never included.
+        id: return-the-shipped-factory-default-value-per-browser-safe-setting-key-so-clients-can-tell-a-stored-value-apart-from-the-default-it-would-fall-back-to-per-install-material-secret-panelguid-mtls-keys-and-credential-fields-are-never-included
+      - content: 一次性保存全部设置。请求体与 /all 返回的结构一致。无效值（端口错误、证书对缺失等）会在写入前被拒绝。
+        id: persist-every-setting-at-once-the-body-mirrors-the-shape-returned-by-all-invalid-values-bad-ports-missing-cert-pairs-etc-are-rejected-before-write
+      - content: Validate any regular expression with the backend Go RE2 compiler
+          without saving it.
+        id: validate-any-regular-expression-with-the-backend-go-re2-compiler-without-saving-it
+      - content: 更改面板管理员的用户名和密码。需要提供当前凭据以供验证。成功后会话将以新值刷新。
+        id: change-the-panel-admin-username-and-password-requires-the-current-credentials-for-verification-the-session-is-refreshed-with-the-new-values-on-success
+      - content: Restart the entire ex-ui process after a 3-second grace period. The
+          connection drops immediately; the panel comes back online ~5-10
+          seconds later.
+        id: restart-the-entire-ex-ui-process-after-a-3-second-grace-period-the-connection-drops-immediately-the-panel-comes-back-online-5-10-seconds-later
+      - content: 测试 SMTP 连接，并按阶段（连接、认证、发送）逐步报告。返回包含阶段和消息的结构化结果。
+        id: test-smtp-connection-with-stage-by-stage-reporting-connect-auth-send-returns-structured-result-with-stage-and-message
+      - content: 通过向已配置的聊天发送一条测试消息来测试 Telegram 机器人连接。
+        id: test-telegram-bot-connection-by-sending-a-test-message-to-the-configured-chat
+      - content: Report what the configured bot can do. Inline mode is a BotFather
+          switch, so the panel warns when it is off.
+        id: report-what-the-configured-bot-can-do-inline-mode-is-a-botfather-switch-so-the-panel-warns-when-it-is-off
+      - content: Test Discord bot connection by sending a test embed to the configured
+          channel.
+        id: test-discord-bot-connection-by-sending-a-test-embed-to-the-configured-channel
+      - content: Send a text test notification using the saved WeChat destination.
+          Supports WeCom group robots and compatible personal WeChat webhook
+          gateways. Requires WeChat notifications to be enabled.
+        id: send-a-text-test-notification-using-the-saved-wechat-destination-supports-wecom-group-robots-and-compatible-personal-wechat-webhook-gateways-requires-wechat-notifications-to-be-enabled
+      - content: 返回随此面板版本一同提供的内置默认 Xray JSON 配置模板。
+        id: return-the-built-in-default-xray-json-config-template-that-ships-with-this-panel-version
+    contents:
+      - content: The answer names the listener that took the call (port, tls) and the
+          one the restarted panel opens (nextPort, nextTls), with XUI_PORT and
+          an unloadable certificate pair already applied. A client reaching the
+          panel through a proxy or a port mapping compares port and tls with the
+          address it used, and follows a change only where they match.
+        heading: restart-the-entire-ex-ui-process-after-a-3-second-grace-period-the-connection-drops-immediately-the-panel-comes-back-online-5-10-seconds-later
 ---
 
 {/* This file was generated by Fumadocs. Do not edit this file directly. Any changes should be made by running the generation command again. */}
 
 export default function Layout(props) {
-  const { APIPage, OpenAPIPage } = props.components ?? {};
-  // "APIPage" is the old name from v10, this allows both for backward compatibility
-  const Comp = OpenAPIPage ?? APIPage;
+  const { OpenAPIPage } = props.components ?? {};
   return (
     <>
       {props.children}
-      <Comp document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/setting/all","method":"post"},{"path":"/panel/api/setting/defaultSettings","method":"post"},{"path":"/panel/api/setting/update","method":"post"},{"path":"/panel/api/setting/updateUser","method":"post"},{"path":"/panel/api/setting/restartPanel","method":"post"},{"path":"/panel/api/setting/testSmtp","method":"post"},{"path":"/panel/api/setting/testTgBot","method":"post"},{"path":"/panel/api/setting/getDefaultJsonConfig","method":"get"}]} showTitle />
+      <OpenAPIPage document="./public/openapi.json" webhooks={[]} operations={[{"path":"/panel/api/setting/all","method":"post"},{"path":"/panel/api/setting/defaultSettings","method":"post"},{"path":"/panel/api/setting/factoryDefaults","method":"post"},{"path":"/panel/api/setting/update","method":"post"},{"path":"/panel/api/setting/validateRegex","method":"post"},{"path":"/panel/api/setting/updateUser","method":"post"},{"path":"/panel/api/setting/restartPanel","method":"post"},{"path":"/panel/api/setting/testSmtp","method":"post"},{"path":"/panel/api/setting/testTgBot","method":"post"},{"path":"/panel/api/setting/tgBotCapabilities","method":"post"},{"path":"/panel/api/setting/testDiscord","method":"post"},{"path":"/panel/api/setting/testWechat","method":"post"},{"path":"/panel/api/setting/getDefaultJsonConfig","method":"get"}]} showTitle />
     </>
   );
 }

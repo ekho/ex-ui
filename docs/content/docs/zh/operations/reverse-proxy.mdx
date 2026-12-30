@@ -1,11 +1,12 @@
 ---
 title: 反向代理
-description: 通过 Nginx 或 Caddy 为 3x-ui 面板和订阅提供 Let's Encrypt TLS 保护。
+description: 通过 Nginx 或 Caddy 为 ex-ui 面板和订阅提供 Let's Encrypt TLS 保护。
 icon: Waypoints
 ---
 
-反向代理让你能够在一个简洁的域名上提供面板和订阅服务，并自动启用 HTTPS，同时将真实端口隐藏在 80/443 端口之后。更希望让面板直接终结 TLS？可以改用
-[`x-ui` SSL 菜单](/docs/config/ssl-certificates)来获取证书。
+在 `deploy/compose` 中运行 `docker compose ps`。默认仅在 `127.0.0.1:2053` 发布面板。用 `EX_UI_PORT` 更改主机端口。订阅及入站的 TCP 或 UDP 端口须单独发布。仅放行主机防火墙不会发布服务。
+
+示例在主机上运行 Nginx 或 Caddy。填写实际基础路径（默认 `/`）和主机端口。同一 Compose 网络中的代理容器应使用 `ex-ui:2053` 代替 `127.0.0.1:2053`。订阅服务需使用单独的上游地址和订阅端口。直接在面板启用 TLS 时参见[证书](/zh/docs/config/ssl-certificates)。
 
 ## 生成配置
 
@@ -42,5 +43,5 @@ panel.example.com {
 ## 小贴士
 
 - 即使在代理之后，也请保留面板的 **Web 基础路径**；这是纵深防御。
-- 如果你在代理处终结 TLS，可能需要在面板上设置 `XUI_SKIP_HSTS=true`——参见[环境变量参考](/docs/reference/env-vars)。
-- 也请代理[订阅](/docs/config/subscription)服务器，使其内容通过 HTTPS 提供。
+- 如果你在代理处终结 TLS，可能需要在面板上设置 `XUI_SKIP_HSTS=true`——参见[环境变量参考](/zh/docs/reference/env-vars)。
+- 也请代理[订阅](/zh/docs/config/subscription)服务器，使其内容通过 HTTPS 提供。

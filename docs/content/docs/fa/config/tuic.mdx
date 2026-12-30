@@ -1,0 +1,31 @@
+---
+title: TUIC
+description: پیکربندی TUIC v5 با QUIC و TLS در ex-ui.
+icon: Zap
+---
+
+سرور TUIC داخل ex-ui اجرا می‌شود و ترافیک را برای مسیریابی و سهمیه‌ها به Xray می‌فرستد.
+
+1. ورودی **TUIC** بسازید و درگاه UDP مثل `8443` را منتشر کنید.
+2. زنجیرهٔ گواهی و کلید خصوصی را مشخص کنید. SNI باید با نام دامنهٔ گواهی مطابقت داشته باشد.
+3. پیش‌فرض‌ها `bbr`، `h3` و `native` هستند. در صورت انتخاب `cubic` پروفایل کلاینت همین مقدار را نگه می‌دارد اما سرور از `new_reno` استفاده می‌کند.
+4. برای هر کلاینت UUID و رمز مستقل ایجاد کنید و مشخصات نمونه را جایگزین کنید. درگاه محلی بازهٔ `64001–65000` برای ارتباط داخلی است.
+
+## نمونهٔ Clash
+
+```yaml title="clash-tuic.yaml"
+proxies:
+  - name: "ex-ui-tuic"
+    type: tuic
+    server: vpn.example.com
+    port: 8443
+    uuid: 8a47f2b1-5e8c-4a3d-9b1e-7f6c5d4a3b2a
+    password: secure-random-password
+    alpn:
+      - h3
+    sni: vpn.example.com
+    congestion-controller: bbr
+    udp-relay-mode: native
+    reduce-rtt: false
+    skip-cert-verify: false
+```

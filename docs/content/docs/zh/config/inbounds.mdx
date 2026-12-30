@@ -1,6 +1,6 @@
 ---
 title: 入站与协议
-description: 在 3x-ui 中创建入站——协议、传输方式、流量重置与到期，以及在同一端口上服务多种协议的回落（fallback）。
+description: 在 ex-ui 中创建入站——协议、传输方式、流量重置与到期，以及在同一端口上服务多种协议的回落（fallback）。
 icon: ArrowDownToLine
 ---
 
@@ -21,15 +21,15 @@ icon: ArrowDownToLine
 ### 选择传输方式和安全层
 
 选择传输方式（TCP、WebSocket、gRPC、HTTPUpgrade、XHTTP……）和安全层
-（none、TLS 或 REALITY）。参见 [传输方式](/docs/config/transports) 和
-[REALITY](/docs/config/reality)。
+（none、TLS 或 REALITY）。参见 [传输方式](/zh/docs/config/transports) 和
+[REALITY](/zh/docs/config/reality)。
 </Step>
 
 <Step>
 ### 添加客户端
 
 添加一个或多个客户端，每个客户端都有各自的凭据、限额和分享链接。
-参见 [客户端](/docs/config/clients)。
+参见 [客户端](/zh/docs/config/clients)。
 </Step>
 
 <Step>
@@ -59,14 +59,14 @@ icon: ArrowDownToLine
 | **Trojan**             | 基于 TLS；支持 XTLS 和回落。                                              |
 | **Shadowsocks**        | 包含 Shadowsocks-2022（`2022-blake3-*`）加密方式。                        |
 | **WireGuard**          | 现代隧道协议。                                                            |
-| **AmneziaWG**          | 混淆版 WireGuard 分支，直接内置在面板进程中。参见 [AmneziaWG](/docs/config/amneziawg)。 |
+| **AmneziaWG**          | 混淆版 WireGuard 分支，直接内置在面板进程中。参见 [AmneziaWG](/zh/docs/config/amneziawg)。 |
 | **Hysteria2**          | 选择为 `hysteria`；面板生成 `hysteria2://` 链接。                         |
 | **HTTP**               | HTTP 代理。将**安全**设为 TLS 即可作为 HTTPS 代理提供服务。               |
 | **Mixed (SOCKS/HTTP)** | SOCKS + HTTP 的组合监听器。启用 TLS 后，客户端将其作为 HTTPS 代理使用。   |
 | **Dokodemo-door / Tunnel** | 端口转发 / 流量重定向。                                               |
 | **MTProto**            | Telegram MTProto 代理，由内置的 `mtg` 进程提供（而非 Xray）。             |
-| **TUIC**               | 基于 QUIC 的代理协议（v5），由进程内原生 Go 服务器提供。参见 [TUIC](/docs/config/tuic)。 |
-| **MASQUE**             | 基于 HTTP/3 或 HTTP/2 的 CONNECT-IP 隧道，始终使用 TLS；通过 `masque://` 分享链接或 JSON 订阅下发给客户端。参见 [MASQUE](/docs/config/masque)。 |
+| **TUIC**               | 基于 QUIC 的代理协议（v5），由进程内原生 Go 服务器提供。参见 [TUIC](/zh/docs/config/tuic)。 |
+| **MASQUE**             | 基于 HTTP/3 或 HTTP/2 的 CONNECT-IP 隧道，始终使用 TLS；通过 `masque://` 分享链接或 JSON 订阅下发给客户端。参见 [MASQUE](/zh/docs/config/masque)。 |
 
 <Callout type="info">
   在内部，Hysteria2 并不是一个独立的协议——它是把传输版本设为 2 的 `hysteria`
@@ -76,7 +76,7 @@ icon: ArrowDownToLine
 ## 回落——在同一端口上服务多种协议
 
 回落（fallback）让单个 TLS 端口（例如 `443`）可以服务不止一种协议——例如同时服务
-VLESS **和** Trojan——方法是将无法匹配的握手路由到子入站。在 3x-ui 中，回落是在
+VLESS **和** Trojan——方法是将无法匹配的握手路由到子入站。在 ex-ui 中，回落是在
 面板里管理的（主入站的 **Fallbacks** 列表），而不是手写进 JSON。
 
 只有当主入站满足以下条件时，回落才可用：
@@ -96,5 +96,9 @@ VLESS **和** Trojan——方法是将无法匹配的握手路由到子入站。
 
 <Callout type="info">
   若要在现代客户端上实现抗审查能力，**VLESS + REALITY + XTLS-Vision** 通常是最佳选择
-  ——继续阅读 [REALITY](/docs/config/reality)。
+  ——继续阅读 [REALITY](/zh/docs/config/reality)。
 </Callout>
+
+## 复制 Mixed 链接
+
+打开**入站 → 更多 → 入站信息**，核对代理地址。私有面板请手动指定公共域名，通过 Host 设置外部端口，并单独配置端口转发。要让代理解析域名请选择 `socks5h://`。使用 TLS 时只提供 `https://`。复制出的链接包含凭据。

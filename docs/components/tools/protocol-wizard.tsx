@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { Sparkles } from 'lucide-react';
 import {
   recommend,
@@ -15,6 +16,8 @@ import { SelectField } from './shared/fields';
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export function ProtocolWizard() {
+  const { locale = 'en' } = useI18n();
+  const prefix = locale === 'en' ? '' : '/' + locale;
   const [useCase, setUseCase] = useState<UseCase>('general');
   const [censorship, setCensorship] = useState<CensorshipLevel>('medium');
   const [clientSupport, setClientSupport] = useState<ClientSupport>('modern');
@@ -60,7 +63,11 @@ export function ProtocolWizard() {
         <p className="mt-3 text-sm text-fd-muted-foreground">{result.rationale}</p>
         <div className="mt-3 flex flex-wrap gap-3 text-sm">
           {result.links.map((link) => (
-            <Link key={link.href} href={link.href} className="text-fd-primary hover:underline">
+            <Link
+              key={link.href}
+              href={prefix + link.href}
+              className="text-fd-primary hover:underline"
+            >
               {link.title} →
             </Link>
           ))}

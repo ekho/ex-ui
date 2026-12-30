@@ -1,11 +1,10 @@
 ---
 title: مرجع API
-description: REST API پنل 3x-ui — احراز هویت، inboundها، کلاینت‌ها، آمار سرور و موارد دیگر، تولیدشده از مشخصات OpenAPI.
+description: REST API پنل ex-ui — احراز هویت، inboundها، کلاینت‌ها، آمار سرور و موارد دیگر، تولیدشده از مشخصات OpenAPI.
 icon: Webhook
 ---
 
-پنل 3x-ui یک REST API برای خودکارسازی در اختیار می‌گذارد. این صفحات از مشخصات
-OpenAPI پنل تولید شده‌اند، بنابراین همواره با اسکیمای مستندشده هماهنگ هستند.
+برای خودکارسازی ex-ui از REST API استفاده کنید. پیش از استفاده از قابلیت وابسته به نسخه، مشخصات OpenAPI پنل مقصد را بررسی کنید.
 
 ## احراز هویت
 
@@ -16,8 +15,7 @@ OpenAPI پنل تولید شده‌اند، بنابراین همواره با �
 Authorization: Bearer <token>
 ```
 
-توکن‌های API را در پنل بسازید؛ این توکن‌ها اعتبارنامه‌های ادمین کامل هستند، پس آن‌ها را
-به‌صورت ایمن نگهداری کنید. به [توکن‌های API](/docs/reference/api/api-tokens) مراجعه کنید.
+کمترین [سطح دسترسی توکن](/fa/docs/reference/api/api-tokens) را انتخاب کنید. `monitor` وضعیت و معیارها را می‌خواند، `node-sync` نودها را همگام می‌کند، `node-admin` علاوه بر آن پنل را دوباره راه‌اندازی و مسیریابی مشترک را مدیریت می‌کند و `admin` به کل API دسترسی دارد. توکن را هنگام ساخت ذخیره کنید. هیچ توکنی به‌روزرسانی پنل را نصب نمی‌کند.
 
 برای هر یک از endpointهای زیر یک درخواست احرازهویت‌شده بسازید:
 
@@ -26,12 +24,12 @@ Authorization: Bearer <token>
 ## مرور بر اساس حوزه
 
 <Cards>
-  <Card title="احراز هویت" href="/docs/reference/api/authentication" />
-  <Card title="Inboundها" href="/docs/reference/api/inbounds" />
-  <Card title="کلاینت‌ها" href="/docs/reference/api/clients" />
-  <Card title="سرور" href="/docs/reference/api/server" />
-  <Card title="تنظیمات" href="/docs/reference/api/settings" />
-  <Card title="تنظیمات Xray" href="/docs/reference/api/xray-settings" />
+  <Card title="احراز هویت" href="/fa/docs/reference/api/authentication" />
+  <Card title="Inboundها" href="/fa/docs/reference/api/inbounds" />
+  <Card title="کلاینت‌ها" href="/fa/docs/reference/api/clients" />
+  <Card title="سرور" href="/fa/docs/reference/api/server" />
+  <Card title="تنظیمات" href="/fa/docs/reference/api/settings" />
+  <Card title="تنظیمات Xray" href="/fa/docs/reference/api/xray-settings" />
 </Cards>
 
 <Callout type="info">

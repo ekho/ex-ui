@@ -1,10 +1,10 @@
 ---
 title: 分享链接
-description: 3x-ui 的分享链接格式（vless、vmess、trojan、ss、hysteria2、mtproto）、备注模板变量，以及一个浏览器内的链接检查器。
+description: ex-ui 的分享链接格式（vless、vmess、trojan、ss、hysteria2、mtproto）、备注模板变量，以及一个浏览器内的链接检查器。
 icon: Link
 ---
 
-3x-ui 会为每个客户端生成一个**分享链接**（以及二维码）。v2rayNG、Hiddify、Mihomo
+ex-ui 会为每个客户端生成一个**分享链接**（以及二维码）。v2rayNG、Hiddify、Mihomo
 等客户端应用通过导入这些链接来完成自身配置。
 
 ## 链接格式
@@ -71,6 +71,10 @@ icon: Link
 ## 相关
 
 <Cards>
-  <Card title="REALITY" href="/docs/config/reality" description="生成 VLESS + REALITY 配置和链接。" />
-  <Card title="订阅" href="/docs/config/subscription" description="通过一个 URL 提供某客户端的全部链接。" />
+  <Card title="REALITY" href="/zh/docs/config/reality" description="生成 VLESS + REALITY 配置和链接。" />
+  <Card title="订阅" href="/zh/docs/config/subscription" description="通过一个 URL 提供某客户端的全部链接。" />
 </Cards>
+
+## 导入 SOCKS 和 HTTP
+
+在出站编辑器的 **JSON → 导入** 中粘贴 URL，核对地址、凭据和标签。`socks5://` 由 Xray 解析域名，`socks5h://` 由代理解析。SOCKS 默认端口为 1080，`http://` 为 80。分别编码用户名和密码中的特殊字符，例如用 `%40` 表示 `@`。

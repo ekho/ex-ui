@@ -1,52 +1,18 @@
 ---
 title: Migration
-description: Restore ex-ui in Compose or move an existing 3x-ui installation.
+description: Move ex-ui to another server with a tested backup and a rollback plan.
 icon: ArrowRightLeft
 ---
 
-<Callout type="info">
-  For ex-ui in Docker Compose, follow the [volume and database backup and restore guide](/docs/guide/update-uninstall). Do not copy a live SQLite database file in isolation from its journal.
-</Callout>
+## Move ex-ui to another server
 
-## Between servers (3x-ui)
+1. Keep the same database engine and CPU architecture for this move. Record the version, ports, domain and mounts. Stop writes and make a [full backup](/docs/operations/backup-restore). Keep the source stopped.
+2. Transfer the entire backup, including hidden files, over a protected channel. Verify checksums against the source. Transfer custom keys and proxy configuration separately.
+3. On the destination with Docker Compose, use [rollback in a separate project](/docs/guide/update-uninstall) from the backup directory. Skip the source stop step if already stopped. Use the saved image, an unused project name, fresh volumes and a free port. Record the project name and port for later Compose commands.
+4. Before switching DNS or the proxy, verify the old login, clients, Xray, certificates and subscriptions. Avoid duplicate node synchronization and bot activity. To abort before accepting writes, stop the destination and restart the source. Later writes require reconciliation.
 
-Moving to a new server is a database move:
+For a native installation, restore the matching build, data and environment from the [backup](/docs/operations/backup-restore). Adjust paths and permissions before starting. Change databases separately using [SQLite → PostgreSQL](/docs/reference/database).
 
-<Steps>
+## Coming from 3x-ui or older x-ui
 
-<Step>
-### Back up the old server
-
-Copy the database (default `/etc/x-ui/x-ui.db`) and your certificates. See
-[Backup & restore](/docs/operations/backup-restore).
-</Step>
-
-<Step>
-### Install 3x-ui on the new server
-
-Use the same install method and a compatible version.
-</Step>
-
-<Step>
-### Restore the database
-
-Stop the panel, put the database in place, restore certificates, and start the
-panel. Update any IP/domain-specific settings.
-</Step>
-
-</Steps>
-
-## Updating ex-ui
-
-Back up ex-ui and [rebuild from source](/docs/guide/update-uninstall). The upstream updater installs 3x-ui.
-
-## From x-ui
-
-Importing an older x-ui panel's database directly into 3x-ui is **not
-supported** — the schemas differ. Install 3x-ui fresh and recreate
-inbounds/clients, exporting share links from the old panel as you go.
-
-<Callout type="warn">
-  Always take a backup before any migration, and keep the old server running
-  until you've verified the new one.
-</Callout>
+Keep the original installation and backup intact. Direct import across forks or arbitrary versions has not been validated. [Install ex-ui separately](/docs/guide/installation) and recreate settings and clients in isolation. Never share live volumes.

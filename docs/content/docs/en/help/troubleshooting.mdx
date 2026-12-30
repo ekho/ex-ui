@@ -27,7 +27,7 @@ time. Use a supervisor configured to restart the service after failures.
 
 ## Online node with a stale client count
 
-The node heartbeat and the online-client observation come from separate requests. A stale count is the last complete sample and does not indicate that the clients disconnected.
+Heartbeat connectivity and online-client observations are tracked independently. A stale count is the last complete sample and does not indicate that the clients disconnected.
 
 Sampled debug logs on the master include the phase, outcome, original sample age, and timings for scope retrieval, HTTP acquisition, membership preparation, writer wait, recheck, and publication. Compare **http/deadline** with **writer_wait/deadline** to distinguish an acquisition timeout from a report that never reached the writer. **recheck/scope_changed** means the served scope changed and must be sampled again. A sample age of -1 means the peer's own sample time was unavailable.
 
@@ -57,7 +57,7 @@ Before a cold restart, the panel runs the installed core's config test and repor
 After an additive change fails, the panel can restore the previous listeners when the latest desired configuration still authorizes them unchanged. A temporary database error keeps recovery pending in memory until the panel can check authorization. Automatic reconciliation keeps serving after a candidate the core itself rejected; a start that failed for an environmental reason, such as a port taken after the precheck, is retried a bounded number of times, at most one minute apart, and then waits for a config change, a replaced dependency or a manual restart.
 A required session cutoff from a committed disable, delete or depletion stops the previous core when its replacement is rejected, including when an unrelated change needs a cold restart. The core also stops if a revoked credential or WireGuard peer may still authenticate. An API removal counts as confirmation until that credential or peer is added again.
 Changes to the installed binary, inbound and outbound TLS file metadata, or GeoIP, GeoSite and referenced external geodata files can make a previously rejected configuration eligible for retry. After repairing an input outside these checks, use the panel's manual Xray restart to run the config test again.
-A config test checks whether the core can load the candidate. The startup check catches early process exits. Runtime API and listener readiness and persistent recovery across panel restarts are tracked in [#7443](https://github.com/MHSanaei/3x-ui/issues/7443).
+A config test checks whether the core can load the candidate. The startup check catches early process exits. Runtime API and listener readiness and persistent recovery across panel restarts are tracked in [upstream #7443](https://github.com/MHSanaei/3x-ui/issues/7443).
 
 ## Xray cannot verify its local API connection on Linux
 

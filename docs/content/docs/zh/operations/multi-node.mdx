@@ -1,14 +1,16 @@
 ---
 title: 多节点与受管主机
-description: 通过 API 令牌或 mTLS 信任、心跳检测以及针对每个入站的主机覆盖，从一个主控面板统一管理多个 3x-ui 面板并定制订阅。
+description: 通过 API 令牌或 mTLS 信任、心跳检测以及针对每个入站的主机覆盖，从一个主控面板统一管理多个 ex-ui 面板并定制订阅。
 icon: Boxes
 ---
 
-3x-ui 可以从单个主控面板管理**多台服务器**，并借助**受管主机**覆盖每个入站在订阅中的通告方式。
+节点兼容性由 `panelVersion` 表示，取自上游基础版本，例如 `3.13.5`。在容器内运行 `/app/x-ui -v` 单独检查 ex-ui 版本。两个 `updatePanel` 接口都会拒绝安装。请从主面板开始[逐台手动更新](/zh/docs/guide/update-uninstall)。
+
+ex-ui 可以从单个主控面板管理**多台服务器**，并借助**受管主机**覆盖每个入站在订阅中的通告方式。
 
 ## 节点
 
-**节点**是另一个由你的主控面板通过其 API 管理的 3x-ui 面板。主控会轮询每个节点，并在一处集中展示其状态、版本、CPU/内存、运行时间和流量。
+**节点**是另一个由你的主控面板通过其 API 管理的 ex-ui 面板。主控会轮询每个节点，并在一处集中展示其状态、版本、CPU/内存、运行时间和流量。
 
 ### 添加节点
 
@@ -20,12 +22,12 @@ icon: Boxes
 | **Scheme**        | `https`（默认）或 `http`。                                            |
 | **Address / Port**| 节点面板的主机和端口。                                                |
 | **Base path**     | 节点的 Web 基础路径。                                                  |
-| **API token**     | 在节点上创建的 Bearer 令牌（mTLS 模式下可选，但**更新面板**需要 `node-admin` 令牌）。 |
+| **API token**     | 使用节点签发的令牌。仅使用 mTLS 时权限为 `node-sync`。 |
 | **TLS verify**    | `verify`（默认）、`skip`、`pin`（固定证书 SHA-256）或 `mtls`。        |
 | **Inbound sync**  | `all` 入站，或按标签 `selected`。                                     |
 | **Outbound tag**  | 可选地**通过**指定的出站到达节点（出口桥接）。                        |
 
-当你添加或测试节点时，主控会验证其可达性。随后它每隔几秒发送一次**心跳**，更新节点的状态（`online` / `offline`）并发出 `node.up` / `node.down` 事件（参见 [Telegram 机器人](/docs/operations/telegram-bot) 与 [Discord 机器人](/docs/operations/discord-bot)）。
+当你添加或测试节点时，主控会验证其可达性。随后它每隔几秒发送一次**心跳**，更新节点的状态（`online` / `offline`）并发出 `node.up` / `node.down` 事件（参见 [Telegram 机器人](/zh/docs/operations/telegram-bot) 与 [Discord 机器人](/zh/docs/operations/discord-bot)）。
 
 <Callout type="info">
   节点通过每个面板稳定的 GUID 来标识，因此节点在重启后仍能保持其身份。节点本身也可以管理更多节点——主控会将这些以只读的**传递性**子节点形式呈现（Node 1 → Node 2 → Node 3）。
@@ -88,7 +90,7 @@ icon: Boxes
 将节点的 TLS 验证模式设置为 `mtls`。现在主控将出示客户端证书而非 API 令牌。
 
 <Callout type="warn">
-  通过 mTLS 连接且未提供令牌的节点只具有 `node-sync` 权限范围，无法执行**更新面板**（节点返回 HTTP 403，“this API token is not permitted to access this endpoint”）。要从主控更新此类节点，请在节点上创建具有 `node-admin` 权限范围的 API 令牌，并将其填入主控中该节点的 **API token** 字段。TLS 验证模式保持为 `mtls`。
+  通过 mTLS 下发共享路由或重启面板还需显式提供 `node-admin` 令牌。重启 Xray 只需 `node-sync`，但会中断活动连接。重启面板不会安装新版本。
 </Callout>
 </Step>
 
@@ -102,7 +104,7 @@ icon: Boxes
 - 为单个入站通告**多个域名**或按地区划分的端点，
 - 为每个端点调整 ALPN、指纹、ECH 或 mux。
 
-每个主机都有一个备注（支持相同的[模板变量](/docs/config/share-links#remark-template-variables)）、一个启用开关、一个排序顺序，并且可以**从特定订阅格式中排除**或**限定到特定节点**。
+每个主机都有一个备注（支持相同的[模板变量](/zh/docs/config/share-links#备注模板变量)）、一个启用开关、一个排序顺序，并且可以**从特定订阅格式中排除**或**限定到特定节点**。
 
 <Callout type="info">
   将地址/端口指向 CDN 的主机让你能够在客户端通过 CDN 边缘连接的同时，保持真实服务器地址的私密性。
@@ -111,6 +113,16 @@ icon: Boxes
 ## 相关内容
 
 <Cards>
-  <Card title="出站与路由" href="/docs/operations/outbounds-routing" description="WARP、NordVPN、出站订阅以及路由。" />
-  <Card title="订阅" href="/docs/config/subscription" description="主机如何塑造订阅输出。" />
+  <Card title="出站与路由" href="/zh/docs/operations/outbounds-routing" description="WARP、NordVPN、出站订阅以及路由。" />
+  <Card title="订阅" href="/zh/docs/config/subscription" description="主机如何塑造订阅输出。" />
 </Cards>
+
+## 同步中断后的恢复
+
+分别检查心跳、最近一次完整在线采样和流量合并时间。恢复后确认计数器收敛，重复接收同一快照不会重复计费。
+
+在 **节点 → 更多 → 待删除项** 中检查原因和等待时间。普通请求每 30 秒重试，隔离项每 5 分钟探测一次。如果邮箱相同但创建时间或订阅 ID 不符，请先核对节点上的客户端身份。不要手动清空队列。恢复数据库后将配置与 Xray 的运行时用户进行比对。
+
+### 大型快照
+
+每次响应解压后上限为 64 MiB。出现 `result=size_limit` 时，支持 `traffic-snapshot-structure-parts-v1` 的节点将在下一轮使用 `mode=cold_parts` 分段传输，合计不超过 128 MiB 和 256 段。出现 `next_retry` 时，检查节点版本及单个入站大小，必要时缩减配置。
