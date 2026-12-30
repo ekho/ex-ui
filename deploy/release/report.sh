@@ -14,6 +14,10 @@ cat > RELEASE.md <<NOTES
 
 $channel
 
+## Changes
+
+$(git log -1 --format=%s "$GITHUB_SHA")
+
 [Changes at the selected revision](https://github.com/ekho/ex-ui/commits/$GITHUB_SHA/)
  · [Source tree](https://github.com/ekho/ex-ui/tree/$GITHUB_SHA)
 

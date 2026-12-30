@@ -1,8 +1,17 @@
-name: Prepare ex-ui candidate
+name: Rehearse or publish ex-ui
 
 on:
   workflow_dispatch:
     inputs:
+      mode:
+        description: Rehearse locally or request owner approval for distribution
+        required: true
+        type: choice
+        default: rehearse
+        options: [rehearse, publish]
+      clearance:
+        description: Owner decision comment ID on issue 13 (publish only)
+        type: string
       revision:
         description: Full commit SHA at the tip of main after CI passes
         required: true
@@ -134,6 +143,9 @@ jobs:
 
   package:
     needs: [build, exercise]
+    outputs:
+      artifact: ${{ steps.verified.outputs.artifact-id }}
+      seal: ${{ steps.seal.outputs.digest }}
     runs-on: ubuntu-24.04
     steps:
       - *checkout
@@ -145,6 +157,7 @@ jobs:
           merge-multiple: true
           path: results
       - name: Seal verified files
+        id: seal
         env:
           CI_URL: ${{ needs.build.outputs.ci }}
         run: |
@@ -153,12 +166,99 @@ jobs:
           bash deploy/release/report.sh bundle
           seal=$(python3 deploy/release/gate.py seal bundle)
           python3 deploy/release/gate.py verify bundle "$seal"
+          echo "digest=$seal" >> "$GITHUB_OUTPUT"
           echo "SHA256SUMS digest: $seal" >> "$GITHUB_STEP_SUMMARY"
           cat bundle/release-manifest.json bundle/verification-report.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        id: verified
         with:
           name: verified
           path: bundle/
           if-no-files-found: error
           compression-level: 0
           retention-days: 14
+
+  rehearsal:
+    needs: package
+    runs-on: ubuntu-24.04
+    steps:
+      - *checkout
+      - &verified
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.package.outputs.artifact }}
+          merge-multiple: true
+          digest-mismatch: error
+          path: bundle
+      - &verify
+        name: Verify the sealed archive and both attestations
+        env:
+          SEAL: ${{ needs.package.outputs.seal }}
+        run: |
+          python3 deploy/release/gate.py verify bundle "$SEAL"
+          bash deploy/release/inspect.sh bundle layout
+      - &oras
+        run: bash deploy/release/oras.sh
+      - name: Check release protections
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 deploy/release/approval.py check
+      - name: Exercise denial, collisions and recovery
+        run: |
+          python3 -m unittest discover -s deploy/release -p '*_test.py'
+          python3 -m unittest discover -s deploy/release -p 'test_publish.py'
+      - name: Copy twice to an isolated registry and simulate GitHub Releases
+        run: python3 deploy/release/publish.py layout bundle
+
+  clearance:
+    needs: rehearsal
+    if: inputs.mode == 'publish'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+      actions: read
+    outputs:
+      evidence: ${{ steps.decision.outputs.evidence }}
+    steps:
+      - *checkout
+      - id: decision
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CLEARANCE: ${{ inputs.clearance }}
+          ACTOR: ${{ github.triggering_actor }}
+        run: |
+          test "$GITHUB_ACTOR" = ekho && test "$ACTOR" = ekho || exit 1
+          evidence=$(python3 deploy/release/approval.py before)
+          echo "evidence=$evidence" >> "$GITHUB_OUTPUT"
+          echo "Owner decision https://github.com/ekho/ex-ui/issues/13#issuecomment-$CLEARANCE" >> "$GITHUB_STEP_SUMMARY"
+
+  publish:
+    needs: [package, rehearsal, clearance]
+    if: success() && inputs.mode == 'publish' && github.ref == 'refs/heads/main' && github.actor == 'ekho' && github.triggering_actor == 'ekho'
+    runs-on: ubuntu-24.04
+    environment: release
+    concurrency:
+      group: ex-ui-publication
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      packages: write
+      actions: read
+      issues: read
+    steps:
+      - *checkout
+      - *verified
+      - *verify
+      - *oras
+      - name: Recheck owner approval, CI, revision and clearance before copying
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_ENVIRONMENT: release
+          GITHUB_TRIGGERING_ACTOR: ${{ github.triggering_actor }}
+          CLEARANCE: ${{ inputs.clearance }}
+          EVIDENCE: ${{ needs.clearance.outputs.evidence }}
+        run: |
+          python3 deploy/release/gate.py authorize "$GITHUB_SHA" "$VERSION"
+          python3 deploy/release/approval.py after
+          python3 deploy/release/publish.py layout bundle --live

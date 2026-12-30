@@ -2,6 +2,7 @@ package image
 
 import (
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
@@ -27,6 +28,9 @@ func TestBuildWorkflowsCannotPublishOnPushOrTag(t *testing.T) {
 				Permissions permissions    `yaml:"permissions"`
 				Jobs        map[string]struct {
 					Permissions permissions `yaml:"permissions"`
+					Environment string      `yaml:"environment"`
+					If          string      `yaml:"if"`
+					Needs       any         `yaml:"needs"`
 					Steps       []struct {
 						Uses string         `yaml:"uses"`
 						With map[string]any `yaml:"with"`
@@ -43,8 +47,18 @@ func TestBuildWorkflowsCannotPublishOnPushOrTag(t *testing.T) {
 				t.Error("missing read-only default")
 			}
 			for id, job := range workflow.Jobs {
-				for _, grants := range []permissions{workflow.Permissions, job.Permissions} {
+				writer := name == "publish" && id == "publish"
+				if writer {
+					const guard = "success() && inputs.mode == 'publish' && github.ref == 'refs/heads/main' && github.actor == 'ekho' && github.triggering_actor == 'ekho'"
+					if job.Environment != "release" || job.If != guard || !reflect.DeepEqual(job.Needs, []any{"package", "rehearsal", "clearance"}) {
+						t.Fatal("write access requires the approved environment, owner and successful rehearsal")
+					}
+				}
+				for level, grants := range []permissions{workflow.Permissions, job.Permissions} {
 					for scope, access := range grants {
+						if writer && level == 1 && (scope == "contents" || scope == "packages") && access == "write" {
+							continue
+						}
 						if access != "read" && access != "none" {
 							t.Fatalf("%s grants %s:%s", id, scope, access)
 						}
