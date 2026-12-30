@@ -17,3 +17,7 @@ class EvidenceTest(unittest.TestCase):
             Path("mtg.modules").write_text("")
             with self.assertRaisesRegex(ValueError, "Inconsistent Go checksum example.org/dep@v1.0.0"):
                 evidence.collect_go()
+
+    def test_notice_for_different_version_cannot_cover_an_archive(self):
+        with self.assertRaisesRegex(ValueError, 'missing npm notice'):
+            evidence.texts('npm toggle-selection@1.0.7 MIT', [])

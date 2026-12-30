@@ -24,7 +24,7 @@ if [[ $(cat "$src/revision") != "$(git rev-parse HEAD)" ]]; then
     echo 'Image revision differs from checkout' >&2
     exit 1
 fi
-git archive HEAD | tar -xf - -C "$src/panel"
+git archive HEAD -- . ':!media' ':!winres' ':!docs/public' ':!docs/content' | tar -xf - -C "$src/panel"
 git log -1 --format='%H %aI %an %s' > "$src/commit"
 cp "$scripts/evidence-rebuild.sh" "$src/rebuild.sh"
 
@@ -35,6 +35,7 @@ docker rm -v "$container" >/dev/null
 container=
 cd "$src"
 cmp panel/LICENSE ../app/LICENSE
+python3 "$scripts/alpine.py" apk-installed
 go version -m ../app/x-ui > x-ui.modules
 go version -m ../app/bin/xray-linux-* > xray.modules
 go version -m ../app/bin/mtg-linux-* > mtg.modules
@@ -53,6 +54,9 @@ packages in npm/ and a Go file proxy in go/. See panel/docs/ex-ui-build.md
 and panel/deploy/image/README.md for the separate online Docker build.
 *.modules are from the three image executables. apk-installed records the
 inspected platform. Check both platform SBOMs and panel/deploy/image locks.
+alpine/ contains the Alpine recipes, scripts, patches and upstream sources for
+both platforms. See panel/deploy/release/alpine.lock for revisions and SHA-512.
+The website artwork, docs content and Windows resources are not needed for this image.
 Xray v26.12.22 source: go/github.com/xtls/xray-core/@v/*cb0b20ee851d.zip
 mtg-multi source: go/github.com/mhsanaei/mtg-multi/@v/v1.17.0.zip
 These are source inputs, not evidence of binary reproducibility.
@@ -77,6 +81,7 @@ EOF
     if [[ -f $goroot/LICENSE ]]; then cat "$goroot/LICENSE"; else cat "$goroot/../LICENSE"; fi
     echo 'Alpine packages, versions, licenses and upstream URLs'
     grep -E '^[PVLU]:' apk-installed
+    cat "$scripts/npm-notices.txt"
     python3 "$scripts/evidence.py"
 } > THIRD_PARTY_NOTICES
 cd "$work"
