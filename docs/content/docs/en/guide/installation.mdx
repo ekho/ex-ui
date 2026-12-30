@@ -1,148 +1,84 @@
 ---
-title: Installation
-description: Install 3x-ui via the official script (stable, pinned, or dev-latest), unattended/cloud-init, or Docker — and choose SQLite or PostgreSQL.
+title: Install ex-ui from source
+description: Build ex-ui with Docker Compose and SQLite or PostgreSQL 16, or run a native build on Debian 13 ARM64.
 icon: Download
 ---
 
-3x-ui runs on a wide range of Linux distributions — Ubuntu, Debian, Armbian,
-Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux,
-Virtuozzo, Arch, Manjaro, openSUSE (Tumbleweed/Leap), Alpine — and Windows,
-across `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5`, and `s390x`.
+For a new installation, start with **Docker Compose and SQLite**. There are no prebuilt ex-ui releases yet. The upstream `install.sh` and MHSanaei images install 3x-ui. Use a clean Linux environment and keep existing panel databases separate.
 
-<Callout type="warn">
-  Run the script installer as **root** (or with `sudo`). It installs a service,
-  sets up the `x-ui` management command, and enables the panel on boot.
-</Callout>
+## Get the source
 
-<Tabs items={['Script', 'Docker', 'Manual']}>
-
-<Tab value="Script">
-
-The official script is the recommended path. During installation it generates a
-**random** username, password, and access (web base) path, sets up the service,
-and installs the `x-ui` management command.
-
-```bash title="latest stable"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
-```
-
-Install a **specific version** by appending its tag:
-
-```bash title="pinned version"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) v3.4.0
-```
-
-Install the rolling **dev** build (the latest per-commit pre-release from `main`
-— not a stable release) by passing `dev-latest`:
-
-```bash title="rolling dev build"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) dev-latest
-```
-
-When it finishes, note the printed login details and run `x-ui` to open the
-[management menu](/docs/guide/update-uninstall#the-x-ui-management-menu), then
-continue to [First login](/docs/guide/first-login).
-
-</Tab>
-
-<Tab value="Docker">
-
-The default Compose setup uses SQLite. Clone the repo (or copy its
-`docker-compose.yml` and `Dockerfile`) and start it:
+Install Git and make sure you have network access. Record the commit ID printed below. Choose one of the two build methods.
 
 ```bash
-docker compose up -d
+git clone https://github.com/ekho/ex-ui.git
+cd ex-ui
+git rev-parse HEAD
 ```
 
-To run with the bundled **PostgreSQL** service, uncomment the two `XUI_DB_*`
-lines in `docker-compose.yml` and start with the profile:
+## Docker Compose
+
+Install Docker with Compose v2 or newer. You need Docker access. The build supplies Node.js and Go. Run the following commands in **`deploy/compose`**. The root `docker-compose.yml` starts a different deployment.
 
 ```bash
-docker compose --profile postgres up -d
+cd deploy/compose
 ```
 
-Prefer the prebuilt image? It's published to the GitHub Container Registry. The
-image bundles Fail2ban (for [IP limits](/docs/operations/security)), which bans
-with `iptables` and therefore needs `NET_ADMIN` (and `NET_RAW` for IPv6) —
-otherwise bans are logged but never applied:
+**SQLite.** Skip the PostgreSQL setup. The `ex-ui` project keeps `/etc/x-ui/x-ui.db` in a named volume.
 
-```bash title="docker run"
-docker run -d \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  -e XUI_ENABLE_FAIL2BAN=true \
-  -v $PWD/db/:/etc/x-ui/ \
-  -v $PWD/cert/:/root/cert/ \
-  --network=host \
-  --restart=unless-stopped \
-  --name 3x-ui \
-  ghcr.io/mhsanaei/3x-ui:latest
-```
-
-The `db/` volume holds the SQLite database (`/etc/x-ui/x-ui.db`) and `cert/`
-holds TLS certificates, so your data survives upgrades.
-
-</Tab>
-
-<Tab value="Manual">
-
-For advanced users, download a release archive for your architecture from the
-[releases page](https://github.com/MHSanaei/3x-ui/releases), extract it, and run
-the binary as a systemd service. The install script automates exactly these
-steps, so it's preferred unless you have a specific reason to install by hand.
-
-</Tab>
-
-</Tabs>
-
-## Build your install command
-
-Tailor the command to your setup:
-
-<InstallCommandBuilder />
-
-## Choose a database
-
-You pick the storage backend at install time:
-
-- **SQLite** (default) — a single file at `/etc/x-ui/x-ui.db`. Zero setup.
-- **PostgreSQL** — for high client counts or multi-node setups. The installer
-  can install it locally or use a DSN you provide.
-
-See [Database](/docs/reference/database) for details and SQLite→PostgreSQL
-migration.
-
-## Unattended / cloud-init
-
-The installer also runs **non-interactively** for automation. Set
-`XUI_NONINTERACTIVE=1` (or run with no TTY) and it installs end-to-end with zero
-prompts, generating random credentials and writing them to
-`/etc/x-ui/install-result.env`:
+**PostgreSQL 16.** Use OpenSSL to create a private `.env` once. The command refuses to overwrite an existing file. If you have one, keep your settings and add the missing entries manually. Keep the file and rendered configuration private.
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+(
+  set -eC
+  umask 077
+  password=$(openssl rand -hex 32)
+  printf 'COMPOSE_FILE=compose.yaml:compose.postgres.yaml\nEX_UI_POSTGRES_PASSWORD=%s\n' "$password" > .env
+)
 ```
 
-The repo's [`deploy/`](https://github.com/MHSanaei/3x-ui/tree/main/deploy)
-directory has ready-made **cloud-init** user-data for unattended installs on any
-cloud (Hetzner, AWS, DigitalOcean, Vultr, GCP, Azure, Oracle).
+The `ex-ui-postgres` project starts a dedicated database without publishing its port. The panel waits until it is ready. Keep the password. Editing `.env` alone does not rotate an existing database password. Switching projects does not migrate data.
 
-## Next steps
+### Start the services
 
-<Cards>
-  <Card
-    title="First login"
-    href="/docs/guide/first-login"
-    description="Reach the panel and secure it."
-  />
-  <Card
-    title="Update & uninstall"
-    href="/docs/guide/update-uninstall"
-    description="The x-ui menu, updates, and removal."
-  />
-  <Card
-    title="REALITY"
-    href="/docs/config/reality"
-    description="Configure your first stealthy inbound."
-  />
-</Cards>
+Check the service list first. Expect only `ex-ui` for SQLite, plus `postgres` for PostgreSQL. If it differs, check your directory and `.env` before starting.
+
+```bash
+docker compose config --services
+```
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+Only the panel is published on `127.0.0.1:2053`. To change the host port, set `EX_UI_PORT` in `.env` and repeat the start command. Publish inbound and subscription ports separately. Continue to [First login](/docs/guide/first-login).
+
+## Native build on Debian 13 ARM64
+
+Start at the root of a clean checkout. Install Node.js 26 with npm 11 or later and Go 1.27.5. We tested Node.js 26.15.1. Run each step in order and stop on errors. SQLite requires a C compiler.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential git curl ca-certificates unzip xz-utils
+node -v
+go version
+(cd frontend && npm ci && npm run build)
+go mod download
+CGO_ENABLED=1 go build -o build/x-ui .
+./DockerInit.sh arm64
+```
+
+`DockerInit.sh` runs without Docker. It downloads Xray, mtg-multi and geodata into `build/bin`. Other architectures require matching binaries. Use an empty target directory for these downloads.
+
+Run as an ordinary user in an isolated environment. Restrict incoming connections with a firewall first. The native process does not automatically limit access to localhost as Compose does.
+
+```bash
+cd build
+umask 077
+export XUI_DB_FOLDER="$HOME/ex-ui-data" XUI_LOG_FOLDER="$HOME/ex-ui-logs"
+mkdir -p "$XUI_DB_FOLDER" "$XUI_LOG_FOLDER"
+./x-ui
+```
+
+This foreground process has no systemd service. Save the credentials printed in the terminal. Use the same working directory and environment on restart. [Check the panel and Xray](/docs/guide/first-login).

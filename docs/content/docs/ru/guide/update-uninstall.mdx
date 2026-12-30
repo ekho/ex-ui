@@ -1,101 +1,102 @@
 ---
-title: Обновление и удаление
-description: Управляйте 3x-ui через меню и CLI x-ui — обновляйте (стабильная, dev- или старая версия), меняйте настройки и удаляйте панель без остатков.
+title: Обновление, откат и удаление
+description: Сохраните образ и данные ex-ui, пересоберите панель и при необходимости восстановите прежнее состояние в отдельном проекте.
 icon: RefreshCw
 ---
 
-После установки через скрипт команда `x-ui` становится вашим центром управления.
-Запустите её без аргументов, чтобы открыть интерактивное меню, либо передайте
-подкоманду для разового действия.
+Обновляйте ex-ui из исходников. Встроенное обновление и команды меню `x-ui` пока обращаются к 3x-ui. На Linux ARM64 проверена пересборка с версии панели 3.13.0 до 3.13.5 с SQLite и PostgreSQL 16. Это версии внутри панели, а не теги релизов ex-ui.
+
+## Сохраните рабочую версию
+
+Для стандартной установки из `deploy/compose` на ветке `main` используйте Bash. Проверьте `git status --short`, проект и `docker compose ps`. Сохраните отдельно нестандартные настройки. Не продолжайте при ошибке.
+
+Следующий блок **останавливает панель**. Он сохраняет образ, конфигурацию, тома панели, сертификатов и ACME. SQLite копируется вместе с томом. Для PostgreSQL нужен дамп из контейнера БД, поскольку в образе панели нет `pg_dump`.
 
 ```bash
-x-ui
+(
+  set -eu
+  umask 077
+  dest=$(mktemp -d "$HOME/ex-ui-backup.XXXXXXXX")
+  echo "$dest"
+  git rev-parse HEAD > "$dest/revision"
+  cp compose.yaml compose.postgres.yaml "$dest/"
+  if [ -f .env ]; then cp .env "$dest/"; fi
+  cid=$(docker compose ps -q ex-ui)
+  image=$(docker inspect -f '{{.Image}}' "$cid")
+  echo "$image" > "$dest/image.id"
+  docker image save "$image" -o "$dest/image.tar"
+  docker compose stop ex-ui
+  docker run --rm --network none --volumes-from "$cid:ro" --entrypoint tar \
+    "$image" -C / -cf - etc/x-ui root/cert root/.acme.sh > "$dest/state.tar"
+  tar -tf "$dest/state.tar" >/dev/null
+  services=$(docker compose config --services)
+  if grep -qx postgres <<< "$services"; then
+    docker compose exec -T postgres pg_dump -U exui -Fc exui > "$dest/db.dump"
+    docker compose exec -T postgres pg_restore -l < "$dest/db.dump" >/dev/null
+  fi
+  touch "$dest/complete"
+)
 ```
 
-## Меню управления `x-ui`
+Запишите путь, выведенный в начале. Защитите копию с паролями и ключами, перенесите её на независимый носитель. Проверьте наличие `complete` и возможность восстановления. Просмотр архива не заменяет пробное восстановление.
 
-В меню (пункты `0`–`28`) сверху отображается статус панели/Xray, а далее:
+## Пересоберите панель
 
-| #     | Пункт                                  | Что делает                                                |
-| ----- | -------------------------------------- | --------------------------------------------------------- |
-| 1     | Install                                | (Пере)установка из удалённого скрипта                     |
-| 2     | Update                                 | Обновление до последнего **стабильного** релиза           |
-| 3     | Update to Dev Channel (latest commit)  | Обновление до скользящей сборки `dev-latest`              |
-| 4     | Update Menu                            | Обновление только скрипта меню `x-ui`                     |
-| 5     | Legacy Version                         | Установка конкретной старой версии (запросит тег)         |
-| 6     | Uninstall                              | Удаление 3x-ui (см. ниже)                                 |
-| 7     | Reset Username & Password              | Задать новые учётные данные; при желании отключить 2FA    |
-| 8     | Reset Web Base Path                    | Сгенерировать случайный базовый веб-путь                  |
-| 9     | Reset Settings                         | Сброс настроек панели (ваша учётная запись сохраняется)   |
-| 10    | Change Port                            | Изменить порт панели                                      |
-| 11    | View Current Settings                  | Показать имя пользователя, порт, базовый веб-путь, пути к сертификатам |
-| 12–14 | Start / Stop / Restart                 | Управление службой панели                                 |
-| 15    | Restart Xray                           | Перезапустить только Xray-core                            |
-| 16    | Check Status                           | Статус службы                                             |
-| 17    | Logs Management                        | Просмотр отладочных логов / очистка логов                 |
-| 18–19 | Enable / Disable Autostart             | Включить/выключить автозапуск при загрузке               |
-| 20    | SSL Certificate Management             | Let's Encrypt (домен или IP), пользовательские пути, продление/отзыв |
-| 21    | Cloudflare SSL Certificate             | Wildcard-сертификат через DNS-01 с помощью Cloudflare     |
-| 22    | IP Limit Management                    | Ограничения по IP на клиента на базе Fail2ban             |
-| 23    | Firewall Management                    | Установка `ufw` и правила для портов                      |
-| 24    | SSH Port Forwarding Management         | Привязать панель к localhost и туннелировать через SSH    |
-| 25    | PostgreSQL Management                  | Установка/миграция/управление PostgreSQL                  |
-| 26    | Enable BBR                             | Переключить sysctl-управление перегрузкой BBR             |
-| 27    | Update Geo Files                       | Обновить данные geoip/geosite (Loyalsoldier, IR, RU)      |
-| 28    | Speedtest by Ookla                     | Запустить тест скорости Ookla                             |
-| 0     | Exit                                   | —                                                         |
+В исходном каталоге с теми же `.env` и именем проекта:
 
-Некоторым из этих пунктов посвящены отдельные страницы: [SSL-сертификаты](/docs/config/ssl-certificates)
-(пункты 20–21), [Безопасность](/docs/operations/security) (ограничения по IP, фаервол),
-[Обратный прокси](/docs/operations/reverse-proxy) и [Настройки панели](/docs/config/panel)
-(TLS), а также [База данных](/docs/reference/database) (PostgreSQL).
+```bash
+git pull --ff-only && docker compose up -d --build
+docker compose ps
+```
 
-## Подкоманды CLI
+Войдите с прежним паролем, проверьте [состояние Xray](/ru/docs/guide/first-login), группы клиентов и настройки. Если сборка прервалась до замены контейнера, верните остановленную панель командой `docker compose start ex-ui`.
 
-Для скриптов и быстрых действий `x-ui` также принимает подкоманду напрямую:
+## Откат в отдельном проекте
 
-| Команда                    | Действие                                            |
-| -------------------------- | --------------------------------------------------- |
-| `x-ui start` / `stop` / `restart` | Управление службой                           |
-| `x-ui restart-xray`        | Перезапустить только Xray-core                      |
-| `x-ui status`              | Показать статус                                     |
-| `x-ui settings`            | Показать текущие настройки                          |
-| `x-ui enable` / `disable`  | Включить/выключить автозапуск при загрузке         |
-| `x-ui log`                 | Вывести отладочный лог в реальном времени           |
-| `x-ui banlog`              | Показать лог блокировок Fail2ban                    |
-| `x-ui update`              | Обновить до последнего стабильного релиза           |
-| `x-ui update-dev`          | Обновить до скользящей сборки `dev-latest`          |
-| `x-ui legacy`              | Установить конкретную старую версию (с запросом)    |
-| `x-ui update-all-geofiles` | Обновить все geo-файлы, перезапустить при изменениях |
-| `x-ui migrate-db --dsn …`  | Миграция SQLite → PostgreSQL (см. [База данных](/docs/reference/database)) |
-| `x-ui install` / `uninstall` | Установка / удаление                              |
+Откат вернёт данные на момент копирования. Сохраните более поздние изменения отдельно. Старый бинарник может не прочитать базу после миграции. Не подключайте его к обновлённым томам.
 
-## Обновление
+В исходном каталоге остановите новую панель, сохранив контейнеры и данные:
 
-- **Стабильная версия:** пункт меню **2** или `x-ui update`. Повторный запуск
-  установочного скрипта также обновляет панель на месте.
-- **Dev-канал:** пункт меню **3** или `x-ui update-dev` — скользящая сборка
-  `dev-latest` по каждому коммиту (не стабильный релиз).
-- **Конкретная старая версия:** пункт меню **5** (Legacy Version).
+```bash
+docker compose stop ex-ui
+```
 
-Обновление сохраняет вашу базу данных и настройки. Перед переходом на новую
-мажорную версию сделайте [резервную копию](/docs/operations/backup-restore).
+В **новом терминале** перейдите в каталог копии. Используйте свободное имя проекта и порт. Сверьте `docker compose config --services` с исходным вариантом БД. Для PostgreSQL нужны `.env` и `db.dump`. Не используйте уже заполненные тома.
 
-<Callout type="info">
-  Пользователи Docker обновляются иначе — нужно скачать новый образ и пересоздать
-  контейнер (`docker compose pull && docker compose up -d`), а не использовать
-  команды обновления `x-ui`.
-</Callout>
+```bash
+export COMPOSE_PROJECT_NAME=exui-restore-$(date +%Y%m%d%H%M%S)
+export EX_UI_PORT=12054
+docker compose config --services
+```
+
+```bash
+(
+  set -eu
+  test -f complete
+  test -n "$COMPOSE_PROJECT_NAME"
+  volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")
+  test -z "$volumes"
+  docker image load -i image.tar
+  docker image tag "$(cat image.id)" "$COMPOSE_PROJECT_NAME-ex-ui:latest"
+  services=$(docker compose config --services)
+  if grep -qx postgres <<< "$services"; then
+    test -s db.dump
+    docker compose up -d --wait postgres
+    docker compose exec -T postgres pg_restore -U exui -d exui --exit-on-error < db.dump
+  else
+    test ! -e db.dump
+  fi
+  docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < state.tar
+  docker compose up -d --no-build
+)
+```
+
+Проверьте вход на [локальном порту 12054](http://127.0.0.1:12054/), Xray и данные до перенаправления трафика. Если восстановление прервалось, для новой попытки выберите другое имя проекта. Исходные тома остаются на месте.
+
+## Нативная установка
+
+Остановите процесс через Ctrl+C. Сохраните весь `build`, каталог `XUI_DB_FOLDER`, ключи и параметры запуска. [Соберите новую версию](/ru/docs/guide/installation) в отдельном каталоге. Сначала проверьте её на копии данных. Для отката остановите новую версию и запустите сохранённую сборку с соответствующей копией базы. Один и тот же коммит может скачать другие версии mtg-multi и геоданных.
 
 ## Удаление
 
-Пункт меню **6** или `x-ui uninstall`. Команда останавливает и отключает службу,
-удаляет юнит службы, а также каталоги `/etc/x-ui/` и папку установки. Если панель
-использовала локально установленный PostgreSQL, она предложит удалить и его
-(отдельное необратимое подтверждение).
-
-<Callout type="warn">
-  Удаление стирает базу данных (`/etc/x-ui/x-ui.db`) и вашу конфигурацию.
-  Сначала сделайте [резервную копию](/docs/operations/backup-restore), если она
-  может вам понадобиться.
-</Callout>
+В каталоге выбранного проекта выполните `docker compose down`. Тома останутся. Флаг `-v` удаляет данные проекта, включая БД. Для нативного запуска остановите процесс и удалите только ненужную сборку после проверки резервной копии.

@@ -4,6 +4,10 @@ description: Back up and restore your 3x-ui database and certificates, manually 
 icon: DatabaseBackup
 ---
 
+<Callout type="info">
+  For ex-ui in Docker Compose, follow the [volume and database backup and restore guide](/docs/guide/update-uninstall). Do not copy a live SQLite database file in isolation from its journal.
+</Callout>
+
 Your entire configuration — inbounds, clients, settings — lives in the panel's
 database. Back it up regularly so you can recover or migrate.
 

@@ -1,10 +1,14 @@
 ---
 title: Migration
-description: Migrate to 3x-ui from x-ui, between servers, or between 3x-ui versions.
+description: Restore ex-ui in Compose or move an existing 3x-ui installation.
 icon: ArrowRightLeft
 ---
 
-## Between servers
+<Callout type="info">
+  For ex-ui in Docker Compose, follow the [volume and database backup and restore guide](/docs/guide/update-uninstall). Do not copy a live SQLite database file in isolation from its journal.
+</Callout>
+
+## Between servers (3x-ui)
 
 Moving to a new server is a database move:
 
@@ -20,8 +24,7 @@ Copy the database (default `/etc/x-ui/x-ui.db`) and your certificates. See
 <Step>
 ### Install 3x-ui on the new server
 
-Use the same install method and a compatible version. See
-[Installation](/docs/guide/installation).
+Use the same install method and a compatible version.
 </Step>
 
 <Step>
@@ -33,12 +36,9 @@ panel. Update any IP/domain-specific settings.
 
 </Steps>
 
-## Between 3x-ui versions
+## Updating ex-ui
 
-Within the same backend, upgrading is usually just re-running the installer or
-pulling a new image — the panel migrates its own database. Across **major**
-versions, read the [release notes](https://github.com/MHSanaei/3x-ui/releases)
-first and take a backup.
+Back up ex-ui and [rebuild from source](/docs/guide/update-uninstall). The upstream updater installs 3x-ui.
 
 ## From x-ui
 

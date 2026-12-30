@@ -29,15 +29,9 @@ XUI_DB_DSN=postgres://xui:password@127.0.0.1:5432/xui?sslmode=disable
 Настройте пул соединений с помощью `XUI_DB_MAX_OPEN_CONNS` и
 `XUI_DB_MAX_IDLE_CONNS`.
 
-### Docker
+### Docker Compose
 
-`docker compose up -d` продолжает использовать SQLite. Чтобы запустить со
-встроенным сервисом PostgreSQL, раскомментируйте две строки `XUI_DB_*` в
-`docker-compose.yml` и запустите с профилем:
-
-```bash
-docker compose --profile postgres up -d
-```
+[Сборка из исходников через Compose или напрямую в Linux.](/ru/docs/guide/installation)
 
 ## Миграция SQLite → PostgreSQL
 

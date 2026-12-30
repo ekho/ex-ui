@@ -1,151 +1,84 @@
 ---
-title: Установка
-description: Установите 3x-ui с помощью официального скрипта (стабильная, фиксированная или dev-сборка), в автоматическом режиме / через cloud-init либо в Docker — и выберите SQLite или PostgreSQL.
+title: Установка ex-ui из исходников
+description: Соберите ex-ui через Docker Compose с SQLite или PostgreSQL 16 либо нативно на Debian 13 ARM64.
 icon: Download
 ---
 
-3x-ui работает на широком спектре дистрибутивов Linux — Ubuntu, Debian, Armbian,
-Fedora, CentOS, RHEL, AlmaLinux, Rocky Linux, Oracle Linux, Amazon Linux,
-Virtuozzo, Arch, Manjaro, openSUSE (Tumbleweed/Leap), Alpine — а также в Windows,
-на архитектурах `amd64`, `386`, `arm64`, `armv7`, `armv6`, `armv5` и `s390x`.
+Для первой установки рекомендуем **Docker Compose с SQLite**. Собственных готовых релизов пока нет. Скрипт `install.sh` и образы MHSanaei устанавливают исходный 3x-ui. Команды ниже рассчитаны на новую установку в Linux. Не подключайте к ней рабочую базу другой панели.
 
-<Callout type="warn">
-  Запускайте установочный скрипт от имени **root** (или через `sudo`). Он
-  устанавливает службу, настраивает команду управления `x-ui` и включает
-  автозапуск панели при загрузке.
-</Callout>
+## Получите исходники
 
-<Tabs items={['Script', 'Docker', 'Manual']}>
-
-<Tab value="Script">
-
-Официальный скрипт — рекомендуемый способ. В процессе установки он генерирует
-**случайные** имя пользователя, пароль и путь доступа (базовый веб-путь),
-настраивает службу и устанавливает команду управления `x-ui`.
-
-```bash title="latest stable"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
-```
-
-Чтобы установить **конкретную версию**, добавьте её тег:
-
-```bash title="pinned version"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) v3.4.0
-```
-
-Чтобы установить скользящую **dev**-сборку (последний предварительный релиз по
-каждому коммиту из `main` — не стабильный релиз), передайте `dev-latest`:
-
-```bash title="rolling dev build"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) dev-latest
-```
-
-По завершении запишите выведенные данные для входа и выполните `x-ui`, чтобы
-открыть [меню управления](/docs/guide/update-uninstall#the-x-ui-management-menu),
-а затем переходите к разделу [Первый вход](/docs/guide/first-login).
-
-</Tab>
-
-<Tab value="Docker">
-
-В конфигурации Compose по умолчанию используется SQLite. Клонируйте репозиторий
-(или скопируйте его файлы `docker-compose.yml` и `Dockerfile`) и запустите:
+Нужны Git и доступ к сети. Сохраните выведенный идентификатор коммита. Выберите один из двух способов сборки ниже.
 
 ```bash
-docker compose up -d
+git clone https://github.com/ekho/ex-ui.git
+cd ex-ui
+git rev-parse HEAD
 ```
 
-Чтобы запустить со встроенной службой **PostgreSQL**, раскомментируйте две
-строки `XUI_DB_*` в `docker-compose.yml` и запустите с соответствующим профилем:
+## Docker Compose
+
+Нужны Docker с Compose v2 или новее и доступ к Docker. Node.js и Go устанавливаются внутри сборки. Выполняйте команды из **`deploy/compose`**. Корневой `docker-compose.yml` запускает другой проект.
 
 ```bash
-docker compose --profile postgres up -d
+cd deploy/compose
 ```
 
-Предпочитаете готовый образ? Он публикуется в GitHub Container Registry. Образ
-включает Fail2ban (для [ограничений по IP](/docs/operations/security)), который
-блокирует через `iptables` и поэтому требует `NET_ADMIN` (а для IPv6 — ещё и
-`NET_RAW`); в противном случае блокировки логируются, но никогда не применяются:
+**SQLite.** Пропустите настройку PostgreSQL. База `/etc/x-ui/x-ui.db` хранится в именованном томе проекта `ex-ui`.
 
-```bash title="docker run"
-docker run -d \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  -e XUI_ENABLE_FAIL2BAN=true \
-  -v $PWD/db/:/etc/x-ui/ \
-  -v $PWD/cert/:/root/cert/ \
-  --network=host \
-  --restart=unless-stopped \
-  --name 3x-ui \
-  ghcr.io/mhsanaei/3x-ui:latest
-```
-
-Том `db/` хранит базу данных SQLite (`/etc/x-ui/x-ui.db`), а `cert/` — TLS-сертификаты,
-поэтому ваши данные сохраняются при обновлениях.
-
-</Tab>
-
-<Tab value="Manual">
-
-Опытные пользователи могут скачать архив релиза для своей архитектуры со
-[страницы релизов](https://github.com/MHSanaei/3x-ui/releases), распаковать его и
-запустить бинарный файл как службу systemd. Установочный скрипт автоматизирует
-ровно эти шаги, поэтому он предпочтительнее, если только у вас нет особой причины
-устанавливать вручную.
-
-</Tab>
-
-</Tabs>
-
-## Сформируйте команду установки
-
-Подстройте команду под свою конфигурацию:
-
-<InstallCommandBuilder />
-
-## Выберите базу данных
-
-Хранилище выбирается на этапе установки:
-
-- **SQLite** (по умолчанию) — единственный файл по пути `/etc/x-ui/x-ui.db`. Без
-  какой-либо настройки.
-- **PostgreSQL** — для большого числа клиентов или конфигураций с несколькими
-  узлами. Установщик может развернуть её локально либо использовать
-  предоставленный вами DSN.
-
-Подробности и миграцию SQLite→PostgreSQL см. в разделе [База данных](/docs/reference/database).
-
-## Автоматическая установка / cloud-init
-
-Установщик также работает **в неинтерактивном режиме** для автоматизации.
-Задайте `XUI_NONINTERACTIVE=1` (или запустите без TTY), и он выполнит установку
-от начала до конца без единого запроса, сгенерировав случайные учётные данные и
-записав их в `/etc/x-ui/install-result.env`:
+**PostgreSQL 16.** Один раз создайте закрытый файл `.env` с помощью OpenSSL. Если файл уже есть, команда остановится. Сохраните существующие параметры и добавьте недостающие вручную. Не публикуйте файл или вывод полной конфигурации.
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+(
+  set -eC
+  umask 077
+  password=$(openssl rand -hex 32)
+  printf 'COMPOSE_FILE=compose.yaml:compose.postgres.yaml\nEX_UI_POSTGRES_PASSWORD=%s\n' "$password" > .env
+)
 ```
 
-В каталоге [`deploy/`](https://github.com/MHSanaei/3x-ui/tree/main/deploy)
-репозитория есть готовые **cloud-init** user-data для автоматической установки в
-любом облаке (Hetzner, AWS, DigitalOcean, Vultr, GCP, Azure, Oracle).
+Проект `ex-ui-postgres` запускает отдельную БД без открытого порта на хосте. Панель ждёт её готовности. Сохраните пароль. Правка `.env` сама по себе не меняет пароль в созданной БД. Переключение проектов не переносит данные.
 
-## Дальнейшие шаги
+### Запуск
 
-<Cards>
-  <Card
-    title="Первый вход"
-    href="/docs/guide/first-login"
-    description="Откройте панель и защитите её."
-  />
-  <Card
-    title="Обновление и удаление"
-    href="/docs/guide/update-uninstall"
-    description="Меню x-ui, обновления и удаление."
-  />
-  <Card
-    title="REALITY"
-    href="/docs/config/reality"
-    description="Настройте своё первое скрытное входящее подключение."
-  />
-</Cards>
+Сначала проверьте список сервисов. Для SQLite нужен только `ex-ui`, для PostgreSQL ещё и `postgres`. Если список отличается, проверьте каталог и `.env` до запуска.
+
+```bash
+docker compose config --services
+```
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+На хосте доступна только панель на `127.0.0.1:2053`. Чтобы сменить внешний порт, задайте `EX_UI_PORT` в `.env` и повторите запуск. Порты подключений и подписок публикуйте отдельно. Перейдите к [первому входу](/ru/docs/guide/first-login).
+
+## Нативная сборка на Debian 13 ARM64
+
+Начните в корне чистой копии. Установите Node.js 26 с npm 11 или новее и Go 1.27.5. В проверке использовался Node.js 26.15.1. Выполняйте шаги последовательно, при ошибке остановитесь. Для SQLite нужен компилятор C.
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential git curl ca-certificates unzip xz-utils
+node -v
+go version
+(cd frontend && npm ci && npm run build)
+go mod download
+CGO_ENABLED=1 go build -o build/x-ui .
+./DockerInit.sh arm64
+```
+
+`DockerInit.sh` работает и без Docker. Он скачивает Xray, mtg-multi и геоданные в `build/bin`. Для другой архитектуры нужны соответствующие бинарники. Не запускайте скрипт повторно поверх заполненного каталога.
+
+Запускайте от обычного пользователя в изолированном окружении. Заранее ограничьте входящие соединения брандмауэром. В отличие от Compose, нативный запуск не ограничивает панель адресом localhost автоматически.
+
+```bash
+cd build
+umask 077
+export XUI_DB_FOLDER="$HOME/ex-ui-data" XUI_LOG_FOLDER="$HOME/ex-ui-logs"
+mkdir -p "$XUI_DB_FOLDER" "$XUI_LOG_FOLDER"
+./x-ui
+```
+
+Это процесс в текущем терминале без службы systemd. Сохраните данные для входа из вывода. При следующем запуске используйте тот же рабочий каталог и переменные. [Проверьте панель и Xray](/ru/docs/guide/first-login).

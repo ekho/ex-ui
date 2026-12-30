@@ -1,98 +1,102 @@
 ---
-title: 更新与卸载
-description: 使用 x-ui 菜单和命令行管理 3x-ui——更新（稳定版、开发版或指定旧版本）、修改设置，以及干净地卸载。
+title: 更新、回滚与卸载
+description: 保存可用的 ex-ui 镜像和数据，重新构建面板，并在需要时通过独立项目恢复旧版本。
 icon: RefreshCw
 ---
 
-脚本安装完成后，`x-ui` 命令就是你的控制中心。不带参数运行它会进入交互式菜单，
-或传入一个子命令来执行单次操作。
+请从源码更新。内置更新程序和 `x-ui` 菜单仍指向 3x-ui。我们在 Linux ARM64 上使用 SQLite 和 PostgreSQL 16 测试了从面板版本 3.13.0 到 3.13.5 的重新构建。这些数字是面板版本，并非 ex-ui 发布标签。
+
+## 保存当前版本
+
+标准部署请在 `main` 分支的 `deploy/compose` 目录下使用 Bash。检查 `git status --short`、项目名和 `docker compose ps`。另行保存自定义配置。任何一步出错都应停止。
+
+以下操作会**停止面板**，保存镜像、配置、面板数据卷、证书和 ACME 状态。SQLite 随面板卷一起备份。面板镜像不含 `pg_dump`，因此 PostgreSQL 备份在数据库容器内执行。
 
 ```bash
-x-ui
+(
+  set -eu
+  umask 077
+  dest=$(mktemp -d "$HOME/ex-ui-backup.XXXXXXXX")
+  echo "$dest"
+  git rev-parse HEAD > "$dest/revision"
+  cp compose.yaml compose.postgres.yaml "$dest/"
+  if [ -f .env ]; then cp .env "$dest/"; fi
+  cid=$(docker compose ps -q ex-ui)
+  image=$(docker inspect -f '{{.Image}}' "$cid")
+  echo "$image" > "$dest/image.id"
+  docker image save "$image" -o "$dest/image.tar"
+  docker compose stop ex-ui
+  docker run --rm --network none --volumes-from "$cid:ro" --entrypoint tar \
+    "$image" -C / -cf - etc/x-ui root/cert root/.acme.sh > "$dest/state.tar"
+  tar -tf "$dest/state.tar" >/dev/null
+  services=$(docker compose config --services)
+  if grep -qx postgres <<< "$services"; then
+    docker compose exec -T postgres pg_dump -U exui -Fc exui > "$dest/db.dump"
+    docker compose exec -T postgres pg_restore -l < "$dest/db.dump" >/dev/null
+  fi
+  touch "$dest/complete"
+)
 ```
 
-## The `x-ui` management menu
+记下开始时输出的目录。备份包含密码和密钥，请妥善保管并在另一台设备上保留副本。确认存在 `complete` 文件并测试恢复。仅列出归档内容无法验证能否恢复。
 
-菜单（项 `0`–`28`）在顶部显示面板/Xray 状态，然后列出：
+## 重新构建
 
-| #     | Item                                   | What it does                                              |
-| ----- | -------------------------------------- | --------------------------------------------------------- |
-| 1     | Install                                | 从远程脚本（重新）安装                                       |
-| 2     | Update                                 | 更新到最新的**稳定版**                                       |
-| 3     | Update to Dev Channel (latest commit)  | 更新到滚动的 `dev-latest` 构建                               |
-| 4     | Update Menu                            | 仅更新 `x-ui` 菜单脚本                                       |
-| 5     | Legacy Version                         | 安装指定的旧版本（提示输入标签）                             |
-| 6     | Uninstall                              | 移除 3x-ui（见下文）                                        |
-| 7     | Reset Username & Password              | 设置新凭据；可选择禁用 2FA                                   |
-| 8     | Reset Web Base Path                    | 随机生成 Web 根路径                                         |
-| 9     | Reset Settings                         | 重置面板设置（保留你的账户）                                 |
-| 10    | Change Port                            | 修改面板端口                                               |
-| 11    | View Current Settings                  | 显示用户名、端口、Web 根路径、证书路径                       |
-| 12–14 | Start / Stop / Restart                 | 控制面板服务                                               |
-| 15    | Restart Xray                           | 仅重新加载 Xray-core                                       |
-| 16    | Check Status                           | 服务状态                                                   |
-| 17    | Logs Management                        | 查看调试日志 / 清除日志                                      |
-| 18–19 | Enable / Disable Autostart             | 开关开机自启                                               |
-| 20    | SSL Certificate Management             | Let's Encrypt（域名或 IP）、自定义路径、续期/吊销           |
-| 21    | Cloudflare SSL Certificate             | 通过 Cloudflare 的 DNS-01 通配符证书                        |
-| 22    | IP Limit Management                    | 基于 Fail2ban 的按客户端 IP 限制                            |
-| 23    | Firewall Management                    | `ufw` 安装与端口规则                                        |
-| 24    | SSH Port Forwarding Management         | 将面板绑定到 localhost 并通过 SSH 隧道访问                  |
-| 25    | PostgreSQL Management                  | 安装/迁移/管理 PostgreSQL                                   |
-| 26    | Enable BBR                             | 开关 BBR 拥塞控制 sysctl                                    |
-| 27    | Update Geo Files                       | 更新 geoip/geosite 数据（Loyalsoldier、IR、RU）            |
-| 28    | Speedtest by Ookla                     | 运行 Ookla 测速                                            |
-| 0     | Exit                                   | —                                                         |
+使用原来的目录、`.env` 和项目名：
 
-其中部分功能有各自的页面：[SSL 证书](/docs/config/ssl-certificates)
-（项 20–21）、[安全](/docs/operations/security)（IP 限制、防火墙）、
-[反向代理](/docs/operations/reverse-proxy) 和 [面板设置](/docs/config/panel)
-（TLS），以及 [数据库](/docs/reference/database)（PostgreSQL）。
+```bash
+git pull --ff-only && docker compose up -d --build
+docker compose ps
+```
 
-## 命令行子命令
+用原密码登录，检查 [Xray](/zh/docs/guide/first-login)、客户端分组和设置。如果构建在替换容器前失败，可用 `docker compose start ex-ui` 启动已停止的面板。
 
-对于脚本和快速操作，`x-ui` 也可直接接受一个子命令：
+## 在独立项目中回滚
 
-| Command                    | Action                                              |
-| -------------------------- | --------------------------------------------------- |
-| `x-ui start` / `stop` / `restart` | 控制服务                                     |
-| `x-ui restart-xray`        | 仅重新加载 Xray-core                               |
-| `x-ui status`              | 显示状态                                           |
-| `x-ui settings`            | 显示当前设置                                       |
-| `x-ui enable` / `disable`  | 开关开机自启                                       |
-| `x-ui log`                 | 跟踪查看调试日志                                   |
-| `x-ui banlog`              | 显示 Fail2ban 封禁日志                             |
-| `x-ui update`              | 更新到最新的稳定版                                 |
-| `x-ui update-dev`          | 更新到滚动的 `dev-latest` 构建                     |
-| `x-ui legacy`              | 安装指定的旧版本（带提示）                         |
-| `x-ui update-all-geofiles` | 更新所有 geo 文件，如有变化则重启                  |
-| `x-ui migrate-db --dsn …`  | 将 SQLite → PostgreSQL 迁移（见 [数据库](/docs/reference/database)） |
-| `x-ui install` / `uninstall` | 安装 / 卸载                                       |
+恢复后数据会回到备份时的状态。请单独保存之后的变更。旧程序可能无法读取迁移后的数据库，切勿让它连接已升级的卷。
 
-## 更新
+在原目录中停止新面板，保留容器和数据：
 
-- **稳定版：** 菜单选项 **2** 或 `x-ui update`。重新运行安装脚本
-  同样会就地更新。
-- **开发版渠道：** 菜单选项 **3** 或 `x-ui update-dev`——即滚动的
-  `dev-latest` 逐提交构建（并非稳定版）。
-- **指定的旧版本：** 菜单选项 **5**（Legacy Version）。
+```bash
+docker compose stop ex-ui
+```
 
-更新会保留你的数据库和设置。在跨大版本升级前请先做一次
-[备份](/docs/operations/backup-restore)。
+打开**新终端**，进入备份目录。使用未占用的项目名和端口。确认 `docker compose config --services` 的结果与原数据库类型一致。PostgreSQL 需要 `.env` 和 `db.dump`。请使用全新的卷。
 
-<Callout type="info">
-  Docker 用户的更新方式不同——拉取新镜像并重新创建容器
-  （`docker compose pull && docker compose up -d`），而不是使用
-  `x-ui` 更新命令。
-</Callout>
+```bash
+export COMPOSE_PROJECT_NAME=exui-restore-$(date +%Y%m%d%H%M%S)
+export EX_UI_PORT=12054
+docker compose config --services
+```
+
+```bash
+(
+  set -eu
+  test -f complete
+  test -n "$COMPOSE_PROJECT_NAME"
+  volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")
+  test -z "$volumes"
+  docker image load -i image.tar
+  docker image tag "$(cat image.id)" "$COMPOSE_PROJECT_NAME-ex-ui:latest"
+  services=$(docker compose config --services)
+  if grep -qx postgres <<< "$services"; then
+    test -s db.dump
+    docker compose up -d --wait postgres
+    docker compose exec -T postgres pg_restore -U exui -d exui --exit-on-error < db.dump
+  else
+    test ! -e db.dump
+  fi
+  docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < state.tar
+  docker compose up -d --no-build
+)
+```
+
+切换流量前，在[本机端口 12054](http://127.0.0.1:12054/) 验证登录、Xray 和数据。如果恢复中断，请换用新项目名重试。原卷保持不变。
+
+## 原生安装
+
+按 Ctrl+C 停止进程。备份整个 `build`、`XUI_DB_FOLDER` 目录、密钥和启动参数。在单独目录[构建新版本](/zh/docs/guide/installation)，先用数据副本测试。如需回滚，停止新进程，使用保存的旧程序和配套数据库副本启动。同一次提交也可能下载不同版本的 mtg-multi 和地理数据。
 
 ## 卸载
 
-菜单选项 **6** 或 `x-ui uninstall`。它会停止并禁用服务、移除服务单元，
-并删除 `/etc/x-ui/` 和安装目录。如果面板使用的是本地安装的 PostgreSQL，
-它还会询问是否一并清除（这是一次单独的、不可逆的确认）。
-
-<Callout type="warn">
-  卸载会删除数据库（`/etc/x-ui/x-ui.db`）和你的配置。
-  如果以后可能还需要，请先[备份](/docs/operations/backup-restore)。
-</Callout>
+在相应项目目录执行 `docker compose down` 会保留卷。加上 `-v` 会删除包括数据库在内的项目数据。原生安装请先停止进程，验证备份后只删除不再使用的构建目录。

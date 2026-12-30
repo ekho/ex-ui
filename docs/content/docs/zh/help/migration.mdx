@@ -1,10 +1,14 @@
 ---
 title: 迁移
-description: 从 x-ui 迁移到 3x-ui、在服务器之间迁移，或在不同 3x-ui 版本之间迁移。
+description: 在 Compose 中恢复 ex-ui 或迁移现有的 3x-ui 安装。
 icon: ArrowRightLeft
 ---
 
-## 在服务器之间迁移
+<Callout type="info">
+  使用 Docker Compose 部署 ex-ui 时，请按[卷和数据库备份与恢复指南](/zh/docs/guide/update-uninstall)操作。SQLite 运行时，请勿只复制数据库文件而忽略日志。
+</Callout>
+
+## 在服务器之间迁移 (3x-ui)
 
 迁移到新服务器本质上就是迁移数据库：
 
@@ -20,8 +24,7 @@ icon: ArrowRightLeft
 <Step>
 ### 在新服务器上安装 3x-ui
 
-使用相同的安装方式以及兼容的版本。参见
-[安装](/docs/guide/installation)。
+使用相同的安装方式以及兼容的版本。
 </Step>
 
 <Step>
@@ -32,11 +35,9 @@ icon: ArrowRightLeft
 
 </Steps>
 
-## 在不同 3x-ui 版本之间迁移
+## 更新 ex-ui
 
-在同一后端内，升级通常只需重新运行安装程序或拉取新镜像即可——面板会自行迁移其数据库。如果是跨**大版本**升级，请先阅读
-[版本发布说明](https://github.com/MHSanaei/3x-ui/releases)
-并做好备份。
+备份 ex-ui，然后[从源码重新构建](/zh/docs/guide/update-uninstall)。内置更新程序会安装 3x-ui。
 
 ## 从 x-ui 迁移
 

@@ -1,124 +1,41 @@
 ---
-title: First Login
-description: Find your generated 3x-ui credentials, reach the panel, enable two-factor auth, and harden it before exposing anything.
+title: First login and Xray checks
+description: Find the initial password, connect locally or over SSH, and verify that Xray is running.
 icon: KeyRound
 ---
 
-After installation, your first job is to log in and **secure the panel** before
-exposing anything else.
+## Find the credentials
 
-## Reach the panel
-
-The panel is served at:
-
-```text
-http://<your-server-ip>:<port>/<web-base-path>
-```
-
-The default port is **2053** and the default base path is `/` — but a script
-install **randomly generates** the username, password, **port**, and web base
-path, so check your actual values.
-
-### Find your credentials
-
-A script install prints a credential summary when it finishes and also writes it
-to a root-only file:
-
-```bash title="/etc/x-ui/install-result.env (mode 600)"
-XUI_USERNAME=...
-XUI_PASSWORD=...
-XUI_PANEL_PORT=...
-XUI_WEB_BASE_PATH=...
-XUI_ACCESS_URL=...
-XUI_API_TOKEN=...
-XUI_DB_TYPE=sqlite
-```
-
-If you missed them, use the management tools:
+On first start with an empty database, ex-ui creates an administrator. Look for `No panel user existed` and the `Username` and `Password` fields in the native terminal output. For Compose, run these commands from `deploy/compose`:
 
 ```bash
-x-ui              # menu → 11 (View Current Settings)
-x-ui settings     # or the one-shot form
+docker compose ps
+docker compose logs ex-ui
 ```
 
-For **Docker**, read the generated credentials from the container logs, or run
-`docker exec -it <container> x-ui setting -show`.
+Save the password in a password manager. Keep the logs private. Restarting with the same database does not generate another password. If you see a new account after an update, stop and check your project, volumes and database selection.
 
-<Callout type="warn">
-  If your panel still uses the default `admin` / `admin` (the panel warns when it
-  does), change it immediately — before creating any inbounds.
-</Callout>
+## Connect
 
-## Change credentials, port, and path
+On the host, open [http://127.0.0.1:2053/](http://127.0.0.1:2053/). For a remote server, replace `user@server` and start a tunnel on your computer:
 
-A non-default port and a long, random **web base path** make the panel much
-harder to find. Change them from **Panel Settings** in the UI, or from the
-`x-ui` menu:
+```bash
+ssh -N -L 127.0.0.1:12053:127.0.0.1:2053 user@server
+```
 
-- **7 — Reset Username & Password** (optionally disabling 2FA at the same time)
-- **8 — Reset Web Base Path** (randomizes it)
-- **10 — Change Port**
+Keep the terminal open and visit [http://127.0.0.1:12053/](http://127.0.0.1:12053/). Replace 2053 with your configured `EX_UI_PORT` if needed. These URLs assume the default path `/`.
 
-Changing your username or password **logs out all existing sessions** and, if
-two-factor auth was on, disables it.
+## Verify the installation
 
-## Two-factor authentication (2FA)
+1. Sign in and check that the dashboard loads. Change the password, enable two-factor authentication in panel settings and sign in again.
+2. Check the Xray state and version on the dashboard. The authenticated response from `GET /panel/api/server/status` should have `obj.xray.state` set to `running`.
+3. With Compose, check the panel version and logs. We saw Xray `26.12.22` in testing. The panel and core have separate versions.
 
-3x-ui supports TOTP two-factor auth (compatible with Google Authenticator, Aegis,
-etc.). Enable it in **Panel Settings** — once enabled, the login page asks for a
-6-digit code in addition to your password, and turning it on forces everyone to
-log in again. You can disable it from the menu's **Reset Username & Password**
-step or with `x-ui setting -resetTwoFactor`.
+```bash
+docker compose exec ex-ui /app/x-ui -v
+docker compose logs --tail 80 ex-ui
+```
 
-## Built-in login protection
+If login works but Xray reports `error` and `Unknown`, inspect the logs and executable path. For a native build, run from `build`, check execute permissions on `bin/xray-linux-arm64` and look for `geoip.dat` and `geosite.dat` beside it. Login can succeed without the core.
 
-- **Brute-force limiter:** after **5** failed logins from the same IP/username
-  within 5 minutes, that combination is blocked for **15 minutes**.
-- **Generic errors:** the login page reports "wrong username or password" for
-  both bad credentials and bad 2FA codes, so it leaks nothing.
-- **Sessions** last `sessionMaxAge` minutes (default **360** = 6 hours) and are
-  invalidated when you change credentials.
-- **LDAP** can be enabled as an auth fallback in Panel Settings.
-
-## Essential hardening checklist
-
-<Steps>
-
-<Step>
-### Set strong, unique credentials
-
-Replace the generated (or `admin/admin`) username and password with strong values.
-</Step>
-
-<Step>
-### Use a non-default port and random base path
-
-Move the panel off `2053` and serve it under a long random path.
-</Step>
-
-<Step>
-### Enable two-factor authentication
-
-Turn on 2FA so a leaked password alone can't grant access.
-</Step>
-
-<Step>
-### Put the panel behind TLS
-
-Use a valid certificate (via the `x-ui` menu's SSL management, or a reverse
-proxy) so the panel is only reachable over HTTPS.
-</Step>
-
-<Step>
-### Restrict access with a firewall
-
-Open only the ports you actually need, and consider limiting panel access by IP.
-</Step>
-
-</Steps>
-
-<Callout type="info">
-  Want the panel on a clean domain with automatic HTTPS? See
-  [Reverse proxy](/docs/operations/reverse-proxy). For deeper hardening, see
-  [Security](/docs/operations/security).
-</Callout>
+For a domain, configure an [HTTPS reverse proxy](/docs/operations/reverse-proxy). Before making changes, read [Update and rollback](/docs/guide/update-uninstall).

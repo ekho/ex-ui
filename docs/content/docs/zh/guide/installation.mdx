@@ -1,146 +1,84 @@
 ---
-title: 安装
-description: 通过官方脚本（稳定版、指定版本或开发最新版）、无人值守 / cloud-init 或 Docker 安装 3x-ui，并选择 SQLite 或 PostgreSQL。
+title: 从源码安装 ex-ui
+description: 使用 Docker Compose 配合 SQLite 或 PostgreSQL 16 构建 ex-ui，也可以在 Debian 13 ARM64 上原生构建。
 icon: Download
 ---
 
-3x-ui 可运行在多种 Linux 发行版上——Ubuntu、Debian、Armbian、
-Fedora、CentOS、RHEL、AlmaLinux、Rocky Linux、Oracle Linux、Amazon Linux、
-Virtuozzo、Arch、Manjaro、openSUSE（Tumbleweed/Leap）、Alpine——以及 Windows，
-覆盖 `amd64`、`386`、`arm64`、`armv7`、`armv6`、`armv5` 和 `s390x` 架构。
+首次安装建议使用 **Docker Compose 和 SQLite**。目前 ex-ui 尚未发布预构建版本。上游的 `install.sh` 和 MHSanaei 镜像安装的是 3x-ui。请在干净的 Linux 环境中操作，不要接入现有面板正在使用的数据库。
 
-<Callout type="warn">
-  请以 **root** 身份（或使用 `sudo`）运行脚本安装程序。它会安装服务、
-  配置 `x-ui` 管理命令，并将面板设为开机自启。
-</Callout>
+## 获取源码
 
-<Tabs items={['Script', 'Docker', 'Manual']}>
-
-<Tab value="Script">
-
-官方脚本是推荐的安装方式。安装过程中，它会生成一个**随机**的用户名、密码和访问（Web 根）路径，配置服务，
-并安装 `x-ui` 管理命令。
-
-```bash title="latest stable"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
-```
-
-在命令后附加标签即可安装**指定版本**：
-
-```bash title="pinned version"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) v3.4.0
-```
-
-传入 `dev-latest` 可安装滚动更新的**开发版**构建（来自 `main` 的最新逐提交预发布版本
-——并非稳定版）：
-
-```bash title="rolling dev build"
-bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh) dev-latest
-```
-
-安装完成后，记下打印出的登录信息并运行 `x-ui` 打开
-[管理菜单](/docs/guide/update-uninstall#the-x-ui-management-menu)，然后
-继续阅读[首次登录](/docs/guide/first-login)。
-
-</Tab>
-
-<Tab value="Docker">
-
-默认的 Compose 配置使用 SQLite。克隆仓库（或复制其
-`docker-compose.yml` 和 `Dockerfile`）并启动：
+准备好 Git 和网络连接，记下以下命令输出的提交 ID。选择下列一种构建方式即可。
 
 ```bash
-docker compose up -d
+git clone https://github.com/ekho/ex-ui.git
+cd ex-ui
+git rev-parse HEAD
 ```
 
-如需使用内置的 **PostgreSQL** 服务，请取消 `docker-compose.yml` 中两行 `XUI_DB_*`
-的注释，并使用对应 profile 启动：
+## Docker Compose
+
+安装 Docker 和 Compose v2 或更高版本，并确保有权使用 Docker。构建过程会提供 Node.js 和 Go。请在 **`deploy/compose`** 目录中执行命令。仓库根目录的 `docker-compose.yml` 会启动另一套部署。
 
 ```bash
-docker compose --profile postgres up -d
+cd deploy/compose
 ```
 
-更想用预构建镜像？它已发布到 GitHub Container Registry。该镜像内置了 Fail2ban（用于
-[IP 限制](/docs/operations/security)），其封禁通过 `iptables` 实现，因此需要 `NET_ADMIN`
-（IPv6 还需 `NET_RAW`）——
-否则封禁只会被记录，而不会实际生效：
+**SQLite**。跳过 PostgreSQL 配置。`ex-ui` 项目将 `/etc/x-ui/x-ui.db` 保存在命名卷中。
 
-```bash title="docker run"
-docker run -d \
-  --cap-add=NET_ADMIN \
-  --cap-add=NET_RAW \
-  -e XUI_ENABLE_FAIL2BAN=true \
-  -v $PWD/db/:/etc/x-ui/ \
-  -v $PWD/cert/:/root/cert/ \
-  --network=host \
-  --restart=unless-stopped \
-  --name 3x-ui \
-  ghcr.io/mhsanaei/3x-ui:latest
-```
-
-`db/` 卷保存 SQLite 数据库（`/etc/x-ui/x-ui.db`），`cert/`
-保存 TLS 证书，因此你的数据可在升级后保留。
-
-</Tab>
-
-<Tab value="Manual">
-
-高级用户可从[发布页面](https://github.com/MHSanaei/3x-ui/releases)
-下载适用于你架构的发布归档包，解压后
-将二进制文件作为 systemd 服务运行。安装脚本正是将这些步骤自动化，
-因此除非你有特定理由要手动安装，否则更推荐使用脚本。
-
-</Tab>
-
-</Tabs>
-
-## 构建你的安装命令
-
-根据你的环境定制命令：
-
-<InstallCommandBuilder />
-
-## 选择数据库
-
-你在安装时选择存储后端：
-
-- **SQLite**（默认）——位于 `/etc/x-ui/x-ui.db` 的单个文件。无需任何配置。
-- **PostgreSQL**——适用于客户端数量庞大或多节点的部署。安装程序
-  可以在本地安装它，也可以使用你提供的 DSN。
-
-详情及 SQLite→PostgreSQL 迁移请参见[数据库](/docs/reference/database)。
-
-## 无人值守 / cloud-init
-
-安装程序也可**非交互式**运行，用于自动化。设置
-`XUI_NONINTERACTIVE=1`（或在无 TTY 的环境下运行），它便会全程零提示地完成
-端到端安装，生成随机凭据并写入
-`/etc/x-ui/install-result.env`：
+**PostgreSQL 16**。首次安装时用 OpenSSL 创建仅自己可读写的 `.env`。如果文件已存在，命令会停止。请保留原配置并手动补齐缺少的项。不要公开此文件或展开后的完整配置。
 
 ```bash
-XUI_NONINTERACTIVE=1 bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)
+(
+  set -eC
+  umask 077
+  password=$(openssl rand -hex 32)
+  printf 'COMPOSE_FILE=compose.yaml:compose.postgres.yaml\nEX_UI_POSTGRES_PASSWORD=%s\n' "$password" > .env
+)
 ```
 
-仓库的 [`deploy/`](https://github.com/MHSanaei/3x-ui/tree/main/deploy)
-目录提供了现成的 **cloud-init** user-data，可用于在任意云平台上进行无人值守安装
-（Hetzner、AWS、DigitalOcean、Vultr、GCP、Azure、Oracle）。
+`ex-ui-postgres` 项目会启动专用数据库，不向宿主机发布数据库端口。面板会等待数据库就绪。请妥善保存密码。仅修改 `.env` 无法更改已初始化的数据库密码。切换项目不会迁移数据。
 
-## 后续步骤
+### 启动服务
 
-<Cards>
-  <Card
-    title="首次登录"
-    href="/docs/guide/first-login"
-    description="访问面板并保护它的安全。"
-  />
-  <Card
-    title="更新与卸载"
-    href="/docs/guide/update-uninstall"
-    description="x-ui 菜单、更新与移除。"
-  />
-  <Card
-    title="REALITY"
-    href="/docs/config/reality"
-    description="配置你的第一个隐蔽入站。"
-  />
-</Cards>
+先检查服务列表。SQLite 应只有 `ex-ui`，PostgreSQL 还应包含 `postgres`。如有差异，启动前请检查所在目录和 `.env`。
+
+```bash
+docker compose config --services
+```
+
+```bash
+docker compose up -d --build
+docker compose ps
+```
+
+默认只在 `127.0.0.1:2053` 发布面板。要修改宿主机端口，请在 `.env` 中设置 `EX_UI_PORT` 并重新执行启动命令。入站和订阅端口需要单独映射。接下来请[首次登录](/zh/docs/guide/first-login)。
+
+## 在 Debian 13 ARM64 上原生构建
+
+从干净的仓库根目录开始。安装 Node.js 26、npm 11 或更高版本以及 Go 1.27.5。测试使用了 Node.js 26.15.1。按顺序执行命令，遇到错误就停止。SQLite 需要 C 编译器。
+
+```bash
+sudo apt-get update
+sudo apt-get install -y build-essential git curl ca-certificates unzip xz-utils
+node -v
+go version
+(cd frontend && npm ci && npm run build)
+go mod download
+CGO_ENABLED=1 go build -o build/x-ui .
+./DockerInit.sh arm64
+```
+
+`DockerInit.sh` 无需 Docker 即可运行。它会将 Xray、mtg-multi 和地理数据下载到 `build/bin`。其他架构需要匹配的二进制文件。请使用空的下载目录。
+
+在隔离环境中以普通用户身份启动。先用防火墙限制入站访问。原生进程不会像 Compose 那样自动将面板限制在本机。
+
+```bash
+cd build
+umask 077
+export XUI_DB_FOLDER="$HOME/ex-ui-data" XUI_LOG_FOLDER="$HOME/ex-ui-logs"
+mkdir -p "$XUI_DB_FOLDER" "$XUI_LOG_FOLDER"
+./x-ui
+```
+
+进程在前台运行，没有安装 systemd 服务。保存终端打印的登录信息。重启时使用相同的工作目录和环境变量。[检查面板和 Xray](/zh/docs/guide/first-login)。

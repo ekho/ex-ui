@@ -1,99 +1,102 @@
 ---
-title: به‌روزرسانی و حذف
-description: مدیریت 3x-ui با منوی x-ui و خط فرمان — به‌روزرسانی (پایدار، dev یا نسخه‌های قدیمی)، تغییر تنظیمات و حذف تمیز و کامل.
+title: به‌روزرسانی، بازگشت و حذف
+description: ایمیج و داده‌های ex-ui را ذخیره کنید، پنل را دوباره بسازید و در صورت نیاز نسخهٔ قبلی را در پروژه‌ای جداگانه بازیابی کنید.
 icon: RefreshCw
 ---
 
-پس از نصب با اسکریپت، دستور `x-ui` مرکز کنترل شماست. آن را بدون هیچ آرگومانی اجرا
-کنید تا منوی تعاملی باز شود، یا یک زیردستور به آن بدهید تا یک عملیات تک‌مرحله‌ای انجام شود.
+از کد منبع به‌روزرسانی کنید. به‌روزرسان داخلی و منوی `x-ui` همچنان به 3x-ui متصل می‌شوند. در لینوکس ARM64 با SQLite و PostgreSQL 16 ساخت مجدد از نسخهٔ 3.13.0 پنل به 3.13.5 را آزمودیم. این اعداد نسخهٔ پنل هستند و برچسب انتشار ex-ui نیستند.
+
+## ذخیرهٔ نسخهٔ فعلی
+
+برای نصب استاندارد، در شاخهٔ `main` و پوشهٔ `deploy/compose` از Bash استفاده کنید. خروجی `git status --short`، نام پروژه و `docker compose ps` را بررسی کنید. تنظیمات سفارشی را جداگانه نگه دارید. در صورت خطا ادامه ندهید.
+
+دستورهای زیر **پنل را متوقف می‌کنند** و ایمیج، پیکربندی، داده‌های پنل، گواهی‌ها و وضعیت ACME را ذخیره می‌کنند. SQLite همراه والیوم پنل ذخیره می‌شود. ایمیج پنل `pg_dump` ندارد، بنابراین برای PostgreSQL از کانتینر پایگاه داده استفاده می‌شود.
 
 ```bash
-x-ui
+(
+  set -eu
+  umask 077
+  dest=$(mktemp -d "$HOME/ex-ui-backup.XXXXXXXX")
+  echo "$dest"
+  git rev-parse HEAD > "$dest/revision"
+  cp compose.yaml compose.postgres.yaml "$dest/"
+  if [ -f .env ]; then cp .env "$dest/"; fi
+  cid=$(docker compose ps -q ex-ui)
+  image=$(docker inspect -f '{{.Image}}' "$cid")
+  echo "$image" > "$dest/image.id"
+  docker image save "$image" -o "$dest/image.tar"
+  docker compose stop ex-ui
+  docker run --rm --network none --volumes-from "$cid:ro" --entrypoint tar \
+    "$image" -C / -cf - etc/x-ui root/cert root/.acme.sh > "$dest/state.tar"
+  tar -tf "$dest/state.tar" >/dev/null
+  services=$(docker compose config --services)
+  if grep -qx postgres <<< "$services"; then
+    docker compose exec -T postgres pg_dump -U exui -Fc exui > "$dest/db.dump"
+    docker compose exec -T postgres pg_restore -l < "$dest/db.dump" >/dev/null
+  fi
+  touch "$dest/complete"
+)
 ```
 
-## منوی مدیریت `x-ui`
+مسیر چاپ‌شده در ابتدای اجرا را یادداشت کنید. نسخهٔ پشتیبان حاوی گذرواژه‌ها و کلیدهاست. آن را محافظت کنید و یک کپی خارج از میزبان نگه دارید. وجود فایل `complete` را بررسی و بازیابی را آزمایش کنید. دیدن فهرست فایل‌ها به‌تنهایی کافی نیست.
 
-منو (آیتم‌های `0`–`28`) وضعیت پنل/Xray را در بالا نشان می‌دهد و سپس:
+## ساخت مجدد
 
-| #     | آیتم                                   | کاری که انجام می‌دهد                                       |
-| ----- | -------------------------------------- | --------------------------------------------------------- |
-| 1     | Install                                | (دوباره) نصب از روی اسکریپت راه دور                        |
-| 2     | Update                                 | به‌روزرسانی به آخرین نسخهٔ **پایدار**                       |
-| 3     | Update to Dev Channel (latest commit)  | به‌روزرسانی به بیلد غلتان `dev-latest`                     |
-| 4     | Update Menu                            | به‌روزرسانی فقط اسکریپت منوی `x-ui`                        |
-| 5     | Legacy Version                         | نصب یک نسخهٔ قدیمی مشخص (تگ را می‌پرسد)                     |
-| 6     | Uninstall                              | حذف 3x-ui (در ادامه ببینید)                                |
-| 7     | Reset Username & Password              | تنظیم مشخصات جدید؛ اختیاراً غیرفعال‌کردن 2FA                |
-| 8     | Reset Web Base Path                    | تصادفی‌کردن مسیر پایهٔ وب                                  |
-| 9     | Reset Settings                         | بازنشانی تنظیمات پنل (حساب شما حفظ می‌شود)                  |
-| 10    | Change Port                            | تغییر پورت پنل                                             |
-| 11    | View Current Settings                  | نمایش نام کاربری، پورت، مسیر پایهٔ وب، مسیرهای گواهی        |
-| 12–14 | Start / Stop / Restart                 | کنترل سرویس پنل                                            |
-| 15    | Restart Xray                           | بارگذاری مجدد فقط Xray-core                                |
-| 16    | Check Status                           | وضعیت سرویس                                                |
-| 17    | Logs Management                        | مشاهدهٔ لاگ‌های دیباگ / پاک‌سازی لاگ‌ها                     |
-| 18–19 | Enable / Disable Autostart             | فعال/غیرفعال‌کردن اجرای خودکار در زمان بوت                 |
-| 20    | SSL Certificate Management             | Let's Encrypt (دامنه یا IP)، مسیرهای سفارشی، تمدید/ابطال   |
-| 21    | Cloudflare SSL Certificate             | گواهی wildcard از طریق DNS-01 با Cloudflare                |
-| 22    | IP Limit Management                    | محدودیت IP به‌ازای هر کلاینت مبتنی بر Fail2ban             |
-| 23    | Firewall Management                    | نصب `ufw` و قواعد پورت                                     |
-| 24    | SSH Port Forwarding Management         | اتصال پنل به localhost و تونل‌زدن روی SSH                  |
-| 25    | PostgreSQL Management                  | نصب/مهاجرت/مدیریت PostgreSQL                               |
-| 26    | Enable BBR                             | فعال/غیرفعال‌کردن sysctl کنترل ازدحام BBR                  |
-| 27    | Update Geo Files                       | به‌روزرسانی دادهٔ geoip/geosite (Loyalsoldier، IR، RU)     |
-| 28    | Speedtest by Ookla                     | اجرای تست سرعت Ookla                                       |
-| 0     | Exit                                   | —                                                         |
+در همان پوشه با همان `.env` و نام پروژه اجرا کنید:
 
-برخی از این موارد صفحهٔ مخصوص خود را دارند: [گواهی‌های SSL](/docs/config/ssl-certificates)
-(آیتم‌های 20–21)، [امنیت](/docs/operations/security) (محدودیت IP، فایروال)،
-[پروکسی معکوس](/docs/operations/reverse-proxy) و [تنظیمات پنل](/docs/config/panel)
-(TLS)، و [پایگاه‌داده](/docs/reference/database) (PostgreSQL).
+```bash
+git pull --ff-only && docker compose up -d --build
+docker compose ps
+```
 
-## زیردستورهای خط فرمان
+با گذرواژهٔ قبلی وارد شوید و [Xray](/fa/docs/guide/first-login)، گروه‌های کاربران و تنظیمات را بررسی کنید. اگر ساخت پیش از جایگزینی کانتینر شکست خورد، پنل قبلی را با `docker compose start ex-ui` اجرا کنید.
 
-برای اسکریپت‌ها و اقدام‌های سریع، `x-ui` یک زیردستور را هم مستقیماً می‌پذیرد:
+## بازگشت در پروژه‌ای جداگانه
 
-| دستور                      | عملیات                                              |
-| -------------------------- | --------------------------------------------------- |
-| `x-ui start` / `stop` / `restart` | کنترل سرویس                                   |
-| `x-ui restart-xray`        | بارگذاری مجدد فقط Xray-core                         |
-| `x-ui status`              | نمایش وضعیت                                          |
-| `x-ui settings`            | نمایش تنظیمات فعلی                                   |
-| `x-ui enable` / `disable`  | فعال/غیرفعال‌کردن اجرای خودکار در زمان بوت           |
-| `x-ui log`                 | دنبال‌کردن لاگ دیباگ                                 |
-| `x-ui banlog`              | نمایش لاگ مسدودسازی Fail2ban                         |
-| `x-ui update`              | به‌روزرسانی به آخرین نسخهٔ پایدار                     |
-| `x-ui update-dev`          | به‌روزرسانی به بیلد غلتان `dev-latest`               |
-| `x-ui legacy`              | نصب یک نسخهٔ قدیمی مشخص (می‌پرسد)                     |
-| `x-ui update-all-geofiles` | به‌روزرسانی همهٔ فایل‌های geo و راه‌اندازی مجدد در صورت تغییر |
-| `x-ui migrate-db --dsn …`  | مهاجرت SQLite ← PostgreSQL (نگاه کنید به [پایگاه‌داده](/docs/reference/database)) |
-| `x-ui install` / `uninstall` | نصب / حذف                                          |
+بازیابی، داده‌ها را به زمان تهیهٔ نسخهٔ پشتیبان برمی‌گرداند. تغییرات بعدی را جداگانه ذخیره کنید. ممکن است نسخهٔ قدیمی نتواند پایگاه دادهٔ مهاجرت‌یافته را بخواند. آن را به والیوم‌های به‌روزشده متصل نکنید.
 
-## به‌روزرسانی
+در پوشهٔ اصلی، پنل جدید را با حفظ کانتینرها و داده‌ها متوقف کنید:
 
-- **پایدار:** گزینهٔ منوی **۲** یا `x-ui update`. اجرای دوبارهٔ اسکریپت نصب هم
-  در همان محل به‌روزرسانی می‌کند.
-- **کانال dev:** گزینهٔ منوی **۳** یا `x-ui update-dev` — بیلد غلتان
-  `dev-latest` به‌ازای هر کامیت (نه یک نسخهٔ پایدار).
-- **یک نسخهٔ قدیمی مشخص:** گزینهٔ منوی **۵** (Legacy Version).
+```bash
+docker compose stop ex-ui
+```
 
-به‌روزرسانی، پایگاه‌داده و تنظیمات شما را حفظ می‌کند. پیش از یک جهش نسخهٔ اصلی، یک
-[پشتیبان](/docs/operations/backup-restore) بگیرید.
+در **ترمینال جدید** به پوشهٔ پشتیبان بروید. نام پروژه و پورتی آزاد انتخاب کنید. نتیجهٔ `docker compose config --services` را با نوع پایگاه دادهٔ قبلی مقایسه کنید. برای PostgreSQL هر دو فایل `.env` و `db.dump` لازم‌اند. از والیوم‌های تازه استفاده کنید.
 
-<Callout type="info">
-  کاربران Docker به شیوهٔ دیگری به‌روزرسانی می‌کنند — به‌جای استفاده از دستورهای
-  به‌روزرسانی `x-ui`، ایمیج جدید را pull کرده و کانتینر را از نو بسازید
-  (`docker compose pull && docker compose up -d`).
-</Callout>
+```bash
+export COMPOSE_PROJECT_NAME=exui-restore-$(date +%Y%m%d%H%M%S)
+export EX_UI_PORT=12054
+docker compose config --services
+```
+
+```bash
+(
+  set -eu
+  test -f complete
+  test -n "$COMPOSE_PROJECT_NAME"
+  volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")
+  test -z "$volumes"
+  docker image load -i image.tar
+  docker image tag "$(cat image.id)" "$COMPOSE_PROJECT_NAME-ex-ui:latest"
+  services=$(docker compose config --services)
+  if grep -qx postgres <<< "$services"; then
+    test -s db.dump
+    docker compose up -d --wait postgres
+    docker compose exec -T postgres pg_restore -U exui -d exui --exit-on-error < db.dump
+  else
+    test ! -e db.dump
+  fi
+  docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < state.tar
+  docker compose up -d --no-build
+)
+```
+
+پیش از انتقال ترافیک، ورود از [پورت محلی 12054](http://127.0.0.1:12054/)، وضعیت Xray و داده‌ها را بررسی کنید. اگر بازیابی قطع شد، برای تلاش بعد نام پروژهٔ جدیدی انتخاب کنید. والیوم‌های اصلی دست‌نخورده می‌مانند.
+
+## نصب مستقیم
+
+با Ctrl+C فرایند را متوقف کنید. از کل پوشهٔ `build`، پوشهٔ `XUI_DB_FOLDER`، کلیدها و تنظیمات اجرا پشتیبان بگیرید. [نسخهٔ جدید را بسازید](/fa/docs/guide/installation) و در پوشه‌ای جداگانه ابتدا با کپی داده‌ها آزمایش کنید. برای بازگشت، نسخهٔ جدید را متوقف کنید و نسخهٔ ذخیره‌شده را با کپی متناظر پایگاه داده اجرا کنید. حتی یک کامیت ثابت ممکن است نسخه‌های متفاوتی از mtg-multi و داده‌های جغرافیایی دریافت کند.
 
 ## حذف
 
-گزینهٔ منوی **۶** یا `x-ui uninstall`. سرویس را متوقف و غیرفعال می‌کند، یونیت سرویس
-را حذف می‌کند و `/etc/x-ui/` و پوشهٔ نصب را پاک می‌کند. اگر پنل از یک PostgreSQL
-نصب‌شده به‌صورت محلی استفاده می‌کرده، پیشنهاد می‌دهد آن را هم پاک‌سازی کند (یک تأیید
-جداگانه و برگشت‌ناپذیر).
-
-<Callout type="warn">
-  حذف، پایگاه‌داده (`/etc/x-ui/x-ui.db`) و پیکربندی شما را پاک می‌کند. اگر ممکن است
-  بعداً به آن نیاز داشته باشید، ابتدا [پشتیبان بگیرید](/docs/operations/backup-restore).
-</Callout>
+در پوشهٔ پروژهٔ انتخابی، `docker compose down` والیوم‌ها را نگه می‌دارد. افزودن `-v` داده‌های پروژه از جمله پایگاه داده را حذف می‌کند. در نصب مستقیم، پس از توقف فرایند و بررسی پشتیبان، فقط پوشهٔ ساخت غیرضروری را حذف کنید.
