@@ -88,3 +88,43 @@ func TestMixedProductSyncKeepsBaseAndRejectsLegacyPanelUpdate(t *testing.T) {
 		})
 	}
 }
+
+func TestMasterFirstUpgradePreservesClientAndResumesSync(t *testing.T) {
+	current := panelBinary(t)
+	legacy := os.Getenv("XUI_NODE_E2E_UPSTREAM_BINARY")
+	if legacy == "" {
+		t.Skip("requires a 3x-ui v3.13.5 binary")
+	}
+	master := newPanel(t, legacy, "master")
+	node := newPanel(t, legacy, "node")
+	node.start()
+	master.start()
+	master.call(http.MethodPost, "/panel/api/nodes/add", map[string]any{
+		"name": node.name, "scheme": "http", "address": "127.0.0.1", "port": node.port,
+		"basePath": "/", "apiToken": node.token, "enable": true, "allowPrivateAddress": true,
+	})
+	waitNothingPending(t, master)
+	var peers []struct{ ID int }
+	raw := master.call(http.MethodGet, "/panel/api/nodes/list", nil)
+	if err := json.Unmarshal(raw, &peers); err != nil || len(peers) != 1 || peers[0].ID <= 0 {
+		t.Fatalf("expected one persisted peer, got %s (%v)", raw, err)
+	}
+	clients := make(map[int]string)
+	for _, next := range []*panel{nil, master, node} {
+		if next != nil {
+			next.stop()
+			next.upgrade(current)
+			next.start()
+		}
+		port := freePort(t)
+		email := fmt.Sprintf("upgrade-%d@example.com", port)
+		clients[port] = email
+		master.call(http.MethodPost, "/panel/api/inbounds/add", vlessInbound(email, port, &peers[0].ID, vlessClient(email)))
+		for wantPort, wantEmail := range clients {
+			eventually(t, settleTimeout, wantEmail, func() (bool, string) {
+				ib, found := node.inboundOnPort(wantPort)
+				return found && ib.client(wantEmail) != nil, fmt.Sprintf("port=%d found=%t", wantPort, found)
+			})
+		}
+	}
+}

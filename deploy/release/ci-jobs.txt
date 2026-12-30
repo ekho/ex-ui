@@ -1,0 +1,29 @@
+codegen
+frontend
+fuzz-smoke
+go-test
+golangci
+govulncheck
+image-smoke
+node-e2e
+node-e2e-build
+node-e2e-postgres (compatibility-upgrade)
+node-e2e-postgres (crud-accounting)
+node-e2e-sqlite (compatibility)
+node-e2e-sqlite (crud-recovery)
+node-e2e-sqlite (move-lifecycle)
+node-e2e-sqlite (sync)
+node-e2e-sqlite (traffic)
+postgres-durable-first
+postgres-maintenance-pg16
+postgres-maintenance-pg18
+postgres-maintenance-systemd-pg16
+postgres-maintenance-systemd-pg18
+postgres-migration
+race
+race-controller
+race-remaining
+race-service
+race-subscription
+shell-lint
+xray-e2e

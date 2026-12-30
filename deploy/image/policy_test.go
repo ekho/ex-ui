@@ -12,7 +12,7 @@ import (
 func TestBuildWorkflowsCannotPublishOnPushOrTag(t *testing.T) {
 	secret := regexp.MustCompile(`(?i)\$\{\{[^}]*\bsecrets\s*[.\[]`)
 	pinned := regexp.MustCompile(`@[0-9a-f]{40}$`)
-	for _, name := range []string{"ci", "docker", "release"} {
+	for _, name := range []string{"ci", "docker", "release", "publish"} {
 		t.Run(name, func(t *testing.T) {
 			data, err := os.ReadFile("../../.github/workflows/" + name + ".yml")
 			if err != nil {
