@@ -20,6 +20,8 @@ bin/
 x-ui/
 dist/
 release/
+!deploy/release/
+deploy/release/__pycache__/
 node_modules
 
 # Ignore compiled binaries

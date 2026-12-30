@@ -23,6 +23,7 @@ on:
       - "DockerEntrypoint.sh"
       - ".dockerignore"
       - "deploy/image/**"
+      - "deploy/release/**"
       - "internal/config/**"
       - "x-ui.sh"
       - "scripts/lib/ip-ssl.sh"
@@ -56,6 +57,7 @@ on:
       - "DockerEntrypoint.sh"
       - ".dockerignore"
       - "deploy/image/**"
+      - "deploy/release/**"
       - "internal/config/**"
       - "x-ui.sh"
       - "scripts/lib/ip-ssl.sh"
@@ -77,6 +79,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+      - name: Verify candidate checks and refusal paths
+        run: python3 -m unittest discover -s deploy/release -p '*_test.py'
       - name: Reject tampered downloads
         run: bash deploy/image/test-downloads.sh
       - name: Build and start the local image without publishing
@@ -1232,7 +1236,7 @@ jobs:
           sqlite = {
               "traffic": ["TestNodeGlobalTrafficHeartbeatChain", "TestClientMadeAnewWhileApartStaysOnItsNode", "TestPanelsThatDisagreeOnAClientDoNotTakeTurns", "TestSharedClientHasOneVersionOnAllItsServers", "TestMasterFollowsWhatTheNodesAdminDoes", "TestClientOnInboundsWithDifferentKeysRunsOnItsNode"],
               "sync": ["TestNodeSync", "TestAliasedInboundKeepsMasterEditsAcrossRestart", "TestScopedDetachReconcilesOfflineNode", "TestSharedInboundKeepsClientsOfBothMasters", "TestReturningMasterKeepsNewerChangesOfTheOther", "TestSharedTunnelInboundGivesEveryClientItsOwnAddress", "TestSharedRoutingReachesANodeThatWasDownAndLeavesOnDeselect", "TestSharedRoutingIsRefusedByANodeSyncToken", "TestClientJoinsAnInboundWithItsNewestLimits", "TestNodeFallsBackToTheInboundsItServes"],
-              "compatibility": ["TestMixedProductSyncKeepsBaseAndRejectsLegacyPanelUpdate", "TestOlderNodeServesTheKeyItsMasterShows", "TestNodeSnapshotVersionCompatibility", "TestNodeProtobufWireNegotiationAndRestartE2E", "TestNodeProtobufMixedVersionBinariesE2E", "TestPersistedMasterDeleteQueueAcrossUpgrade", "TestNodeUpgradeBackfillsMembershipIncarnations", "TestNodeReplicaLifecycleRetiresDetachedManagedClients"],
+              "compatibility": ["TestMasterFirstUpgradePreservesClientAndResumesSync", "TestMixedProductSyncKeepsBaseAndRejectsLegacyPanelUpdate", "TestOlderNodeServesTheKeyItsMasterShows", "TestNodeSnapshotVersionCompatibility", "TestNodeProtobufWireNegotiationAndRestartE2E", "TestNodeProtobufMixedVersionBinariesE2E", "TestPersistedMasterDeleteQueueAcrossUpgrade", "TestNodeUpgradeBackfillsMembershipIncarnations", "TestNodeReplicaLifecycleRetiresDetachedManagedClients"],
               "crud-recovery": ["TestRestoredNodeGetsTheMastersConfigBack", "TestNodeMixedCreateConverges", "TestNodeMixedOrphanCleanupPreservesDeferredAttach", "TestNodeMixedBulkDeleteRecreationAccounting", "TestEnabledAliasDeleteRemovesLiveVLESSUser", "TestNodeMixedCRUDAndAccountingAfterRestart", "TestNodePermittedReaddIdentityConvergesAndDeletes"],
               "move-lifecycle": [
                   "TestMoveInboundThroughAllHostsWithoutRestartingXray",
@@ -1507,7 +1511,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y shellcheck socat
       - name: shellcheck
         run: |
-          shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh deploy/image/*.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh
+          shellcheck --severity=style DockerInit.sh DockerEntrypoint.sh deploy/image/*.sh deploy/release/*.sh deploy/test/smoke-noninteractive.sh deploy/test/installer-panel-port.sh
           shellcheck --severity=error install.sh update.sh x-ui.sh
           shellcheck --severity=style -e SC1091 scripts/lib/ip-ssl.sh scripts/sync-ip-ssl-helpers.sh scripts/test/ip-ssl-*.sh scripts/install-postgres-maintenance.sh scripts/test/postgres-maintenance-systemd.sh scripts/test/postgres-maintenance-menu-test.sh
       - name: IP certificate and PostgreSQL maintenance shell regressions
