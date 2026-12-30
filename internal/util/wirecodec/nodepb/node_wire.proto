@@ -490,6 +490,9 @@ message NodeSummary {
   repeated ServerRef below = 17;
   string instance = 18;
   string key = 19;
+  string product = 20;
+  string product_version = 21;
+  string revision = 22;
 }
 
 message ServerRef {
@@ -566,6 +569,9 @@ message ServerStatus {
   uint32 app_stats_threads = 41;
   uint64 app_stats_mem = 42;
   uint64 app_stats_uptime = 43;
+  string product = 44;
+  string product_version = 45;
+  string revision = 46;
 }
 
 message ServerStatusResponse {

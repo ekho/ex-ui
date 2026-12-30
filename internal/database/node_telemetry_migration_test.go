@@ -6,7 +6,7 @@ import (
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
 )
 
-func TestMigrateNodeTelemetryColumn(t *testing.T) {
+func TestMigrateNodeHeartbeatColumns(t *testing.T) {
 	initMigrateDB(t)
 	tx := GetDB().Begin()
 	if tx.Error != nil {
@@ -17,26 +17,29 @@ func TestMigrateNodeTelemetryColumn(t *testing.T) {
 	if err := tx.Create(&node).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := tx.Exec("ALTER TABLE nodes DROP COLUMN telemetry").Error; err != nil {
-		t.Fatal(err)
+	for _, column := range []string{"telemetry", "product", "product_version", "revision"} {
+		if err := tx.Exec("ALTER TABLE nodes DROP COLUMN " + column).Error; err != nil {
+			t.Fatal(err)
+		}
 	}
-	if err := migrateNodeTelemetryColumn(tx); err != nil {
+	if err := migrateNodeHeartbeatColumns(tx); err != nil {
 		t.Fatal(err)
 	}
 	var stored model.Node
-	if err := tx.First(&stored, node.Id).Error; err != nil || stored.Telemetry != nil || stored.Name != node.Name {
+	if err := tx.First(&stored, node.Id).Error; err != nil || stored.Product != "" || stored.ProductVersion != "" || stored.Revision != "" || stored.Telemetry != nil || stored.Name != node.Name {
 		t.Fatalf("legacy row after migration: %+v, %v", stored, err)
 	}
-	sample := model.Node{Telemetry: &model.NodeTelemetry{SampledAt: 123, LogicalCores: new(8)}}
+	sample := model.Node{Product: "ex-ui", ProductVersion: "0.1.0", Revision: "abc12345", Telemetry: &model.NodeTelemetry{SampledAt: 123, LogicalCores: new(8)}}
 	if err := tx.Model(&stored).Updates(sample).Error; err != nil {
 		t.Fatal(err)
 	}
-	if err := migrateNodeTelemetryColumn(tx); err != nil {
+	if err := migrateNodeHeartbeatColumns(tx); err != nil {
 		t.Fatal(err)
 	}
 	stored = model.Node{}
 	if err := tx.First(&stored, node.Id).Error; err != nil ||
+		stored.Product != sample.Product || stored.ProductVersion != sample.ProductVersion || stored.Revision != sample.Revision ||
 		stored.Telemetry == nil || stored.Telemetry.LogicalCores == nil || *stored.Telemetry.LogicalCores != 8 {
-		t.Fatalf("repeat migration lost saved telemetry: %+v, %v", stored.Telemetry, err)
+		t.Fatalf("repeat migration lost saved data: %+v, %v", stored, err)
 	}
 }

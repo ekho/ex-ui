@@ -5866,7 +5866,16 @@ export const SCHEMAS: Record<string, unknown> = {
         "minimum": 1,
         "type": "integer"
       },
+      "product": {
+        "type": "string"
+      },
+      "productVersion": {
+        "type": "string"
+      },
       "remark": {
+        "type": "string"
+      },
+      "revision": {
         "type": "string"
       },
       "routingError": {
@@ -6161,6 +6170,15 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "panelVersion": {
         "example": "v3.12.0",
+        "type": "string"
+      },
+      "product": {
+        "type": "string"
+      },
+      "productVersion": {
+        "type": "string"
+      },
+      "revision": {
         "type": "string"
       },
       "telemetry": {
@@ -6953,8 +6971,17 @@ export const SCHEMAS: Record<string, unknown> = {
         "example": 2053,
         "type": "integer"
       },
+      "product": {
+        "type": "string"
+      },
+      "productVersion": {
+        "type": "string"
+      },
       "remark": {
         "example": "Primary edge",
+        "type": "string"
+      },
+      "revision": {
         "type": "string"
       },
       "routingError": {
@@ -7194,8 +7221,64 @@ export const SCHEMAS: Record<string, unknown> = {
     ],
     "type": "object"
   },
+  "PanelUpdateInfo": {
+    "properties": {
+      "buildDate": {
+        "example": "2026-12-30T12:00:00Z",
+        "type": "string"
+      },
+      "channel": {
+        "example": "stable",
+        "type": "string"
+      },
+      "currentCommit": {
+        "example": "8c08ea60",
+        "type": "string"
+      },
+      "currentVersion": {
+        "example": "0.1.0",
+        "type": "string"
+      },
+      "dockerImage": {
+        "example": true,
+        "type": "boolean"
+      },
+      "latestVersion": {
+        "example": "0.2.0",
+        "type": "string"
+      },
+      "releaseUrl": {
+        "example": "https://github.com/ekho/ex-ui/releases/tag/ex-v0.2.0",
+        "type": "string"
+      },
+      "state": {
+        "example": "available",
+        "type": "string"
+      },
+      "updateAvailable": {
+        "example": true,
+        "type": "boolean"
+      },
+      "upstreamVersion": {
+        "example": "3.13.5",
+        "type": "string"
+      }
+    },
+    "required": [
+      "buildDate",
+      "channel",
+      "currentCommit",
+      "currentVersion",
+      "dockerImage",
+      "latestVersion",
+      "releaseUrl",
+      "state",
+      "updateAvailable",
+      "upstreamVersion"
+    ],
+    "type": "object"
+  },
   "PanelUpdateStatus": {
-    "description": "PanelUpdateStatus reports the outcome of the most recently launched panel\nself-update. RunID lets the caller confirm this status belongs to the\nupdate it started rather than a stale result left over from an earlier\nrun; State is one of \"pending\", \"success\", or \"failed\". RunID is a decimal\nstring, not a JSON number: it's a formatted UnixNano timestamp, and\nJavaScript's number type can't represent that precisely (it exceeds\nNumber.MAX_SAFE_INTEGER), which would let two different runs round to the\nsame value on the wire and defeat the whole point of this field.",
     "properties": {
       "exitCode": {
         "example": 0,
@@ -7304,6 +7387,15 @@ export const SCHEMAS: Record<string, unknown> = {
       },
       "panelVersion": {
         "example": "v3.x.x",
+        "type": "string"
+      },
+      "product": {
+        "type": "string"
+      },
+      "productVersion": {
+        "type": "string"
+      },
+      "revision": {
         "type": "string"
       },
       "status": {
@@ -7962,6 +8054,9 @@ export const SCHEMAS: Record<string, unknown> = {
         "description": "AmneziaWG gates the overview's AmneziaWG log view: Configured stays true\nwhile an inbound exists but its embedded interface isn't up yet, which\nis exactly when that view's event lines are worth reading."
       },
       "appStats": {},
+      "buildDate": {
+        "type": "string"
+      },
       "cpu": {
         "type": "number"
       },
@@ -8006,8 +8101,17 @@ export const SCHEMAS: Record<string, unknown> = {
       "panelVersion": {
         "type": "string"
       },
+      "product": {
+        "type": "string"
+      },
+      "productVersion": {
+        "type": "string"
+      },
       "publicIP": {},
       "resourceScope": {
+        "type": "string"
+      },
+      "revision": {
         "type": "string"
       },
       "sampleAgeMillis": {

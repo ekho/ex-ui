@@ -136,8 +136,10 @@ func runScriptConfig(t *testing.T, script, path string, defaults bool, mode stri
 red= green= yellow= blue= plain=
 xui_folder=$TEST_SETTINGS_DIR
 xui_service=$TEST_SETTINGS_DIR
-tag_version=test
-script_ref=main
+tag_version=ex-v0.1.0
+service_file=x-ui.service
+ip_ssl_refresh_runner() { :; }
+refresh_ip_ssl_job() { :; }
 NONINTERACTIVE=1
 release=ubuntu
 SSL_SCHEME=https
@@ -449,7 +451,7 @@ func TestUpdateMigrationFailureKeepsServiceUnitForRetry(t *testing.T) {
 	} {
 		t.Run(distro.name, func(t *testing.T) {
 			dir := t.TempDir()
-			for _, folder := range []string{"x-ui", "systemd", "init.d", "release/x-ui", "bin"} {
+			for _, folder := range []string{"x-ui", "systemd", "init.d", "release/x-ui/bin", "bin"} {
 				if err := os.MkdirAll(filepath.Join(dir, folder), 0o700); err != nil {
 					t.Fatal(err)
 				}
@@ -459,12 +461,13 @@ if [[ $1 == migrate ]]; then
     printf 'migrate\n' >> "$TEST_ROOT/events"
     [[ $TEST_FAIL_MIGRATION == 0 ]]
 else
-    printf 'test version\n'
+    printf 'ex-ui 0.1.0\n'
 fi
 `
 			for name, value := range map[string]string{
 				distro.unit: "old unit\n", "x-ui/x-ui": binary, "release/x-ui/x-ui": binary,
-				"release/x-ui/x-ui.sh": "#!/bin/bash\n", "release/x-ui/x-ui.service": "new unit\n",
+				"release/x-ui/bin/xray-linux-amd64": "released-core",
+				"release/x-ui/x-ui.rc":              "new unit\n", "release/x-ui/x-ui.sh": "#!/bin/bash\n", "release/x-ui/x-ui.service": "new unit\n",
 			} {
 				if err := os.WriteFile(filepath.Join(dir, name), []byte(value), 0o700); err != nil {
 					t.Fatal(err)
@@ -479,10 +482,12 @@ fi
 xui_folder="$TEST_ROOT/x-ui"
 xui_service="$TEST_ROOT/systemd"
 release="$TEST_DISTRO"
-XUI_UPDATE_TAG=test
-XUI_ALLOW_UNVERIFIED_UPDATE=true
+XUI_UPDATE_TAG=ex-v0.1.0
+install_base() { :; }
+require_writable_update_paths() { :; }
 curl_cmd=(fake_curl)
-require_repo_files() { :; }
+arch() { echo amd64; }
+refresh_ip_ssl_job() { :; }
 load_xui_env() { :; }
 setup_fail2ban() { :; }
 config_after_update() { :; }
@@ -495,18 +500,19 @@ rc-service() { printf 'rc-service %s\n' "$*" >> "$TEST_ROOT/events"; }
 rc-update() { printf 'rc-update %s\n' "$*" >> "$TEST_ROOT/events"; }
 fake_curl() {
     case "$*" in
-        *.sha256) printf 404 ;;
-        */x-ui.rc) printf 'new unit\n' > "$2" ;;
+        *.sha256)
+            while [[ "$1" != -o ]]; do shift || return 1; done
+            sha256sum "${2%.sha256}" > "$2"
+            printf 200 ;;
         *) tar -czf "$2" -C "$TEST_ROOT/release" x-ui ;;
     esac
 }
 `
 			driver += scriptFunction(t, "update.sh", "_fail") + scriptFunction(t, "update.sh", "_install_xui_service_unit") +
 				scriptFunction(t, "update.sh", "is_nonempty_regular_file") +
-				scriptFunction(t, "update.sh", "is_legacy_checksum_tag") +
+				releaseChecks(t, "update.sh") +
 				scriptFunction(t, "update.sh", "verify_release_checksum") +
-				scriptFunction(t, "update.sh", "_report_update_exit") +
-				scriptFunction(t, "update.sh", "_write_update_status") +
+				scriptFunction(t, "update.sh", "_cleanup_update_exit") +
 				strings.NewReplacer(
 					"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",
 					"/.dockerenv", "$TEST_ROOT/.dockerenv",
@@ -516,8 +522,9 @@ fake_curl() {
 				"/etc/init.d/x-ui", "$TEST_ROOT/init.d/x-ui",
 				"/usr/bin/x-ui", "$TEST_ROOT/bin/x-ui",
 				"/var/log/x-ui", "$TEST_ROOT/log",
+				"/usr/local/libexec", "$TEST_ROOT/libexec",
 			).Replace(scriptFunction(t, "update.sh", "update_x-ui"))
-			driver += "xui_update_run_id=1\nxui_update_status_file=\"$TEST_ROOT/status.json\"\ntrap _report_update_exit EXIT\nupdate_x-ui\n"
+			driver += "trap _cleanup_update_exit EXIT\nupdate_x-ui\n"
 
 			run := func(failMigration string) (string, error) {
 				t.Helper()

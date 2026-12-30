@@ -4,7 +4,6 @@ import {
   Badge,
   Button,
   Card,
-  Checkbox,
   ConfigProvider,
   Descriptions,
   Dropdown,
@@ -19,9 +18,7 @@ import type { BadgeProps, ThemeConfig } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
   ApartmentOutlined,
-  CheckSquareOutlined,
   ClockCircleOutlined,
-  CloudDownloadOutlined,
   ClusterOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -30,7 +27,6 @@ import {
   EyeOutlined,
   InfoCircleOutlined,
   LineChartOutlined,
-  MinusSquareOutlined,
   SearchOutlined,
   MoreOutlined,
   PlusOutlined,
@@ -49,20 +45,37 @@ import { routingRefusalText } from './sharedRouting';
 import type { NodeTelemetry } from '@/generated/types';
 import { SizeFormatter } from '@/utils';
 import type { NodeRecord } from '@/api/queries/useNodesQuery';
-import {
-  isNodePanelUpdateAvailable,
-  supportsExplicitUpdateChannel,
-  type ChannelLatestVersions,
-} from '@/lib/panel-version';
+import { formatPanelVersion, isNewerProductRelease } from '@/lib/panel-version';
 import './NodeList.css';
+
+function NodePanelVersion({ node, latestVersion }: { node: NodeRecord; latestVersion?: string }) {
+  const { t } = useTranslation();
+  const product = [node.product, formatPanelVersion(node.productVersion)].filter(Boolean).join(' ');
+  return (
+    <span className="node-panel-line">
+      {product && <bdi>{product}</bdi>}
+      <bdi>
+        {product && node.panelVersion ? '3x-ui ' : ''}
+        {node.panelVersion || '—'}
+      </bdi>
+      {node.revision && <bdi>{node.revision}</bdi>}
+      {node.product === 'ex-ui' &&
+        node.productVersion &&
+        latestVersion &&
+        isNewerProductRelease(latestVersion, node.productVersion) && (
+          <strong>
+            {t('pages.index.panelAvailable')} {formatPanelVersion(latestVersion)}
+          </strong>
+        )}
+    </span>
+  );
+}
 
 interface NodeListProps {
   nodes: NodeRecord[];
   nodesUpdatedAt?: number;
+  latestVersion?: string;
   loading?: boolean;
-  latestVersions?: ChannelLatestVersions;
-  selectedIds: number[];
-  onSelectionChange: (ids: number[]) => void;
   onAdd: () => void;
   onMtls: () => void;
   onRouting?: () => void;
@@ -70,17 +83,11 @@ interface NodeListProps {
   onDelete: (node: NodeRecord) => void;
   onProbe: (node: NodeRecord) => void;
   onToggleEnable: (node: NodeRecord, next: boolean) => void;
-  onUpdateNode: (node: NodeRecord) => void;
-  onUpdateSelected: () => void;
   onRestart: (node: NodeRecord, target: 'xray' | 'panel') => void;
   restartingIds?: ReadonlySet<number>;
 }
 
 const noRestarts: ReadonlySet<number> = new Set();
-
-function isUpdateEligible(n: NodeRecord): boolean {
-  return !!n.enable && n.status === 'online' && supportsExplicitUpdateChannel(n.panelVersion);
-}
 
 // A node also serves clients on inbounds this panel does not sync; when it reports
 // more online than the synced count, both show as "synced / total".
@@ -630,8 +637,6 @@ function RowAction({
   );
 }
 
-const canSelect = (row: NodeRow) => !row.node.transitive && isUpdateEligible(row.node);
-
 // Keep content-sized columns compact beside the pinned sidebar across platform fonts.
 const NODE_TABLE_THEME: ThemeConfig = { components: { Table: { cellPaddingInlineSM: 6 } } };
 
@@ -643,10 +648,8 @@ type LabelledCell = TdHTMLAttributes<HTMLTableCellElement> & { 'data-label': str
 export default function NodeList({
   nodes,
   nodesUpdatedAt,
+  latestVersion,
   loading = false,
-  latestVersions,
-  selectedIds,
-  onSelectionChange,
   onAdd,
   onMtls,
   onRouting,
@@ -654,8 +657,6 @@ export default function NodeList({
   onDelete,
   onProbe,
   onToggleEnable,
-  onUpdateNode,
-  onUpdateSelected,
   onRestart,
   restartingIds = noRestarts,
 }: NodeListProps) {
@@ -714,18 +715,6 @@ export default function NodeList({
     [nodes],
   );
 
-  // One node needs no bulk selection: its row already has the update action.
-  const selectable = useMemo(() => nodes.filter((node) => !node.transitive).length > 1, [nodes]);
-  const selectableIds = useMemo(() => rows.filter(canSelect).map((row) => row.node.id), [rows]);
-  const allSelected =
-    selectableIds.length > 0 && selectableIds.every((id) => selectedIds.includes(id));
-  const toggleAll = () =>
-    onSelectionChange(
-      allSelected
-        ? selectedIds.filter((id) => !selectableIds.includes(id))
-        : [...new Set([...selectedIds, ...selectableIds])],
-    );
-
   const table = useMemo(() => {
     const nf = new Intl.NumberFormat(i18n.language);
     const labelled = (title: string) => (): LabelledCell => ({ 'data-label': title });
@@ -746,36 +735,10 @@ export default function NodeList({
                   icon={<LineChartOutlined aria-hidden />}
                   onClick={() => setHistoryId(managed.id)}
                 />
-                {selectable && (
-                  <Checkbox
-                    checked={selectedIds.includes(managed.id)}
-                    disabled={!canSelect(row)}
-                    aria-label={actionsTitle + ' · ' + managed.name}
-                    onChange={(event) =>
-                      onSelectionChange(
-                        event.target.checked
-                          ? [...new Set([...selectedIds, managed.id])]
-                          : selectedIds.filter((id) => id !== managed.id),
-                      )
-                    }
-                  />
-                )}
                 <RowAction
                   label={t('pages.nodes.probe')}
                   icon={<ThunderboltOutlined aria-hidden />}
                   onClick={() => onProbe(managed)}
-                />
-                <RowAction
-                  label={
-                    managed.enable &&
-                    managed.status === 'online' &&
-                    !supportsExplicitUpdateChannel(managed.panelVersion)
-                      ? t('pages.nodes.updateUnsupportedVersion')
-                      : t('pages.nodes.updatePanel')
-                  }
-                  icon={<CloudDownloadOutlined aria-hidden />}
-                  disabled={!isUpdateEligible(managed)}
-                  onClick={() => onUpdateNode(managed)}
                 />
                 <RowAction
                   label={t('edit')}
@@ -976,23 +939,7 @@ export default function NodeList({
         key: 'panel',
         title: t('pages.nodes.panelVersion'),
         onCell: labelled(t('pages.nodes.panelVersion')),
-        render: (_value, row) => {
-          const managed = managedNode(row);
-          return (
-            <span className="node-panel-line">
-              <bdi>{row.node.panelVersion || '—'}</bdi>
-              {managed &&
-                isUpdateEligible(managed) &&
-                isNodePanelUpdateAvailable(latestVersions, managed.panelVersion) && (
-                  <RowAction
-                    label={t('pages.nodes.updateAvailable')}
-                    icon={<CloudDownloadOutlined aria-hidden />}
-                    onClick={() => onUpdateNode(managed)}
-                  />
-                )}
-            </span>
-          );
-        },
+        render: (_value, row) => <NodePanelVersion latestVersion={latestVersion} node={row.node} />,
       },
       {
         key: 'uptime',
@@ -1031,20 +978,16 @@ export default function NodeList({
   }, [
     formatUptime,
     i18n.language,
-    latestVersions,
+    latestVersion,
     nameByKey,
     onDelete,
     onEdit,
     onProbe,
     onRestart,
-    onSelectionChange,
     onToggleEnable,
-    onUpdateNode,
     relativeTime,
     restartingIds,
     rows,
-    selectable,
-    selectedIds,
     showAddress,
     t,
   ]);
@@ -1091,27 +1034,6 @@ export default function NodeList({
             value={filter}
             onChange={setFilter}
           />
-          {selectable && selectableIds.length > 0 && (
-            <Button
-              icon={
-                allSelected ? (
-                  <MinusSquareOutlined aria-hidden />
-                ) : (
-                  <CheckSquareOutlined aria-hidden />
-                )
-              }
-              onClick={toggleAll}
-            >
-              {allSelected
-                ? t('pages.inbounds.attachClearSelection')
-                : t('pages.clients.selectAll')}
-            </Button>
-          )}
-          {selectedIds.length > 0 && (
-            <Button icon={<CloudDownloadOutlined aria-hidden />} onClick={onUpdateSelected}>
-              {t('pages.nodes.updateSelected', { count: selectedIds.length })}
-            </Button>
-          )}
         </>
       )}
     </div>
@@ -1161,7 +1083,7 @@ export default function NodeList({
                 {
                   key: 'panel',
                   label: t('pages.nodes.panelVersion'),
-                  children: <bdi>{historyNode.panelVersion || '—'}</bdi>,
+                  children: <NodePanelVersion latestVersion={latestVersion} node={historyNode} />,
                 },
               ]}
             />

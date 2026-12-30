@@ -11,8 +11,6 @@
 .nodes-table-scroll {
   container-type: inline-size;
 }
-/* Not the Table `scroll` prop: its hidden measure row repeats the header's
-   select-all button, a focusable control inside aria-hidden content. */
 .nodes-table .ant-table-content {
   overflow-x: auto;
 }
@@ -44,8 +42,11 @@
   align-items: center;
   gap: 2px;
 }
-.node-actions > .ant-checkbox-wrapper {
-  margin-inline: 4px;
+.node-panel-line {
+  display: inline-grid;
+  max-width: 20ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .node-readonly-action .ant-tag,
 .node-client-counts .ant-tag {
@@ -144,7 +145,6 @@
   row-gap: 2px;
 }
 .node-network-direction,
-.node-panel-line,
 .node-address-heading {
   display: inline-flex;
   align-items: center;

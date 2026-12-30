@@ -28,7 +28,11 @@ COPY --from=frontend /src/internal/web/dist ./internal/web/dist
 
 ENV CGO_ENABLED=1
 ENV CGO_CFLAGS="-D_LARGEFILE64_SOURCE"
-RUN go build -ldflags "-w -s" -o build/x-ui .
+ARG EX_UI_VERSION
+ARG BUILD_COMMIT
+ARG BUILD_DATE
+RUN flags="$(sh internal/config/build-flags.sh)" && \
+  go build -ldflags "-w -s $flags" -o build/x-ui .
 RUN ./DockerInit.sh "$TARGETARCH" "$TARGETVARIANT"
 
 # ========================================================

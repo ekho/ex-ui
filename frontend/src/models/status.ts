@@ -67,7 +67,16 @@ export interface AmneziaWGInfo {
   running: boolean;
 }
 
-interface StatusInput extends Pick<ParsedStatusInput, 'resourceScope' | 'unavailableMetrics'> {
+interface StatusInput extends Pick<
+  ParsedStatusInput,
+  | 'resourceScope'
+  | 'unavailableMetrics'
+  | 'product'
+  | 'productVersion'
+  | 'revision'
+  | 'buildDate'
+  | 'panelVersion'
+> {
   networkInterface?: ParsedStatusInput['networkInterface'];
   cpu?: number;
   cpuCores?: number;
@@ -91,6 +100,11 @@ interface StatusInput extends Pick<ParsedStatusInput, 'resourceScope' | 'unavail
 
 export class Status {
   networkInterface: ParsedStatusInput['networkInterface'];
+  product = '';
+  productVersion = '';
+  revision = '';
+  buildDate = '';
+  panelVersion = '';
   resourceScope = '';
   unavailableMetrics: string[] = [];
 
@@ -120,6 +134,11 @@ export class Status {
   constructor(data?: StatusInput | null) {
     if (data == null) return;
 
+    this.product = data.product ?? '';
+    this.productVersion = data.productVersion ?? '';
+    this.revision = data.revision ?? '';
+    this.buildDate = data.buildDate ?? '';
+    this.panelVersion = data.panelVersion ?? '';
     this.resourceScope = data.resourceScope ?? '';
     this.networkInterface = data.networkInterface;
     this.unavailableMetrics = data.unavailableMetrics ?? [];

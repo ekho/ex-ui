@@ -8,15 +8,6 @@ import { ProbeResultSchema, type ProbeResult } from '@/schemas/node';
 
 export type { ProbeResult };
 
-export interface NodeUpdateResult {
-  id: number;
-  name?: string;
-  ok: boolean;
-  error?: string;
-}
-
-export type NodeUpdateChannelChoice = 'preserve' | 'stable' | 'dev';
-
 export interface RemoteInboundOption {
   tag: string;
   remark?: string;
@@ -74,20 +65,6 @@ export function useNodeMutations() {
     },
   });
 
-  const updatePanelsMut = useMutation({
-    mutationFn: ({ ids, channel }: { ids: number[]; channel: NodeUpdateChannelChoice }) =>
-      HttpUtil.post<NodeUpdateResult[]>(
-        '/panel/api/nodes/updatePanel',
-        { ids, channel },
-        {
-          headers: { 'Content-Type': 'application/json' },
-        },
-      ),
-    onSuccess: (msg) => {
-      if (msg?.success) invalidate();
-    },
-  });
-
   const restartMut = useMutation({
     mutationFn: ({ id, target }: { id: number; target: 'xray' | 'panel' }) =>
       HttpUtil.post(
@@ -111,10 +88,6 @@ export function useNodeMutations() {
     setEnable: (id: number, enable: boolean) => setEnableMut.mutateAsync({ id, enable }),
     probe: (id: number) => probeMut.mutateAsync(id),
     restart: (id: number, target: 'xray' | 'panel') => restartMut.mutateAsync({ id, target }),
-    updatePanels: (
-      ids: number[],
-      channel: NodeUpdateChannelChoice = 'preserve',
-    ): Promise<Msg<NodeUpdateResult[]>> => updatePanelsMut.mutateAsync({ ids, channel }),
     testConnection: async (payload: Partial<NodeRecord>): Promise<Msg<ProbeResult>> => {
       const raw = await HttpUtil.post('/panel/api/nodes/test', payload);
       return parseMsg(raw, ProbeResultSchema, 'nodes/test');

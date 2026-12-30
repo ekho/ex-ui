@@ -9,25 +9,44 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/mhsanaei/3x-ui/v3/internal/util/version"
 )
 
 //go:embed version
-var version string
+var baseVersion string
+
+//go:embed ex-ui-version
+var productVersion string
 
 //go:embed name
 var name string
 
-// buildCommit and buildDate are injected at build time via `-ldflags -X` for
-// CI per-commit (dev channel) builds; see .github/workflows/release.yml. They
-// stay empty for a plain `go build` and for stable tagged releases, which is how
-// IsDevBuild tells a rolling dev build apart from a stable/local one.
+const ProductName = "ex-ui"
+
 var (
-	buildCommit string
-	buildDate   string
+	releaseVersion string
+	buildCommit    string
+	buildDate      string
 )
+
+func init() {
+	if buildCommit != "" {
+		return
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, setting := range info.Settings {
+			if setting.Key == "vcs.revision" {
+				buildCommit = setting.Value
+				break
+			}
+		}
+	}
+}
 
 // LogLevel represents the logging level for the application.
 type LogLevel string
@@ -41,50 +60,45 @@ const (
 	Error   LogLevel = "error"
 )
 
-// GetBaseVersion returns the raw embedded release version of the 3x-ui panel
-// (e.g. "3.4.0"). This is the panel's own version, not the Xray version. For the
-// version a panel advertises/displays (which adds a "dev+<sha>" label on dev
-// builds), use GetPanelVersion.
+// GetBaseVersion identifies the embedded 3x-ui base.
 func GetBaseVersion() string {
-	return strings.TrimSpace(version)
+	return strings.TrimSpace(baseVersion)
 }
 
-// GetName returns the name of the 3x-ui application.
+// GetName preserves the legacy database filename across product upgrades.
 func GetName() string {
 	return strings.TrimSpace(name)
 }
 
-// GetBuildCommit returns the short git commit this binary was built from, or an
-// empty string for a plain/local build or a stable tagged release.
 func GetBuildCommit() string {
-	return strings.TrimSpace(buildCommit)
+	if !version.IsCommitSHA(buildCommit) {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(buildCommit))
 }
 
-// GetBuildDate returns the UTC build timestamp injected at build time, or empty.
 func GetBuildDate() string {
 	return strings.TrimSpace(buildDate)
 }
 
-// IsDevBuild reports whether this binary is a CI per-commit (dev channel) build,
-// detected by the injected commit. Stable releases and local builds return false.
 func IsDevBuild() bool {
-	return GetBuildCommit() != ""
+	return !version.ValidProductRelease(releaseVersion)
 }
 
-// GetPanelVersion returns the version a panel advertises to a managing master
-// node and displays in the UI: the plain version for stable builds, or
-// "dev+<short commit>" for dev builds. The dev form mirrors the master's
-// getPanelUpdateInfo latestVersion so a node on the current dev commit compares
-// as up to date instead of always showing "update available".
+// GetPanelVersion remains numeric for capability checks on older masters.
 func GetPanelVersion() string {
+	return GetBaseVersion()
+}
+
+func GetProductVersion() string {
 	if !IsDevBuild() {
-		return GetBaseVersion()
+		return releaseVersion
 	}
-	commit := GetBuildCommit()
-	if len(commit) > 8 {
-		commit = commit[:8]
+	v := strings.TrimSpace(productVersion) + "-dev"
+	if commit := GetBuildCommit(); commit != "" {
+		v += "+" + commit[:min(8, len(commit))]
 	}
-	return "dev+" + commit
+	return v
 }
 
 // GetLogLevel returns the current logging level based on environment variables or defaults to Info.

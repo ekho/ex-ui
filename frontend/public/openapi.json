@@ -5892,7 +5892,16 @@
             "minimum": 1,
             "type": "integer"
           },
+          "product": {
+            "type": "string"
+          },
+          "productVersion": {
+            "type": "string"
+          },
           "remark": {
+            "type": "string"
+          },
+          "revision": {
             "type": "string"
           },
           "routingError": {
@@ -6187,6 +6196,15 @@
           },
           "panelVersion": {
             "example": "v3.12.0",
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "productVersion": {
+            "type": "string"
+          },
+          "revision": {
             "type": "string"
           },
           "telemetry": {
@@ -6979,8 +6997,17 @@
             "example": 2053,
             "type": "integer"
           },
+          "product": {
+            "type": "string"
+          },
+          "productVersion": {
+            "type": "string"
+          },
           "remark": {
             "example": "Primary edge",
+            "type": "string"
+          },
+          "revision": {
             "type": "string"
           },
           "routingError": {
@@ -7220,8 +7247,64 @@
         ],
         "type": "object"
       },
+      "PanelUpdateInfo": {
+        "properties": {
+          "buildDate": {
+            "example": "2026-12-30T12:00:00Z",
+            "type": "string"
+          },
+          "channel": {
+            "example": "stable",
+            "type": "string"
+          },
+          "currentCommit": {
+            "example": "8c08ea60",
+            "type": "string"
+          },
+          "currentVersion": {
+            "example": "0.1.0",
+            "type": "string"
+          },
+          "dockerImage": {
+            "example": true,
+            "type": "boolean"
+          },
+          "latestVersion": {
+            "example": "0.2.0",
+            "type": "string"
+          },
+          "releaseUrl": {
+            "example": "https://github.com/ekho/ex-ui/releases/tag/ex-v0.2.0",
+            "type": "string"
+          },
+          "state": {
+            "example": "available",
+            "type": "string"
+          },
+          "updateAvailable": {
+            "example": true,
+            "type": "boolean"
+          },
+          "upstreamVersion": {
+            "example": "3.13.5",
+            "type": "string"
+          }
+        },
+        "required": [
+          "buildDate",
+          "channel",
+          "currentCommit",
+          "currentVersion",
+          "dockerImage",
+          "latestVersion",
+          "releaseUrl",
+          "state",
+          "updateAvailable",
+          "upstreamVersion"
+        ],
+        "type": "object"
+      },
       "PanelUpdateStatus": {
-        "description": "PanelUpdateStatus reports the outcome of the most recently launched panel\nself-update. RunID lets the caller confirm this status belongs to the\nupdate it started rather than a stale result left over from an earlier\nrun; State is one of \"pending\", \"success\", or \"failed\". RunID is a decimal\nstring, not a JSON number: it's a formatted UnixNano timestamp, and\nJavaScript's number type can't represent that precisely (it exceeds\nNumber.MAX_SAFE_INTEGER), which would let two different runs round to the\nsame value on the wire and defeat the whole point of this field.",
         "properties": {
           "exitCode": {
             "example": 0,
@@ -7330,6 +7413,15 @@
           },
           "panelVersion": {
             "example": "v3.x.x",
+            "type": "string"
+          },
+          "product": {
+            "type": "string"
+          },
+          "productVersion": {
+            "type": "string"
+          },
+          "revision": {
             "type": "string"
           },
           "status": {
@@ -7988,6 +8080,9 @@
             "description": "AmneziaWG gates the overview's AmneziaWG log view: Configured stays true\nwhile an inbound exists but its embedded interface isn't up yet, which\nis exactly when that view's event lines are worth reading."
           },
           "appStats": {},
+          "buildDate": {
+            "type": "string"
+          },
           "cpu": {
             "type": "number"
           },
@@ -8032,8 +8127,17 @@
           "panelVersion": {
             "type": "string"
           },
+          "product": {
+            "type": "string"
+          },
+          "productVersion": {
+            "type": "string"
+          },
           "publicIP": {},
           "resourceScope": {
+            "type": "string"
+          },
+          "revision": {
             "type": "string"
           },
           "sampleAgeMillis": {
@@ -11652,6 +11756,7 @@
                   "obj": {
                     "amneziawg": null,
                     "appStats": null,
+                    "buildDate": "",
                     "cpu": 0,
                     "cpuCores": 0,
                     "cpuSpeedMhz": 0,
@@ -11668,8 +11773,11 @@
                     "networkInterface": null,
                     "panelGuid": "",
                     "panelVersion": "",
+                    "product": "",
+                    "productVersion": "",
                     "publicIP": null,
                     "resourceScope": "",
+                    "revision": "",
                     "sampleAgeMillis": 125,
                     "swap": null,
                     "tcpCount": 0,
@@ -12119,16 +12227,25 @@
         "tags": [
           "Server"
         ],
-        "summary": "Check whether a newer 3x-ui release is available on GitHub. Optional query parameter channel (\"stable\" or \"dev\") requests release metadata for that specific track without changing this panel’s own setting.",
+        "summary": "Check published ex-ui releases. A failed check returns state unavailable and never proposes installation. Dev builds only display release information.",
         "operationId": "get_panel_api_server_getPanelUpdateInfo",
         "parameters": [
           {
             "name": "channel",
             "in": "query",
             "required": false,
-            "description": "Optional channel selector: \"stable\" or \"dev\". Omit to use this panel’s configured channel.",
+            "description": "stable or rc (includes stable releases). Defaults to the saved notification preference.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "refresh",
+            "in": "query",
+            "required": false,
+            "description": "Bypass the six-hour cache.",
+            "schema": {
+              "type": "boolean"
             }
           }
         ],
@@ -12146,7 +12263,24 @@
                     "msg": {
                       "type": "string"
                     },
-                    "obj": {}
+                    "obj": {
+                      "$ref": "#/components/schemas/PanelUpdateInfo"
+                    }
+                  }
+                },
+                "example": {
+                  "success": true,
+                  "obj": {
+                    "buildDate": "2026-12-30T12:00:00Z",
+                    "channel": "stable",
+                    "currentCommit": "8c08ea60",
+                    "currentVersion": "0.1.0",
+                    "dockerImage": true,
+                    "latestVersion": "0.2.0",
+                    "releaseUrl": "https://github.com/ekho/ex-ui/releases/tag/ex-v0.2.0",
+                    "state": "available",
+                    "updateAvailable": true,
+                    "upstreamVersion": "3.13.5"
                   }
                 }
               }
@@ -12160,7 +12294,7 @@
         "tags": [
           "Server"
         ],
-        "summary": "Report the outcome of the most recently launched panel self-update (see POST updatePanel). Compare the returned runId against the one updatePanel returned to tell this run apart from a stale result.",
+        "summary": "Read the legacy update status file, if present. ex-ui does not start installations through the API.",
         "operationId": "get_panel_api_server_getUpdateStatus",
         "responses": {
           "200": {
@@ -12776,24 +12910,8 @@
         "tags": [
           "Server"
         ],
-        "summary": "Self-update the panel to the latest version. The server restarts on success. Bearer-token callers need admin or node-admin scope.",
+        "summary": "Compatibility endpoint. Always refuses in-place panel installation. Update the host or Docker image manually.",
         "operationId": "post_panel_api_server_updatePanel",
-        "requestBody": {
-          "required": false,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "dev": {
-                    "type": "boolean",
-                    "description": "Override this run's channel. Omit to use the panel's configured channel."
-                  }
-                }
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful response",
@@ -12810,12 +12928,6 @@
                     },
                     "obj": {}
                   }
-                },
-                "example": {
-                  "success": true,
-                  "obj": {
-                    "runId": "1735689600123456789"
-                  }
                 }
               }
             }
@@ -12828,7 +12940,7 @@
         "tags": [
           "Server"
         ],
-        "summary": "Toggle the panel update channel between stable and the rolling per-commit dev release. Only effective on dev builds.",
+        "summary": "Choose whether ex-ui notifications include release candidates.",
         "operationId": "post_panel_api_server_setUpdateChannel",
         "requestBody": {
           "required": true,
@@ -12837,13 +12949,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "dev": {
+                  "rc": {
                     "type": "boolean",
-                    "description": "true = dev channel, false = stable."
+                    "description": "Include release candidates alongside ordinary releases."
                   }
                 },
                 "required": [
-                  "dev"
+                  "rc"
                 ]
               }
             }
@@ -18953,7 +19065,10 @@
                       "parentKey": "",
                       "pinnedCertSha256": "",
                       "port": 2053,
+                      "product": "",
+                      "productVersion": "",
                       "remark": "Primary edge",
+                      "revision": "",
                       "routingError": "",
                       "routingHash": "",
                       "scheme": "https",
@@ -19028,6 +19143,9 @@
                         "onlineCount": 20
                       },
                       "panelVersion": "v3.12.0",
+                      "product": "",
+                      "productVersion": "",
+                      "revision": "",
                       "telemetry": null,
                       "xrayError": "",
                       "xrayState": "running",
@@ -19265,7 +19383,10 @@
                     "parentKey": "",
                     "pinnedCertSha256": "",
                     "port": 2053,
+                    "product": "",
+                    "productVersion": "",
                     "remark": "Primary edge",
+                    "revision": "",
                     "routingError": "",
                     "routingHash": "",
                     "scheme": "https",
@@ -19433,7 +19554,10 @@
                     "parentKey": "",
                     "pinnedCertSha256": "",
                     "port": 2053,
+                    "product": "",
+                    "productVersion": "",
                     "remark": "Primary edge",
+                    "revision": "",
                     "routingError": "",
                     "routingHash": "",
                     "scheme": "https",
@@ -19681,6 +19805,9 @@
                     "latencyMs": 42,
                     "memPct": 45.2,
                     "panelVersion": "v3.x.x",
+                    "product": "",
+                    "productVersion": "",
+                    "revision": "",
                     "status": "online",
                     "unavailableMetrics": [
                       ""
@@ -19860,6 +19987,9 @@
                     "latencyMs": 42,
                     "memPct": 45.2,
                     "panelVersion": "v3.x.x",
+                    "product": "",
+                    "productVersion": "",
+                    "revision": "",
                     "status": "online",
                     "unavailableMetrics": [
                       ""
@@ -19963,26 +20093,8 @@
         "tags": [
           "Nodes"
         ],
-        "summary": "Trigger the official panel self-updater on each given node (downloads the latest release and restarts). Only enabled, online nodes are updated; offline/disabled ones are reported as skipped. Prefer \"channel\": \"preserve\" (keep each node’s live installed track, stable or dev), \"stable\" (explicit stable override for this run), or \"dev\" (explicit dev-latest override for this run); \"channel\" cannot be combined with \"dev\" and requires panel v3.4.1+ or a dev+<commit> build on the target. For legacy callers that omit \"channel\", omitting \"dev\" or passing \"dev\": false/null preserves omission (each node follows its own saved setting), while \"dev\": true requests the dev channel. Returns a per-node result list.",
+        "summary": "Compatibility endpoint. Always refuses remote panel installation without contacting nodes. Update each host manually.",
         "operationId": "post_panel_api_nodes_updatePanel",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              },
-              "example": {
-                "ids": [
-                  1,
-                  2,
-                  3
-                ],
-                "channel": "preserve"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful response",
@@ -19999,22 +20111,6 @@
                     },
                     "obj": {}
                   }
-                },
-                "example": {
-                  "success": true,
-                  "obj": [
-                    {
-                      "id": 1,
-                      "name": "de-1",
-                      "ok": true
-                    },
-                    {
-                      "id": 2,
-                      "name": "fr-1",
-                      "ok": false,
-                      "error": "node is offline"
-                    }
-                  ]
                 }
               }
             }
@@ -26038,7 +26134,10 @@
                   "parentKey": "",
                   "pinnedCertSha256": "",
                   "port": 2053,
+                  "product": "",
+                  "productVersion": "",
                   "remark": "Primary edge",
+                  "revision": "",
                   "routingError": "",
                   "routingHash": "",
                   "scheme": "https",

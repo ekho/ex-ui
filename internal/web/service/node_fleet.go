@@ -22,12 +22,15 @@ type NodeFleetCounts struct {
 }
 
 type NodeMasterView struct {
-	Counts       NodeFleetCounts      `json:"counts"`
-	Telemetry    *model.NodeTelemetry `json:"telemetry,omitempty"`
-	XrayVersion  string               `json:"xrayVersion,omitempty" example:"26.1.1"`
-	PanelVersion string               `json:"panelVersion,omitempty" example:"v3.12.0"`
-	XrayState    string               `json:"xrayState,omitempty" example:"running"`
-	XrayError    string               `json:"xrayError,omitempty"`
+	Counts         NodeFleetCounts      `json:"counts"`
+	Telemetry      *model.NodeTelemetry `json:"telemetry,omitempty"`
+	XrayVersion    string               `json:"xrayVersion,omitempty" example:"26.1.1"`
+	PanelVersion   string               `json:"panelVersion,omitempty" example:"v3.12.0"`
+	Product        string               `json:"product,omitempty"`
+	ProductVersion string               `json:"productVersion,omitempty"`
+	Revision       string               `json:"revision,omitempty"`
+	XrayState      string               `json:"xrayState,omitempty" example:"running"`
+	XrayError      string               `json:"xrayError,omitempty"`
 }
 
 type NodeOverview struct {
@@ -45,6 +48,9 @@ func (s *NodeService) GetNodeOverview(local *Status) (*NodeOverview, error) {
 	if len(nodes) > 0 && local != nil {
 		overview.Master.XrayVersion = local.Xray.Version
 		overview.Master.PanelVersion = local.PanelVersion
+		overview.Master.Product = local.Product
+		overview.Master.ProductVersion = local.ProductVersion
+		overview.Master.Revision = local.Revision
 		overview.Master.XrayState = string(local.Xray.State)
 		overview.Master.XrayError = local.Xray.ErrorMsg
 		// Use the same typed projection and availability checks as remote heartbeats.

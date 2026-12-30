@@ -43,7 +43,6 @@ async function chooseStatusFilter(doc: Document, label: string) {
 }
 
 function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
-  const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [now] = useState(Date.now);
   const nodes: NodeRecord[] = [
     {
@@ -54,7 +53,10 @@ function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
       configDirty: false,
       xrayState: 'running',
       xrayVersion: '26.1.1',
-      panelVersion: '3.12.0',
+      panelVersion: '3.13.5',
+      product: 'ex-ui',
+      productVersion: '0.1.0',
+      revision: '0123456789abcdef0123456789abcdef01234567',
       latencyMs: 42,
       lastHeartbeat: Math.floor(now / 1000) - 125,
       scheme: 'https',
@@ -125,17 +127,12 @@ function Fixture({ rtl, heldBack }: { rtl?: boolean; heldBack?: boolean }) {
         <NodeSummary nodes={nodes} fleet={counts} nodesUpdatedAt={now} />
         <NodeList
           nodes={nodes}
-          selectedIds={selectedIds}
-          onSelectionChange={setSelectedIds}
-          latestVersions={{ stable: '3.13.0' }}
           onAdd={noop}
           onMtls={noop}
           onEdit={noop}
           onDelete={noop}
           onProbe={noop}
           onToggleEnable={noop}
-          onUpdateNode={noop}
-          onUpdateSelected={noop}
           onRestart={noop}
         />
       </div>

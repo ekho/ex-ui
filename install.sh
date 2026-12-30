@@ -34,11 +34,11 @@ arch() {
         armv6* | armv6) echo 'armv6' ;;
         armv5* | armv5) echo 'armv5' ;;
         s390x) echo 's390x' ;;
-        *) echo -e "${green}Unsupported CPU architecture! ${plain}" && rm -f "$(realpath "$0")" && exit 1 ;;
+        *) echo "Unsupported CPU architecture!" >&2; return 1 ;;
     esac
 }
 
-echo "Arch: $(arch)"
+arch >/dev/null || exit 1
 
 # Non-interactive mode: triggered explicitly via XUI_NONINTERACTIVE=1, or
 # implicitly when stdin is not a TTY (e.g. `curl ... | bash`, cloud-init).
@@ -2255,24 +2255,14 @@ EOF
     return 0
 }
 
-# Lands a systemd unit file at ${xui_service}/x-ui.service via a temp file +
-# atomic mv, so a failed cp/curl or an interrupted mv never leaves a
-# truncated unit file at the live path -- systemd would then fail to parse
-# it on the next daemon-reload/start. Same pattern already used for
-# /usr/bin/x-ui elsewhere in this script. source_is_url picks cp (from a
-# file already extracted from the release tarball) vs curl (GitHub fallback).
+# Replace the systemd unit atomically from the verified release.
 _install_xui_service_unit() {
     local source="$1"
-    local source_is_url="$2"
     local dest="${xui_service}/x-ui.service"
     local temp_file="${dest}.tmp.$$"
 
     rm -f "$temp_file"
-    if [[ "$source_is_url" == "true" ]]; then
-        curl -fLRo "$temp_file" "$source" > /dev/null 2>&1
-    else
-        cp -f "$source" "$temp_file" > /dev/null 2>&1
-    fi
+    cp -f "$source" "$temp_file" > /dev/null 2>&1
     if [[ $? -ne 0 ]]; then
         rm -f "$temp_file"
         return 1
@@ -2300,24 +2290,79 @@ _install_xui_service_unit() {
 # fails with "Failed to fetch x-ui version"), and falls back to the API.
 resolve_latest_tag() {
     local url tag
-    url=$(curl -sSLI -o /dev/null -w '%{url_effective}' --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://github.com/MHSanaei/3x-ui/releases/latest" 2>/dev/null)
+    url=$(curl -sSLI -o /dev/null -w '%{url_effective}' --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://github.com/ekho/ex-ui/releases/latest" 2>/dev/null)
     tag=${url##*/tag/}
     if [[ "$tag" != "$url" && -n "$tag" && "$tag" != "latest" ]]; then
         echo "$tag"
         return 0
     fi
-    curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/MHSanaei/3x-ui/releases/latest" | sed -nE 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p'
+    curl -Ls --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 "https://api.github.com/repos/ekho/ex-ui/releases/latest" | sed -nE 's/.*"tag_name"[[:space:]]*:[[:space:]]*"([^"]+)".*/\1/p'
 }
 
-# Legacy pinned releases may genuinely lack a checksum. Bound the numeric
-# components before bash arithmetic to avoid accepting overflowing tags.
-is_legacy_checksum_tag() {
-    [[ "$1" =~ ^v?([0-9]{1,6})\.([0-9]{1,6})(\.[0-9]{1,6})?([.-][0-9A-Za-z.-]+)?$ ]] &&
-        (( 10#${BASH_REMATCH[1]} < 3 || (10#${BASH_REMATCH[1]} == 3 && 10#${BASH_REMATCH[2]} < 8) ))
+# Both installers are standalone downloads. Keep release checks identical.
+check_ex_ui_installation() {
+    local version number='(0|[1-9][0-9]*)'
+    local pattern="^ex-ui ${number}[.]${number}[.]${number}(-rc[.]${number}|-dev([+][0-9a-f]+)?)?$"
+    [[ ! -L "$xui_folder" ]] && is_nonempty_regular_file "$xui_folder/x-ui" &&
+        version=$("$xui_folder/x-ui" -v 2>/dev/null) && [[ "$version" =~ $pattern ]] || {
+        echo "This is not a recognized ex-ui installation. Automatic migration from 3x-ui is unsupported." >&2
+        return 1
+    }
+}
+
+check_ex_ui_tag() {
+    local number='(0|[1-9][0-9]*)'
+    local pattern="^ex-v${number}[.]${number}[.]${number}"
+    [[ "$2" == explicit ]] && pattern+="(-rc[.]${number})?"
+    [[ "$1" =~ ${pattern}$ ]] || {
+        echo "Source returned an unexpected x-ui version: $1. Expected ex-vX.Y.Z or an explicitly selected ex-vX.Y.Z-rc.N." >&2
+        return 1
+    }
+}
+
+check_ex_ui_archive() {
+    local dir="$1" tag="$2" version
+    if [[ -L "$dir" || ! -d "$dir" ]] || ! is_nonempty_regular_file "$dir/x-ui" ||
+        ! is_nonempty_regular_file "$dir/x-ui.sh"; then
+        echo "Extracted release must contain a real x-ui directory and nonempty regular x-ui and x-ui.sh files." >&2
+        return 1
+    fi
+    local platform core
+    platform=$(arch) || return 1
+    core="$dir/bin/xray-linux-$platform"
+    if [[ -L "$dir/bin" || ! -d "$dir/bin" ]] || ! is_nonempty_regular_file "$core" || ! chmod +x "$core"; then
+        echo "Invalid bundled Xray: expected a nonempty regular bin/xray-linux-$platform." >&2
+        return 1
+    fi
+    # Xray uses arm32 for all 32-bit ARM variants at runtime.
+    if [[ "$platform" == armv[567] ]]; then
+        if [[ -e "$dir/bin/xray-linux-arm32" || -L "$dir/bin/xray-linux-arm32" ]] ||
+            ! mv "$core" "$dir/bin/xray-linux-arm32"; then
+            echo "Invalid bundled Xray: cannot stage xray-linux-arm32." >&2
+            return 1
+        fi
+    fi
+    if ! chmod +x "$dir/x-ui" || ! version=$("$dir/x-ui" -v 2>/dev/null) || [[ "$version" != "ex-ui ${tag#ex-v}" ]]; then
+        echo "Staged panel does not match $tag." >&2
+        return 1
+    fi
+    case "$release" in
+        alpine) service_file=x-ui.rc ;;
+        ubuntu | debian | armbian) service_file=x-ui.service.debian ;;
+        arch | manjaro | parch) service_file=x-ui.service.arch ;;
+        *) service_file=x-ui.service.rhel ;;
+    esac
+    if [[ "$release" != alpine ]] && is_nonempty_regular_file "$dir/x-ui.service"; then
+        service_file=x-ui.service
+    fi
+    is_nonempty_regular_file "$dir/$service_file" || {
+        echo "Missing or invalid $service_file in the release archive." >&2
+        return 1
+    }
 }
 
 verify_release_checksum() {
-    local url="$1" file="$2" tag="${3:-}" sums="$2.sha256" code expected actual curl_rc=0
+    local url="$1" file="$2" sums="$2.sha256" code expected actual curl_rc=0
     rm -f "${sums}"
     code=$(curl -sL --retry 3 --retry-delay 3 --connect-timeout 15 --max-time 60 -o "${sums}" -w '%{http_code}' "${url}.sha256") || curl_rc=$?
     if [[ "${code}" == "200" ]] && { [[ "$curl_rc" -eq 0 ]] || [[ -s "${sums}" ]]; }; then
@@ -2335,34 +2380,9 @@ verify_release_checksum() {
         fi
     fi
     rm -f "${sums}"
-    if [[ "$curl_rc" -eq 0 && "${code}" == "404" ]] && is_legacy_checksum_tag "${tag}"; then
-        echo -e "${yellow}No checksum published for legacy release ${tag} (pre-v3.8.0), skipping verification${plain}"
-        return 0
-    fi
-    if [[ "${XUI_ALLOW_UNVERIFIED_UPDATE:-}" == "true" ]]; then
-        echo -e "${yellow}Could not verify checksum for $(basename "${file}") (HTTP ${code}, curl exit ${curl_rc}); proceeding because XUI_ALLOW_UNVERIFIED_UPDATE=true${plain}"
-        return 0
-    fi
     rm -f "${file}"
-    echo -e "${red}Failed to verify checksum for $(basename "${file}") (HTTP ${code}, curl exit ${curl_rc}). Set XUI_ALLOW_UNVERIFIED_UPDATE=true to override.${plain}"
+    echo -e "${red}Failed to verify checksum for $(basename "${file}") (HTTP ${code}, curl exit ${curl_rc}).${plain}"
     return 1
-}
-
-# Older tags predate some of these files (x-ui.rc arrived in v2.8.4). Serving
-# main's copy against an old binary is the mismatch this pinning exists to
-# prevent, so probe before anything is stopped or removed and refuse the tag.
-require_repo_files() {
-    local ref="$1" name status
-    shift
-    [[ "${ref}" == "main" ]] && return 0
-    for name in "$@"; do
-        status=$(curl -sIL --retry 3 --connect-timeout 15 -o /dev/null -w '%{http_code}' "https://raw.githubusercontent.com/MHSanaei/3x-ui/${ref}/${name}")
-        if [[ "${status}" != "200" ]]; then
-            echo -e "${red}${name} is not available for ${ref} (HTTP ${status})${plain}"
-            echo -e "${red}Install a release that ships it, or 'dev' for the rolling build. Your existing installation has not been touched.${plain}"
-            exit 1
-        fi
-    done
 }
 
 # Resolve the existing parent and reject relative paths and the filesystem root.
@@ -2421,9 +2441,18 @@ install_x-ui() {
         echo -e "${red}Failed to enter install parent directory: ${install_parent}${plain}"
         exit 1
     }
-    local fail2ban_mode=install
-    if [[ -x "${xui_folder}/x-ui" ]]; then
+    if [[ "${XUI_IN_DOCKER:-}" == true || -f /.dockerenv || -f /run/.containerenv ]]; then
+        echo "Cannot install inside a container. Update the image on the host." >&2
+        exit 1
+    fi
+    local fail2ban_mode=install service_file
+    if [[ -e "$xui_folder" || -L "$xui_folder" ]]; then
+        check_ex_ui_installation || exit 1
         fail2ban_mode=update
+    elif [[ -e "$xui_service/x-ui.service" || -e /etc/init.d/x-ui || -e /usr/bin/x-ui ||
+        -e "${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db" || -e /usr/local/x-ui/x-ui ]]; then
+        echo "Found an existing panel without a recognized ex-ui installation. Automatic migration is unsupported." >&2
+        exit 1
     fi
     local archive
     install_stage=""
@@ -2441,85 +2470,19 @@ install_x-ui() {
     }
     archive="${install_stage}/x-ui-linux-$(arch).tar.gz"
 
-    # Download resources
-    if [ $# == 0 ]; then
+    local tag_version="${1:-}" selection=explicit url
+    if [[ -z "$tag_version" ]]; then
+        selection=stable
         tag_version=$(resolve_latest_tag)
-        if [[ -z "$tag_version" ]]; then
-            echo -e "${red}Failed to fetch x-ui version, it may be due to GitHub API restrictions, please try it later${plain}"
-            exit 1
-        fi
-        if [[ ! "$tag_version" =~ ^v?[0-9]{1,6}\.[0-9]{1,6}(\.[0-9]{1,6})?([.-][0-9A-Za-z.-]+)?$ ]]; then
-            echo -e "${red}GitHub API returned an unexpected x-ui version: ${tag_version}${plain}"
-            exit 1
-        fi
-        echo -e "Got x-ui latest version: ${tag_version}, beginning the installation..."
-        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o "${archive}" "https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Downloading x-ui failed, please be sure that your server can access GitHub ${plain}"
-            exit 1
-        fi
-        if [[ ! -s "${archive}" ]]; then
-            rm -f "${archive}"
-            echo -e "${red}Downloaded x-ui release archive is empty${plain}"
-            exit 1
-        fi
-        verify_release_checksum "https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz" "${archive}" "latest" || exit 1
-    else
-        tag_version=$1
-        # The rolling dev channel ships under a fixed, non-semver tag that is
-        # force-moved to the latest main commit on every push. Accept `dev` as a
-        # convenient alias and skip the numeric floor check for it.
-        if [[ "$tag_version" == "dev" || "$tag_version" == "dev-latest" ]]; then
-            tag_version="dev-latest"
-            echo -e "${yellow}Installing the rolling dev build (tag: dev-latest). This is a per-commit pre-release, not a stable version.${plain}"
-        else
-            tag_version_numeric=${tag_version#v}
-            min_version="2.3.5"
-
-            if [[ "$(printf '%s\n' "$min_version" "$tag_version_numeric" | sort -V | head -n1)" != "$min_version" ]]; then
-                echo -e "${red}Please use a newer version (at least v2.3.5). Exiting installation.${plain}"
-                exit 1
-            fi
-        fi
-
-        url="https://github.com/MHSanaei/3x-ui/releases/download/${tag_version}/x-ui-linux-$(arch).tar.gz"
-        echo -e "Beginning to install x-ui ${tag_version}"
-        curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o "${archive}" "${url}"
-        if [[ $? -ne 0 ]]; then
-            echo -e "${red}Download x-ui ${tag_version} failed, please check if the version exists ${plain}"
-            exit 1
-        fi
-        if [[ ! -s "${archive}" ]]; then
-            rm -f "${archive}"
-            echo -e "${red}Downloaded x-ui release archive is empty${plain}"
-            exit 1
-        fi
-        verify_release_checksum "${url}" "${archive}" "${tag_version}" || exit 1
     fi
-    # x-ui.sh, x-ui.rc and the unit files must come from the same release as
-    # the binary; only the rolling dev build tracks main.
-    local script_ref="${tag_version}"
-    if [[ "${tag_version}" == "dev-latest" ]]; then
-        script_ref="main"
-    fi
-    # The unit files are only fetched when the release tarball lacks them, so
-    # they are checked at that point instead of here.
-    local required_files=("x-ui.sh")
-    [[ $release == "alpine" ]] && required_files+=("x-ui.rc")
-    require_repo_files "${script_ref}" "${required_files[@]}"
-    xui_script_temp="/usr/bin/x-ui-temp.$$"
-    rm -f "${xui_script_temp}"
-    curl -fLRo "${xui_script_temp}" "https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.sh"
-    if [[ $? -ne 0 ]]; then
-        rm -f "${xui_script_temp}" "${archive}"
-        echo -e "${red}Failed to download x-ui.sh${plain}"
+    check_ex_ui_tag "$tag_version" "$selection" || exit 1
+    url="https://github.com/ekho/ex-ui/releases/download/$tag_version/${archive##*/}"
+    echo "Beginning to install ex-ui $tag_version..."
+    if ! curl -fLR --retry 5 --retry-delay 3 --connect-timeout 15 --speed-limit 1 --speed-time 300 -o "$archive" "$url" || [[ ! -s "$archive" ]]; then
+        echo "Failed to download native ex-ui archive $url. No changes made." >&2
         exit 1
     fi
-    if ! is_nonempty_regular_file "${xui_script_temp}"; then
-        rm -f "${xui_script_temp}" "${archive}"
-        echo -e "${red}Downloaded x-ui.sh is empty${plain}"
-        exit 1
-    fi
+    verify_release_checksum "$url" "$archive" || exit 1
 
     # Extract and verify the release archive in a staging directory BEFORE
     # stopping or removing any existing installation, so a corrupt tarball
@@ -2530,11 +2493,8 @@ install_x-ui() {
         exit 1
     fi
     rm -f "${archive}"
-    if [[ -L "${install_stage}/x-ui" || ! -d "${install_stage}/x-ui" ]] ||
-        ! is_nonempty_regular_file "${install_stage}/x-ui/x-ui"; then
-        echo -e "${red}Extracted release must contain a real x-ui directory and a nonempty regular x-ui binary -- the previous installation was left untouched${plain}"
-        exit 1
-    fi
+    check_ex_ui_archive "$install_stage/x-ui" "$tag_version" || exit 1
+    install_base || { echo "Dependency installation failed." >&2; exit 1; }
 
     # Stop x-ui service and remove old resources
     if [[ -e "${xui_folder}/" ]]; then
@@ -2620,18 +2580,12 @@ install_x-ui() {
         chmod +x x-ui.sh
     fi
 
-    # Check the system's architecture and rename the file accordingly.
-    # The panel binary maps GOARCH=arm to "arm32" (internal/xray/process.go),
-    # so the Xray binary must be named xray-linux-arm32; mtg keeps plain "arm".
-    if [[ $(arch) == "armv5" || $(arch) == "armv6" || $(arch) == "armv7" ]]; then
-        mv bin/xray-linux-$(arch) bin/xray-linux-arm32
-        chmod +x bin/xray-linux-arm32
+    if [[ $(arch) == armv[567] ]]; then
         if [[ -f bin/mtg-linux-$(arch) ]]; then
             mv bin/mtg-linux-$(arch) bin/mtg-linux-arm
             chmod +x bin/mtg-linux-arm
         fi
     fi
-    chmod +x x-ui bin/xray-linux-$(arch)
     if [[ -f bin/mtg-linux-arm ]]; then
         chmod +x bin/mtg-linux-arm
     elif [[ -f bin/mtg-linux-$(arch) ]]; then
@@ -2682,9 +2636,9 @@ install_x-ui() {
     rm -f bin/tuic-server bin/tuic-server-* > /dev/null 2>&1 || true
     rm -rf bin/tuic > /dev/null 2>&1 || true
 
-    # Update x-ui cli and se set permission
-    mv -f "${xui_script_temp}" /usr/bin/x-ui
-    if [[ $? -ne 0 ]]; then
+    xui_script_temp="/usr/bin/x-ui-temp.$$"
+    rm -f "$xui_script_temp"
+    if ! cp -f x-ui.sh "$xui_script_temp" || ! mv -f "$xui_script_temp" /usr/bin/x-ui; then
         rm -f "${xui_script_temp}"
         echo -e "${red}Failed to install x-ui.sh${plain}"
         exit 1
@@ -2721,17 +2675,7 @@ install_x-ui() {
     if [[ $release == "alpine" ]]; then
         xui_rc_temp="/etc/init.d/x-ui.tmp.$$"
         rm -f "${xui_rc_temp}"
-        curl -fLRo "${xui_rc_temp}" "https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.rc"
-        if [[ $? -ne 0 ]]; then
-            rm -f "${xui_rc_temp}"
-            echo -e "${red}Failed to download x-ui.rc${plain}"
-            exit 1
-        fi
-        if [[ ! -s "${xui_rc_temp}" ]]; then
-            rm -f "${xui_rc_temp}"
-            echo -e "${red}Downloaded x-ui.rc is empty${plain}"
-            exit 1
-        fi
+        cp -f "$service_file" "$xui_rc_temp" || exit 1
         mv -f "${xui_rc_temp}" /etc/init.d/x-ui
         if [[ $? -ne 0 ]]; then
             rm -f "${xui_rc_temp}"
@@ -2744,67 +2688,7 @@ install_x-ui() {
         rc-service x-ui restart
     else
         # Install systemd service file
-        service_installed=false
-
-        if [ -f "x-ui.service" ]; then
-            echo -e "${green}Found x-ui.service in extracted files, installing...${plain}"
-            if _install_xui_service_unit "x-ui.service" "false"; then
-                service_installed=true
-            fi
-        fi
-
-        if [ "$service_installed" = false ]; then
-            case "${release}" in
-                ubuntu | debian | armbian)
-                    if [ -f "x-ui.service.debian" ]; then
-                        echo -e "${green}Found x-ui.service.debian in extracted files, installing...${plain}"
-                        if _install_xui_service_unit "x-ui.service.debian" "false"; then
-                            service_installed=true
-                        fi
-                    fi
-                    ;;
-                arch | manjaro | parch)
-                    if [ -f "x-ui.service.arch" ]; then
-                        echo -e "${green}Found x-ui.service.arch in extracted files, installing...${plain}"
-                        if _install_xui_service_unit "x-ui.service.arch" "false"; then
-                            service_installed=true
-                        fi
-                    fi
-                    ;;
-                *)
-                    if [ -f "x-ui.service.rhel" ]; then
-                        echo -e "${green}Found x-ui.service.rhel in extracted files, installing...${plain}"
-                        if _install_xui_service_unit "x-ui.service.rhel" "false"; then
-                            service_installed=true
-                        fi
-                    fi
-                    ;;
-            esac
-        fi
-
-        # If service file not found in tar.gz, download from GitHub
-        if [ "$service_installed" = false ]; then
-            echo -e "${yellow}Service files not found in tar.gz, downloading from GitHub...${plain}"
-            case "${release}" in
-                ubuntu | debian | armbian)
-                    service_unit_url="https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.service.debian"
-                    ;;
-                arch | manjaro | parch)
-                    service_unit_url="https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.service.arch"
-                    ;;
-                *)
-                    service_unit_url="https://raw.githubusercontent.com/MHSanaei/3x-ui/${script_ref}/x-ui.service.rhel"
-                    ;;
-            esac
-
-            if ! _install_xui_service_unit "$service_unit_url" "true"; then
-                echo -e "${red}Failed to install x-ui.service from GitHub (${script_ref}) -- the release tarball did not ship one either${plain}"
-                exit 1
-            fi
-            service_installed=true
-        fi
-
-        if [ "$service_installed" = true ]; then
+        if _install_xui_service_unit "$service_file"; then
             echo -e "${green}Setting up systemd unit...${plain}"
             chown root:root ${xui_service}/x-ui.service > /dev/null 2>&1
             chmod 644 ${xui_service}/x-ui.service > /dev/null 2>&1
@@ -2833,12 +2717,11 @@ install_x-ui() {
 │  ${blue}x-ui log${plain}          - Check logs                       │
 │  ${blue}x-ui banlog${plain}       - Check Fail2ban ban logs          │
 │  ${blue}x-ui update${plain}       - Update                           │
-│  ${blue}x-ui legacy${plain}       - Legacy version                   │
+│  ${blue}x-ui legacy${plain}       - Select ex-ui release             │
 │  ${blue}x-ui install${plain}      - Install                          │
 │  ${blue}x-ui uninstall${plain}    - Uninstall                        │
 └───────────────────────────────────────────────────────┘"
 }
 
 echo -e "${green}Running...${plain}"
-install_base
-install_x-ui $1
+install_x-ui "$@"

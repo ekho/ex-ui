@@ -7,7 +7,7 @@ import {
   ArrowUpOutlined,
   AreaChartOutlined,
   BarsOutlined,
-  CloudDownloadOutlined,
+  BellOutlined,
   CloudServerOutlined,
   ControlOutlined,
   FileTextOutlined,
@@ -199,13 +199,13 @@ export default function OverviewActionBar({
         <Tag
           className="ov-update-tag"
           color="warning"
-          icon={<CloudDownloadOutlined aria-hidden />}
+          icon={<BellOutlined aria-hidden />}
           role="button"
           tabIndex={0}
           onClick={onOpenPanelUpdate}
           onKeyDown={activateOnKey(onOpenPanelUpdate)}
         >
-          {`${t('update')} ${formatPanelVersion(latestVersion)}`}
+          {`${t('pages.index.panelAvailable')} ${formatPanelVersion(latestVersion)}`}
         </Tag>
       ) : (
         <Tooltip title={t('pages.index.updatePanel')}>

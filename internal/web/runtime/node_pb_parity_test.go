@@ -482,6 +482,7 @@ func TestNodePBRemainingContractsParity(t *testing.T) {
 		{
 			Guid: "child-1", ParentGuid: "parent-1", Name: "sub-node", Address: "10.0.0.2",
 			Scheme: "https", Port: 2053, Status: "online", LastHeartbeat: 1700000000, LatencyMs: 12,
+			Product: "ex-ui", ProductVersion: "0.1.0", Revision: "1234abcd",
 			PanelVersion: "3.9.0", XrayVersion: "25.10.31", XrayState: "running", Enabled: &enabled, BasePath: "/panel/",
 			Telemetry: &model.NodeTelemetry{
 				SampledAt: 1700000000000, SampleAgeMillis: &age, ResourceScope: "host",

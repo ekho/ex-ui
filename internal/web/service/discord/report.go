@@ -124,7 +124,7 @@ func (s *DiscordService) BuildReport(ctx context.Context, server ServerProvider,
 
 	fields := []EmbedField{
 		{Name: tr("host"), Value: hostname, Inline: true},
-		{Name: tr("discord.fields.panelVersion"), Value: config.GetPanelVersion(), Inline: true},
+		{Name: tr("discord.fields.panelVersion"), Value: config.ProductName + " " + config.GetProductVersion(), Inline: true},
 		{Name: tr("discord.fields.xrayCore"), Value: fmt.Sprintf("%s (%s)", status.Xray.Version, status.Xray.State), Inline: true},
 		{Name: tr("pages.index.uptime"), Value: uptimeStr, Inline: true},
 		{Name: tr("discord.fields.systemLoad"), Value: loadStr, Inline: true},

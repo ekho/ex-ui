@@ -166,6 +166,7 @@ func fixtureCoreFor(t *testing.T, bin string) string {
 		return ""
 	}
 	for _, older := range []struct{ panel, core string }{
+		{"XUI_NODE_E2E_UPSTREAM_BINARY", "XUI_NODE_E2E_UPSTREAM_XRAY_BINARY"},
 		{"XUI_NODE_E2E_OLD_BINARY", "XUI_NODE_E2E_OLD_XRAY_BINARY"},
 		{"XUI_NODE_E2E_PRE_UPGRADE_BINARY", "XUI_NODE_E2E_PRE_UPGRADE_XRAY_BINARY"},
 	} {

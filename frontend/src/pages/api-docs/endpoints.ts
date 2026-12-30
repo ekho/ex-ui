@@ -1010,22 +1010,30 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/panel/api/server/getPanelUpdateInfo',
         summary:
-          'Check whether a newer 3x-ui release is available on GitHub. Optional query parameter channel ("stable" or "dev") requests release metadata for that specific track without changing this panel’s own setting.',
+          'Check published ex-ui releases. A failed check returns state unavailable and never proposes installation. Dev builds only display release information.',
         params: [
           {
             name: 'channel',
             in: 'query',
             type: 'string',
             optional: true,
-            desc: 'Optional channel selector: "stable" or "dev". Omit to use this panel’s configured channel.',
+            desc: 'stable or rc (includes stable releases). Defaults to the saved notification preference.',
+          },
+          {
+            name: 'refresh',
+            in: 'query',
+            type: 'boolean',
+            optional: true,
+            desc: 'Bypass the six-hour cache.',
           },
         ],
+        responseSchema: 'PanelUpdateInfo',
       },
       {
         method: 'GET',
         path: '/panel/api/server/getUpdateStatus',
         summary:
-          'Report the outcome of the most recently launched panel self-update (see POST updatePanel). Compare the returned runId against the one updatePanel returned to tell this run apart from a stale result.',
+          'Read the legacy update status file, if present. ex-ui does not start installations through the API.',
         responseSchema: 'PanelUpdateStatus',
       },
       {
@@ -1143,32 +1151,21 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/server/updatePanel',
         summary:
-          'Self-update the panel to the latest version. The server restarts on success. Bearer-token callers need admin or node-admin scope.',
-        params: [
-          {
-            name: 'dev',
-            in: 'body (form)',
-            type: 'boolean',
-            desc: "Override this run's channel. Omit to use the panel's configured channel.",
-            optional: true,
-          },
-        ],
-        response: '{\n  "success": true,\n  "obj": {\n    "runId": "1735689600123456789"\n  }\n}',
+          'Compatibility endpoint. Always refuses in-place panel installation. Update the host or Docker image manually.',
       },
       {
         method: 'POST',
         path: '/panel/api/server/setUpdateChannel',
-        summary:
-          'Toggle the panel update channel between stable and the rolling per-commit dev release. Only effective on dev builds.',
+        summary: 'Choose whether ex-ui notifications include release candidates.',
         params: [
           {
-            name: 'dev',
+            name: 'rc',
             in: 'body (form)',
             type: 'boolean',
-            desc: 'true = dev channel, false = stable.',
+            desc: 'Include release candidates alongside ordinary releases.',
           },
         ],
-        body: 'dev=true',
+        body: 'rc=true',
       },
       {
         method: 'POST',
@@ -2972,10 +2969,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/nodes/updatePanel',
         summary:
-          'Trigger the official panel self-updater on each given node (downloads the latest release and restarts). Only enabled, online nodes are updated; offline/disabled ones are reported as skipped. Prefer "channel": "preserve" (keep each node’s live installed track, stable or dev), "stable" (explicit stable override for this run), or "dev" (explicit dev-latest override for this run); "channel" cannot be combined with "dev" and requires panel v3.4.1+ or a dev+<commit> build on the target. For legacy callers that omit "channel", omitting "dev" or passing "dev": false/null preserves omission (each node follows its own saved setting), while "dev": true requests the dev channel. Returns a per-node result list.',
-        body: '{\n  "ids": [1, 2, 3],\n  "channel": "preserve"\n}',
-        response:
-          '{\n  "success": true,\n  "obj": [\n    { "id": 1, "name": "de-1", "ok": true },\n    { "id": 2, "name": "fr-1", "ok": false, "error": "node is offline" }\n  ]\n}',
+          'Compatibility endpoint. Always refuses remote panel installation without contacting nodes. Update each host manually.',
       },
       {
         method: 'GET',

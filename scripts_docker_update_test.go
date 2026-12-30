@@ -46,12 +46,12 @@ update_x-ui() { echo "update started"; }
 		{"official image with stale systemd unit", "ubuntu", "systemd/x-ui.service", ".dockerenv", "true", "docker compose pull", 2},
 		{"dockerenv marker without a unit", "alpine", "", ".dockerenv", "", "docker compose pull", 2},
 		{"containerenv marker without a unit", "ubuntu", "", ".containerenv", "", "docker compose pull", 2},
-		{"init-bearing container with dockerenv and systemd unit", "ubuntu", "systemd/x-ui.service", ".dockerenv", "", "packages installed\nupdate started\n", 0},
-		{"init-bearing container with containerenv and alpine unit", "alpine", "init.d/x-ui", ".containerenv", "", "packages installed\nupdate started\n", 0},
+		{"container with stale systemd unit", "ubuntu", "systemd/x-ui.service", ".dockerenv", "", "docker compose pull", 2},
+		{"container with stale alpine unit", "alpine", "init.d/x-ui", ".containerenv", "", "docker compose pull", 2},
 		{"alpine host without a unit", "alpine", "", "", "", "ERROR: x-ui service unit not installed.", 2},
 		{"systemd host without a unit", "ubuntu", "", "", "", "ERROR: x-ui service unit not installed.", 2},
-		{"alpine install", "alpine", "init.d/x-ui", "", "", "packages installed\nupdate started\n", 0},
-		{"systemd install", "ubuntu", "systemd/x-ui.service", "", "", "packages installed\nupdate started\n", 0},
+		{"alpine install", "alpine", "init.d/x-ui", "", "", "update started\n", 0},
+		{"systemd install", "ubuntu", "systemd/x-ui.service", "", "", "update started\n", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -102,28 +102,40 @@ func TestMenuRefusesInPlaceUpdateInDockerImage(t *testing.T) {
 	if strings.Contains(string(source), "\nrefuse_update_in_docker_image() {\n") {
 		guard = scriptFunction(t, "x-ui.sh", "refuse_update_in_docker_image")
 	}
-	for _, fn := range []string{"update", "update_dev", "legacy_version"} {
+	for _, fn := range []string{"install_panel", "update", "legacy_version"} {
 		t.Run(fn, func(t *testing.T) {
 			driver := `red= plain=
 LOGE() { echo "$*"; }
 LOGI() { echo "$*"; }
 confirm() { return 0; }
 before_show_menu() { :; }
-curl() { printf 'echo "script ran"\n'; }
-` + guard + scriptFunction(t, "x-ui.sh", fn) + fn + " 0\n"
+curl() {
+    [[ "$2" == https://raw.githubusercontent.com/ekho/ex-ui/main/"$TEST_SCRIPT" ]] || return 1
+    printf 'echo "script ran $1"\n' > "$4"
+    [[ "$TEST_MODE" != "interrupted" ]]
+}
+` + guard + scriptFunction(t, "x-ui.sh", "run_ex_ui_installer") + scriptFunction(t, "x-ui.sh", fn) + fn + " 0\n"
+			script, success := "update.sh", "script ran"
+			if fn == "install_panel" {
+				script = "install.sh"
+			}
+			if fn == "legacy_version" {
+				success = "script ran ex-v0.2.0-rc.1"
+			}
 			for _, tc := range []struct {
 				name, inDocker, want, reject string
 				wantFail                     bool
 			}{
 				{"image", "true", "docker compose pull", "script ran", true},
-				{"host", "", "script ran", "docker compose pull", false},
+				{"host", "", success, "docker compose pull", false},
+				{"interrupted", "", "Failed to fetch ex-ui", "script ran", true},
 			} {
 				t.Run(tc.name, func(t *testing.T) {
 					ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
 					defer cancel()
 					cmd := exec.CommandContext(ctx, bash, "-c", driver)
-					cmd.Stdin = strings.NewReader("2.4.0\n")
-					cmd.Env = append(filterEnv(os.Environ(), "XUI_"), "XUI_IN_DOCKER="+tc.inDocker)
+					cmd.Stdin = strings.NewReader("ex-v0.2.0-rc.1\n")
+					cmd.Env = append(filterEnv(os.Environ(), "XUI_"), "XUI_IN_DOCKER="+tc.inDocker, "TEST_SCRIPT="+script, "TEST_MODE="+tc.name)
 					out, err := cmd.CombinedOutput()
 					if !strings.Contains(string(out), tc.want) || strings.Contains(string(out), tc.reject) {
 						t.Fatalf("want %q and not %q in:\n%s", tc.want, tc.reject, out)

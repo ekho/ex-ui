@@ -1014,13 +1014,16 @@ type Node struct {
 	Status        string `json:"status" gorm:"default:unknown" example:"online"` // online|offline|unknown
 	LastHeartbeat int64  `json:"lastHeartbeat" example:"1700000000"`             // unix seconds, 0 = never
 	// LastProbeAt is the last probe, answered or not; a build that does not know it leaves it behind LastHeartbeat.
-	LastProbeAt  int64   `json:"-" gorm:"column:last_probe_at;not null;default:0"`
-	LatencyMs    int     `json:"latencyMs" example:"42"`
-	XrayVersion  string  `json:"xrayVersion" example:"25.10.31"`
-	PanelVersion string  `json:"panelVersion" gorm:"column:panel_version" example:"v3.x.x"`
-	CpuPct       float64 `json:"cpuPct" example:"23.5"`
-	MemPct       float64 `json:"memPct" example:"45.1"`
-	UptimeSecs   uint64  `json:"uptimeSecs" example:"86400"`
+	LastProbeAt    int64   `json:"-" gorm:"column:last_probe_at;not null;default:0"`
+	LatencyMs      int     `json:"latencyMs" example:"42"`
+	XrayVersion    string  `json:"xrayVersion" example:"25.10.31"`
+	PanelVersion   string  `json:"panelVersion" gorm:"column:panel_version" example:"v3.x.x"`
+	Product        string  `json:"product,omitempty"`
+	ProductVersion string  `json:"productVersion,omitempty"`
+	Revision       string  `json:"revision,omitempty"`
+	CpuPct         float64 `json:"cpuPct" example:"23.5"`
+	MemPct         float64 `json:"memPct" example:"45.1"`
+	UptimeSecs     uint64  `json:"uptimeSecs" example:"86400"`
 	// Nil on legacy rows and responses: zero remains a valid measured value.
 	UnavailableMetrics []string       `json:"unavailableMetrics,omitempty" gorm:"serializer:json;column:unavailable_metrics"`
 	Telemetry          *NodeTelemetry `json:"telemetry,omitempty" gorm:"serializer:json;type:text"`
@@ -1084,17 +1087,20 @@ type Node struct {
 // computed by the consuming master from its own per-GUID data, never trusted
 // from the child, so this carries identity/health only.
 type NodeSummary struct {
-	Guid          string `json:"guid"`
-	ParentGuid    string `json:"parentGuid"`
-	Name          string `json:"name"`
-	Address       string `json:"address"`
-	Scheme        string `json:"scheme"`
-	Port          int    `json:"port"`
-	Status        string `json:"status"`
-	LastHeartbeat int64  `json:"lastHeartbeat"`
-	LatencyMs     int    `json:"latencyMs"`
-	PanelVersion  string `json:"panelVersion"`
-	XrayVersion   string `json:"xrayVersion"`
+	Guid           string `json:"guid"`
+	ParentGuid     string `json:"parentGuid"`
+	Name           string `json:"name"`
+	Address        string `json:"address"`
+	Scheme         string `json:"scheme"`
+	Port           int    `json:"port"`
+	Status         string `json:"status"`
+	LastHeartbeat  int64  `json:"lastHeartbeat"`
+	LatencyMs      int    `json:"latencyMs"`
+	PanelVersion   string `json:"panelVersion"`
+	Product        string `json:"product,omitempty"`
+	ProductVersion string `json:"productVersion,omitempty"`
+	Revision       string `json:"revision,omitempty"`
+	XrayVersion    string `json:"xrayVersion"`
 	// XrayState/XrayError forwarded so masters can surface xray failure on transitive sub-nodes too.
 	XrayState string         `json:"xrayState"`
 	XrayError string         `json:"xrayError,omitempty"`

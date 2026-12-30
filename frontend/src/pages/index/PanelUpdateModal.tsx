@@ -1,218 +1,117 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Modal, Switch, Tag } from 'antd';
-import { CloudDownloadOutlined } from '@ant-design/icons';
+import { Alert, Button, Descriptions, Modal, Switch } from 'antd';
+import { ReloadOutlined } from '@ant-design/icons';
 
-import { HttpUtil, PromiseUtil } from '@/utils';
+import type { Status } from '@/models/status';
 import { formatPanelVersion } from '@/lib/panel-version';
-import type { PanelUpdateStatus } from '@/generated/types';
+import type { PanelUpdateInfo } from '@/api/queries/usePanelUpdateInfo';
 import './VersionModal.css';
-
-type UpdateOutcome = 'success' | 'failed' | 'timeout';
-
-export interface PanelUpdateInfo {
-  channel?: string;
-  currentVersion: string;
-  latestVersion: string;
-  currentCommit?: string;
-  latestCommit?: string;
-  updateAvailable: boolean;
-  dockerImage?: boolean;
-}
-
-interface BusyEvent {
-  busy: boolean;
-  tip?: string;
-}
 
 interface PanelUpdateModalProps {
   open: boolean;
-  info: PanelUpdateInfo;
-  devChannelEnable?: boolean;
-  onChannelChange?: (dev: boolean) => void | Promise<void>;
+  info?: PanelUpdateInfo | null;
+  checking?: boolean;
+  status: Status;
+  onCheck: (rc?: boolean) => void;
   onClose: () => void;
-  onBusy: (e: BusyEvent) => void;
 }
+
+const stateKeys = {
+  current: 'pages.index.panelUpToDate',
+  available: 'pages.index.panelAvailable',
+  ahead: 'pages.index.panelAhead',
+  empty: 'pages.index.panelEmpty',
+  unavailable: 'pages.index.panelUnavailable',
+  dev: 'pages.index.panelDev',
+} as const;
 
 export default function PanelUpdateModal({
   open,
   info,
-  devChannelEnable,
-  onChannelChange,
+  checking,
+  status,
+  onCheck,
   onClose,
-  onBusy,
 }: PanelUpdateModalProps) {
   const { t } = useTranslation();
-  const [modal, contextHolder] = Modal.useModal();
-  const [channelBusy, setChannelBusy] = useState(false);
-
-  const isDev = info.channel === 'dev';
-  const isDockerImage = info.dockerImage === true;
-
-  async function pollUpdateStatus(expectedRunId: string): Promise<UpdateOutcome> {
-    await PromiseUtil.sleep(5000);
-    const deadline = Date.now() + 90_000;
-    while (Date.now() < deadline) {
-      try {
-        const msg = await HttpUtil.get<PanelUpdateStatus>(
-          '/panel/api/server/getUpdateStatus',
-          undefined,
-          { silent: true, timeout: 2000 },
-        );
-        const status = msg?.obj ?? undefined;
-        if (status?.runId === expectedRunId) {
-          if (status.state === 'success') return 'success';
-          if (status.state === 'failed') return 'failed';
-        }
-      } catch {
-        /* still restarting */
-      }
-      await PromiseUtil.sleep(2000);
-    }
-    return 'timeout';
-  }
-
-  async function handleChannel(checked: boolean) {
-    if (!onChannelChange) return;
-    setChannelBusy(true);
-    try {
-      await onChannelChange(checked);
-    } finally {
-      setChannelBusy(false);
-    }
-  }
-
-  async function runPanelUpdate() {
-    const baseTip = t('pages.index.dontRefresh');
-    const tip = info.latestVersion ? `${baseTip} (${info.latestVersion})` : baseTip;
-    onClose();
-    onBusy({ busy: true, tip });
-    const result = await HttpUtil.post<{ runId: string }>('/panel/api/server/updatePanel');
-    if (!result?.success) {
-      onBusy({ busy: false });
-      return;
-    }
-    const outcome = await pollUpdateStatus(result.obj?.runId ?? '');
-    onBusy({ busy: false });
-    if (outcome === 'success') {
-      await PromiseUtil.sleep(800);
-      window.location.reload();
-      return;
-    }
-    modal[outcome === 'failed' ? 'error' : 'warning']({
-      title: t(
-        outcome === 'failed'
-          ? 'pages.index.panelUpdateFailedTitle'
-          : 'pages.index.panelUpdateUnknownTitle',
-      ),
-      content: t(
-        outcome === 'failed'
-          ? 'pages.index.panelUpdateFailedDesc'
-          : 'pages.index.panelUpdateUnknownDesc',
-      ),
-      okText: t('refresh'),
-      onOk: () => window.location.reload(),
-    });
-  }
-
-  function updatePanel() {
-    if (isDockerImage) return;
-    modal.confirm({
-      title: t('pages.index.panelUpdateDialog'),
-      content: t('pages.index.panelUpdateDialogDesc').replace(
-        '#version#',
-        info.latestVersion || '',
-      ),
-      okText: t('confirm'),
-      cancelText: t('cancel'),
-      onOk: () => {
-        void runPanelUpdate();
-      },
-    });
-  }
-
+  const upstreamVersion = status.panelVersion || info?.upstreamVersion;
+  const revision = status.revision || info?.currentCommit;
+  const buildDate = status.buildDate || info?.buildDate;
+  const state = info?.state ?? 'unavailable';
+  const latest = state !== 'empty' && state !== 'unavailable' && info?.latestVersion;
   return (
-    <>
-      {contextHolder}
-      <Modal open={open} title={t('pages.index.updatePanel')} footer={null} onCancel={onClose}>
-        {isDockerImage ? (
-          <Alert
-            type="info"
-            className="mb-12"
-            title={t('pages.index.panelUpdateDockerNotice')}
-            showIcon
-          />
-        ) : (
-          info.updateAvailable && (
-            <Alert
-              type="warning"
-              className="mb-12"
-              title={t('pages.index.panelUpdateDesc')}
-              showIcon
-            />
-          )
+    <Modal open={open} title={t('pages.index.updatePanel')} footer={null} onCancel={onClose}>
+      <Descriptions size="small" column={1} className="mb-12">
+        <Descriptions.Item label={status.product || 'ex-ui'}>
+          <bdi>
+            {formatPanelVersion(
+              status.productVersion || info?.currentVersion || window.X_UI_CUR_VER,
+            ) || '—'}
+          </bdi>
+        </Descriptions.Item>
+        {upstreamVersion && (
+          <Descriptions.Item label="3x-ui">
+            <bdi>{formatPanelVersion(upstreamVersion)}</bdi>
+          </Descriptions.Item>
         )}
-
-        <div className="version-list">
-          <div className="version-list-item">
-            <span>{t('pages.index.devChannel')}</span>
+        {revision && (
+          <Descriptions.Item label={t('pages.index.currentCommit')}>
+            <bdi style={{ overflowWrap: 'anywhere' }}>{revision}</bdi>
+          </Descriptions.Item>
+        )}
+        {buildDate && (
+          <Descriptions.Item label={t('pages.index.buildDate')}>
+            <bdi>{buildDate}</bdi>
+          </Descriptions.Item>
+        )}
+        <Descriptions.Item label="Xray">
+          <bdi>{formatPanelVersion(status.xray.version) || '—'}</bdi>
+        </Descriptions.Item>
+        {latest && (
+          <Descriptions.Item label={t('pages.index.latestPanelVersion')}>
+            <bdi>{formatPanelVersion(latest)}</bdi>
+          </Descriptions.Item>
+        )}
+        {info && (
+          <Descriptions.Item label={t('pages.index.rcChannel')}>
             <Switch
-              aria-label={t('pages.index.devChannel')}
-              checked={!!devChannelEnable}
-              loading={channelBusy}
-              onChange={handleChannel}
+              aria-label={t('pages.index.rcChannel')}
+              checked={info.channel === 'rc'}
+              disabled={checking}
+              onChange={(rc) => onCheck(rc)}
             />
-          </div>
-        </div>
-
-        {devChannelEnable && (
-          <Alert
-            type="info"
-            className="mb-12"
-            title={t('pages.index.devChannelWarning')}
-            showIcon
-          />
+          </Descriptions.Item>
         )}
-
-        <div className="version-list">
-          <div className="version-list-item">
-            <span>
-              {isDev ? t('pages.index.currentCommit') : t('pages.index.currentPanelVersion')}
-            </span>
-            {isDev ? (
-              <Tag color="green">{info.currentCommit || '?'}</Tag>
-            ) : (
-              <Tag color="green">
-                {formatPanelVersion(window.X_UI_CUR_VER || info.currentVersion) || '?'}
-              </Tag>
-            )}
-          </div>
-          {info.updateAvailable ? (
-            <div className="version-list-item">
-              <span>
-                {isDev ? t('pages.index.latestCommit') : t('pages.index.latestPanelVersion')}
-              </span>
-              <Tag color="purple">{(isDev ? info.latestCommit : info.latestVersion) || '-'}</Tag>
-            </div>
-          ) : (
-            <div className="version-list-item">
-              <span>{t('pages.index.panelUpToDate')}</span>
-              <Tag color="green">{t('pages.index.panelUpToDate')}</Tag>
-            </div>
+      </Descriptions>
+      <Alert
+        type={state === 'unavailable' && !checking ? 'warning' : 'info'}
+        title={checking ? t('loading') : t(stateKeys[state])}
+        description={
+          info &&
+          t(
+            info.dockerImage
+              ? 'pages.index.panelUpdateDockerNotice'
+              : 'pages.index.panelUpdateDesc',
+          )
+        }
+        showIcon
+      />
+      <div className="actions-row">
+        {latest &&
+          info?.releaseUrl?.startsWith('https://github.com/ekho/ex-ui/releases/tag/ex-v') && (
+            <Button href={info.releaseUrl} target="_blank" rel="noopener noreferrer">
+              {t('pages.index.releaseNotes')}
+            </Button>
           )}
-        </div>
-
-        <div className="actions-row">
-          <Button
-            type="primary"
-            disabled={!info.updateAvailable || isDockerImage}
-            onClick={updatePanel}
-            icon={<CloudDownloadOutlined aria-hidden />}
-          >
-            {t('pages.index.updatePanel')}
-          </Button>
-        </div>
-      </Modal>
-    </>
+        <Button
+          type="primary"
+          icon={<ReloadOutlined aria-hidden />}
+          loading={checking}
+          onClick={() => onCheck()}
+        >
+          {t('refresh')}
+        </Button>
+      </div>
+    </Modal>
   );
 }

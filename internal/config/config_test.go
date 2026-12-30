@@ -5,23 +5,31 @@ import (
 	"testing"
 )
 
-func TestGetPanelVersion(t *testing.T) {
-	orig := buildCommit
-	t.Cleanup(func() { buildCommit = orig })
-
-	buildCommit = ""
-	if got := GetPanelVersion(); got != GetBaseVersion() {
-		t.Fatalf("stable build: GetPanelVersion = %q, want %q", got, GetBaseVersion())
-	}
-
-	buildCommit = "1d1128cf"
-	if got := GetPanelVersion(); got != "dev+1d1128cf" {
-		t.Fatalf("dev build: GetPanelVersion = %q, want %q", got, "dev+1d1128cf")
-	}
-
-	buildCommit = "1d1128cf945c4615efa05cf41ba7fa766e2ee428"
-	if got := GetPanelVersion(); got != "dev+1d1128cf" {
-		t.Fatalf("dev build (full sha): GetPanelVersion = %q, want %q", got, "dev+1d1128cf")
+func TestProductBuildKeepsNumericPanelCompatibility(t *testing.T) {
+	origRelease, origCommit, origVersion := releaseVersion, buildCommit, productVersion
+	t.Cleanup(func() { releaseVersion, buildCommit, productVersion = origRelease, origCommit, origVersion })
+	productVersion = "0.1.0\n"
+	for _, tt := range []struct {
+		name, release, revision, want string
+		dev                           bool
+	}{
+		{"source archive", "", "", "0.1.0-dev", true},
+		{"working tree", "", "1d1128cf945c4615efa05cf41ba7fa766e2ee428", "0.1.0-dev+1d1128cf", true},
+		{"uppercase revision remains installable", "", "ABCDEF12", "0.1.0-dev+abcdef12", true},
+		{"invalid revision", "", "unknown", "0.1.0-dev", true},
+		{"tagged build with revision", "0.1.0", "1d1128cf", "0.1.0", false},
+		{"release candidate", "0.2.0-rc.1", "1d1128cf", "0.2.0-rc.1", false},
+		{"malformed release", "0.1.0-rc.01", "1d1128cf", "0.1.0-dev+1d1128cf", true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			releaseVersion, buildCommit = tt.release, tt.revision
+			if got := GetProductVersion(); got != tt.want || IsDevBuild() != tt.dev {
+				t.Fatalf("product = %q dev=%t, want %q dev=%t", got, IsDevBuild(), tt.want, tt.dev)
+			}
+			if got := GetPanelVersion(); got != GetBaseVersion() {
+				t.Fatalf("panel compatibility = %q, want %q", got, GetBaseVersion())
+			}
+		})
 	}
 }
 

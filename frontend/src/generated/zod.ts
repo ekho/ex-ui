@@ -1487,7 +1487,10 @@ export const NodeSchema = z.object({
   parentKey: z.string().optional(),
   pinnedCertSha256: z.string(),
   port: z.number().int().min(1).max(65535),
+  product: z.string().optional(),
+  productVersion: z.string().optional(),
   remark: z.string(),
+  revision: z.string().optional(),
   routingError: z.string(),
   routingHash: z.string(),
   scheme: z.enum(['http', 'https']),
@@ -1548,6 +1551,9 @@ export type NodeInboundTraffic = z.infer<typeof NodeInboundTrafficSchema>;
 export const NodeMasterViewSchema = z.object({
   counts: z.lazy(() => NodeFleetCountsSchema),
   panelVersion: z.string().optional(),
+  product: z.string().optional(),
+  productVersion: z.string().optional(),
+  revision: z.string().optional(),
   telemetry: z.lazy(() => NodeTelemetrySchema).nullable().optional(),
   xrayError: z.string().optional(),
   xrayState: z.string().optional(),
@@ -1729,7 +1735,10 @@ export const NodeViewSchema = z.object({
   parentKey: z.string().optional(),
   pinnedCertSha256: z.string(),
   port: z.number().int(),
+  product: z.string().optional(),
+  productVersion: z.string().optional(),
   remark: z.string(),
+  revision: z.string().optional(),
   routingError: z.string(),
   routingHash: z.string(),
   scheme: z.string(),
@@ -1781,6 +1790,20 @@ export const PanelRestartSchema = z.object({
 });
 export type PanelRestart = z.infer<typeof PanelRestartSchema>;
 
+export const PanelUpdateInfoSchema = z.object({
+  buildDate: z.string(),
+  channel: z.string(),
+  currentCommit: z.string(),
+  currentVersion: z.string(),
+  dockerImage: z.boolean(),
+  latestVersion: z.string(),
+  releaseUrl: z.string(),
+  state: z.string(),
+  updateAvailable: z.boolean(),
+  upstreamVersion: z.string(),
+});
+export type PanelUpdateInfo = z.infer<typeof PanelUpdateInfoSchema>;
+
 export const PanelUpdateStatusSchema = z.object({
   exitCode: z.number().int(),
   finishedAt: z.number().int(),
@@ -1809,6 +1832,9 @@ export const ProbeResultUISchema = z.object({
   latencyMs: z.number().int(),
   memPct: z.number(),
   panelVersion: z.string(),
+  product: z.string().optional(),
+  productVersion: z.string().optional(),
+  revision: z.string().optional(),
   status: z.string(),
   unavailableMetrics: z.array(z.string()).optional(),
   uptimeSecs: z.number().int(),
@@ -1970,6 +1996,7 @@ export type SponsorList = z.infer<typeof SponsorListSchema>;
 export const StatusSchema = z.object({
   amneziawg: z.unknown(),
   appStats: z.unknown(),
+  buildDate: z.string().optional(),
   cpu: z.number(),
   cpuCores: z.number().int(),
   cpuSpeedMhz: z.number(),
@@ -1984,8 +2011,11 @@ export const StatusSchema = z.object({
   networkInterface: z.lazy(() => NetworkTrafficSelectionSchema).nullable().optional(),
   panelGuid: z.string(),
   panelVersion: z.string(),
+  product: z.string().optional(),
+  productVersion: z.string().optional(),
   publicIP: z.unknown(),
   resourceScope: z.string().optional(),
+  revision: z.string().optional(),
   sampleAgeMillis: z.number().int().nullable().optional(),
   swap: z.unknown(),
   tcpCount: z.number().int(),

@@ -59,7 +59,7 @@ function setupSidebarStory(pinned: boolean) {
     const prevVer = window.X_UI_CUR_VER;
     if (pinned) localStorage.setItem('sidebar-pinned', 'true');
     else localStorage.removeItem('sidebar-pinned');
-    window.X_UI_CUR_VER = 'v3.12.0';
+    window.X_UI_CUR_VER = '0.1.0';
 
     const originalFetch = window.fetch;
     window.fetch = (input, init) => {

@@ -5,4 +5,4 @@ package tgbot
 import "github.com/mhsanaei/3x-ui/v3/internal/config"
 
 // panelVersion is the version string the menu shows.
-func panelVersion() string { return config.GetPanelVersion() }
+func panelVersion() string { return config.GetProductVersion() }
