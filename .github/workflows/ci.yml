@@ -81,6 +81,9 @@ jobs:
           persist-credentials: false
       - name: Verify candidate checks and refusal paths
         run: python3 -m unittest discover -s deploy/release -p '*_test.py'
+      - run: bash deploy/release/oras.sh
+      - name: Exercise publication and recovery on loopback only
+        run: python3 -m unittest discover -s deploy/release -p 'test_publish.py'
       - name: Reject tampered downloads
         run: bash deploy/image/test-downloads.sh
       - name: Build and start the local image without publishing
