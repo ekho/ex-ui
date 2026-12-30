@@ -427,41 +427,6 @@ a.sub-row-title:hover {
   width: 100%;
 }
 
-.sub-app-mark {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9px;
-  border: 1px solid var(--ant-color-border-secondary);
-  background: var(--ant-color-primary-bg);
-  color: var(--ant-color-primary);
-  font-weight: 600;
-}
-
-.sub-app-glyph {
-  width: 22px;
-  height: 22px;
-  background: currentColor;
-  -webkit-mask-position: center;
-  mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
-  mask-size: contain;
-}
-
-.sub-app-logo {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 9px;
-  object-fit: cover;
-  box-shadow: 0 0 0 1px var(--ant-color-border-secondary);
-}
-
 .sub-app-name {
   flex: 1;
   min-width: 0;
