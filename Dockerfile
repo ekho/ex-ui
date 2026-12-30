@@ -1,7 +1,7 @@
 # ========================================================
 # Stage: Frontend (Vite)
 # ========================================================
-FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend
+FROM --platform=$BUILDPLATFORM node:26-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS frontend
 WORKDIR /src/frontend
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
@@ -12,16 +12,12 @@ RUN npm run build
 # ========================================================
 # Stage: Builder
 # ========================================================
-FROM golang:1.27-alpine AS builder
+FROM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS builder
 WORKDIR /app
 ARG TARGETARCH
 ARG TARGETVARIANT
 
-RUN apk --no-cache --update add \
-  build-base \
-  gcc \
-  curl \
-  unzip
+RUN --mount=type=bind,source=deploy/image,target=/inputs sh /inputs/install-apk.sh /inputs/builder.apk.lock
 
 COPY . .
 COPY --from=frontend /src/internal/web/dist ./internal/web/dist
@@ -36,20 +32,25 @@ RUN flags="$(sh internal/config/build-flags.sh)" && \
 RUN ./DockerInit.sh "$TARGETARCH" "$TARGETVARIANT"
 
 # ========================================================
-# Stage: Final Image of 3x-ui
+# Stage: Final image of ex-ui
 # ========================================================
-FROM alpine
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+ARG EX_UI_VERSION
+ARG BUILD_COMMIT
+ARG BUILD_DATE
+LABEL org.opencontainers.image.title="ex-ui" \
+      org.opencontainers.image.source="https://github.com/ekho/ex-ui" \
+      org.opencontainers.image.licenses="GPL-3.0-only" \
+      org.opencontainers.image.revision="$BUILD_COMMIT" \
+      org.opencontainers.image.version="${EX_UI_VERSION:-dev}" \
+      org.opencontainers.image.created="$BUILD_DATE" \
+      io.github.ekho.ex-ui.upstream.revision="8557685aa14feee51c69e1668890678bd0292380"
 ENV TZ=Asia/Tehran
 WORKDIR /app
 
-RUN apk add --no-cache --update \
-  ca-certificates \
-  tzdata \
-  fail2ban \
-  bash \
-  curl \
-  openssl
+RUN --mount=type=bind,source=deploy/image,target=/inputs sh /inputs/install-apk.sh /inputs/runtime.apk.lock
 
+COPY LICENSE /app/LICENSE
 COPY --from=builder /app/build/ /app/
 COPY --from=builder /app/DockerEntrypoint.sh /app/
 COPY --from=builder /app/x-ui.sh /usr/bin/x-ui

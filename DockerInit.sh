@@ -1,8 +1,8 @@
 #!/bin/sh
-set -e
+set -eu
 # $1 is Docker's TARGETARCH and $2 its TARGETVARIANT (v6/v7 on arm). The
 # platform names match the release archives and the mtg-multi packages.
-case $1 in
+case ${1:-} in
     amd64 | "")
         PLATFORM="amd64"
         ;;
@@ -11,7 +11,7 @@ case $1 in
         ;;
     arm | arm32 | armv7)
         PLATFORM="armv7"
-        if [ "$2" = "v6" ]; then
+        if [ "${2:-}" = "v6" ]; then
             PLATFORM="armv6"
         fi
         ;;
@@ -26,13 +26,6 @@ case $1 in
         exit 1
         ;;
 esac
-case $PLATFORM in
-    amd64) XRAY_ZIP="64" ;;
-    arm64) XRAY_ZIP="arm64-v8a" ;;
-    armv7) XRAY_ZIP="arm32-v7a" ;;
-    armv6) XRAY_ZIP="arm32-v6" ;;
-    386) XRAY_ZIP="32" ;;
-esac
 # The panel looks binaries up by GOARCH; on arm Xray's is "arm32"
 # (internal/xray/process.go) and mtg's plain "arm", as install.sh renames them.
 case $PLATFORM in
@@ -45,25 +38,44 @@ case $PLATFORM in
         MTG_BIN="mtg-linux-${PLATFORM}"
         ;;
 esac
-MTG_MULTI_VER=$(curl -sfL "https://api.github.com/repos/mhsanaei/mtg-multi/releases/latest" | sed -n 's/.*"tag_name": *"\([^"]*\)".*/\1/p' | head -n 1)
-if [ -z "$MTG_MULTI_VER" ]; then
-    echo "DockerInit: could not resolve the latest mtg-multi release tag" >&2
-    exit 1
-fi
-mkdir -p build/bin
-cd build/bin
-curl -sfLRO "https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-linux-${XRAY_ZIP}.zip"
-unzip "Xray-linux-${XRAY_ZIP}.zip"
-rm -f "Xray-linux-${XRAY_ZIP}.zip" geoip.dat geosite.dat
-mv xray "${XRAY_BIN}"
-# mtg-multi (MTProto sidecar) ships prebuilt release binaries for every target
-# we package, so download and unpack the matching one instead of compiling.
-MTG_PKG="mtg-multi-${MTG_MULTI_VER#v}-linux-${PLATFORM}"
-curl -sfLRO "https://github.com/mhsanaei/mtg-multi/releases/download/${MTG_MULTI_VER}/${MTG_PKG}.tar.gz"
-tar -xzf "${MTG_PKG}.tar.gz"
-mv "${MTG_PKG}/mtg-multi" "${MTG_BIN}"
-rm -rf "${MTG_PKG}" "${MTG_PKG}.tar.gz"
-chmod +x "${MTG_BIN}"
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
-cd ../../
+lock="$(dirname "$0")/deploy/image/downloads.lock"
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+trap 'exit 1' HUP INT TERM
+
+download() {
+    key=$1
+    entry=$(awk -v key="$key" '$1 == key { print $2, $3; n++ } END { if (n != 1) exit 1 }' "$lock") || {
+        echo "DockerInit: missing or duplicate lock entry: $key" >&2
+        exit 1
+    }
+    digest=${entry%% *}
+    url=${entry#* }
+    file=${url##*/}
+    curl -fsSL --retry 3 --proto '=https' -o "$stage/$file" "$url"
+    actual=$(sha256sum "$stage/$file")
+    if [ "${actual%% *}" != "$digest" ]; then
+        echo "DockerInit: SHA256 mismatch: $file" >&2
+        exit 1
+    fi
+}
+
+download "xray-$PLATFORM"
+xray=$file
+download "mtg-$PLATFORM"
+mtg=$file
+download geoip
+download geosite
+
+# Keep the bundled licenses and documentation but use only the pinned geodata.
+mkdir "$stage/bin"
+unzip -q "$stage/$xray" xray LICENSE README.md -d "$stage/bin"
+tar -xzf "$stage/$mtg" -C "$stage/bin"
+mv "$stage/bin/xray" "$stage/bin/$XRAY_BIN"
+mv "$stage/bin/${mtg%.tar.gz}/mtg-multi" "$stage/bin/$MTG_BIN"
+chmod +x "$stage/bin/$XRAY_BIN" "$stage/bin/$MTG_BIN"
+mtg_dir=${mtg%.tar.gz}
+mkdir -p "build/bin/$mtg_dir"
+mv "$stage/bin/$mtg_dir/"* "build/bin/$mtg_dir/"
+rmdir "$stage/bin/$mtg_dir"
+mv "$stage/bin/"* "$stage/geoip.dat" "$stage/geosite.dat" build/bin/
