@@ -3,7 +3,7 @@ import { ArrowRight, CircleDot, GitFork, Tag } from 'lucide-react';
 import { GitHubIcon } from '@/components/icons';
 import { Logo } from '@/components/logo';
 import { Features } from '@/components/home/features';
-import { CloneCommand } from '@/components/home/clone-command';
+import { InstallCommandBuilder } from '@/components/tools/install-command-builder';
 import { i18n } from '@/lib/i18n';
 import { appName, productRepoUrl } from '@/lib/shared';
 import { getSiteMessages, type SiteMessages } from '@/lib/site-i18n';
@@ -53,12 +53,7 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
             </a>
           </div>
 
-          <CloneCommand
-            command={`git clone ${productRepoUrl}.git`}
-            copyLabel={m.copyCommand}
-            copiedLabel={m.copied}
-            className="mt-8 w-full max-w-2xl"
-          />
+          <InstallCommandBuilder compact />
 
           <nav className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-fd-muted-foreground">
             <a

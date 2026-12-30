@@ -1,74 +1,57 @@
-// Pure builders for 3x-ui install commands (script + Docker). No React/DOM.
-
-export type InstallMethod = 'script' | 'docker';
+import { productRepoUrl } from '../shared';
 
 export interface InstallOptions {
-  method: InstallMethod;
-  /** A release tag like `v3.4.1`, or empty/`latest` for the latest release. */
-  version: string;
-  enableFail2ban: boolean;
-  panelPort: string;
-  webBasePath: string;
+  method: 'compose' | 'native';
+  database: 'sqlite' | 'postgres';
+  port: string;
+  commit?: string;
 }
 
-const REPO_RAW = 'https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh';
-const IMAGE = 'ghcr.io/mhsanaei/3x-ui:latest';
+type Result =
+  | { command: string; error?: never }
+  | { command?: never; error: 'invalidPort' | 'invalidCommit' };
 
-function isLatest(version: string): boolean {
-  const v = version.trim().toLowerCase();
-  return v === '' || v === 'latest';
-}
+export function buildInstallCommand({ method, database, port, commit }: InstallOptions): Result {
+  if (commit !== undefined && !/^[0-9a-f]{40}$/i.test(commit)) return { error: 'invalidCommit' };
+  const native = method === 'native';
+  if (!native && (!/^[1-9]\d{0,4}$/.test(port) || Number(port) > 65535))
+    return { error: 'invalidPort' };
 
-/**
- * The one-line script install command. The master install script reads the
- * version as its first argument: empty = latest stable release, a tag like
- * `v3.4.0` = that release, and `dev-latest` = the rolling per-commit dev build.
- */
-export function buildScriptCommand(options: InstallOptions): string {
-  if (isLatest(options.version)) {
-    return `bash <(curl -Ls ${REPO_RAW})`;
+  const steps = ['git clone ' + productRepoUrl + '.git'];
+  if (commit || native) steps.push('cd ex-ui');
+  if (commit) steps.push('git checkout --detach ' + commit);
+
+  if (native) {
+    steps.push(
+      'sudo apt-get update',
+      'sudo apt-get install -y build-essential git curl ca-certificates unzip xz-utils',
+      '(cd frontend && npm ci && npm run build)',
+      'go mod download',
+      'CGO_ENABLED=1 go build -o build/x-ui .',
+      './DockerInit.sh arm64',
+      'cd build',
+      'umask 077',
+      'export XUI_DB_FOLDER="$HOME/ex-ui-data" XUI_LOG_FOLDER="$HOME/ex-ui-logs"',
+      'mkdir -p "$XUI_DB_FOLDER" "$XUI_LOG_FOLDER"',
+      './x-ui',
+    );
+  } else {
+    steps.push(commit ? 'cd deploy/compose' : 'cd ex-ui/deploy/compose');
+    const pg = database === 'postgres';
+    if (pg || port !== '2053') {
+      const env = ['(', '  set -eC', '  umask 077'];
+      if (pg) env.push('  password=$(openssl rand -hex 32) || exit 1');
+      env.push('  {');
+      if (pg)
+        env.push(
+          '    echo COMPOSE_FILE=compose.yaml:compose.postgres.yaml',
+          '    echo "EX_UI_POSTGRES_PASSWORD=$password"',
+        );
+      if (port !== '2053') env.push('    echo EX_UI_PORT=' + port);
+      env.push('  } > .env', ')');
+      steps.push(env.join('\n'));
+    }
+    steps.push('docker compose up -d --build');
   }
-  return `bash <(curl -Ls ${REPO_RAW}) ${options.version.trim()}`;
-}
-
-/** A `docker run` command reflecting the chosen options. */
-export function buildDockerRun(options: InstallOptions): string {
-  const lines = ['docker run -itd'];
-  lines.push(`  -e XRAY_VMESS_AEAD_FORCED=false`);
-  lines.push(`  -e XUI_ENABLE_FAIL2BAN=${options.enableFail2ban ? 'true' : 'false'}`);
-  if (options.panelPort.trim()) lines.push(`  -e XUI_PORT=${options.panelPort.trim()}`);
-  if (options.webBasePath.trim())
-    lines.push(`  -e XUI_INIT_WEB_BASE_PATH=${options.webBasePath.trim()}`);
-  lines.push(`  -v $PWD/db/:/etc/x-ui/`);
-  lines.push(`  -v $PWD/cert/:/root/cert/`);
-  lines.push(`  --network=host`);
-  lines.push(`  --restart=unless-stopped`);
-  lines.push(`  --name 3x-ui`);
-  lines.push(`  ${IMAGE}`);
-  return lines.join(' \\\n');
-}
-
-/** A `docker-compose.yml` reflecting the chosen options. */
-export function buildDockerCompose(options: InstallOptions): string {
-  const env: string[] = [
-    `      XRAY_VMESS_AEAD_FORCED: 'false'`,
-    `      XUI_ENABLE_FAIL2BAN: '${options.enableFail2ban ? 'true' : 'false'}'`,
-  ];
-  if (options.panelPort.trim()) env.push(`      XUI_PORT: '${options.panelPort.trim()}'`);
-  if (options.webBasePath.trim())
-    env.push(`      XUI_INIT_WEB_BASE_PATH: '${options.webBasePath.trim()}'`);
-
-  return [
-    `services:`,
-    `  3x-ui:`,
-    `    image: ${IMAGE}`,
-    `    container_name: 3x-ui`,
-    `    volumes:`,
-    `      - ./db/:/etc/x-ui/`,
-    `      - ./cert/:/root/cert/`,
-    `    environment:`,
-    ...env,
-    `    network_mode: host`,
-    `    restart: unless-stopped`,
-  ].join('\n');
+  return { command: steps.join(' &&\n') };
 }
