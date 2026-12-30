@@ -122,6 +122,8 @@ jobs:
         shell: bash
         run: |
           mkdir results
+          docker run --rm --network none --entrypoint cat ex-ui:checked /lib/apk/db/installed > "results/$ARCH.apk"
+          python3 deploy/release/alpine.py "results/$ARCH.apk" --check-only
           for db in sqlite postgres; do
             bash deploy/release/matrix.sh ex-ui:checked "$ARCH" "$db" | tee "results/$ARCH-$db.log"
           done

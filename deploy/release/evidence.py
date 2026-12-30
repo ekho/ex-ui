@@ -43,7 +43,14 @@ def texts(label, files):
             print('\n---', name, '---')
             print(read().decode('utf-8', 'replace'))
             found = True
-    if not found:
+    if found:
+        return
+    if label.startswith('npm '):
+        key = label.rsplit(' ', 1)[0]
+        if key not in Path(__file__).with_name('npm-notices.txt').read_text().splitlines():
+            raise ValueError(f'missing npm notice for {key}')
+        print('See the supplemental npm notices above.')
+    else:
         print('REVIEW: no notice file detected')
 
 

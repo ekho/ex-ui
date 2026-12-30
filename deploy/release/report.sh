@@ -9,6 +9,10 @@ case "$VERSION" in
     0.*) channel='Experimental. Not promoted to stable.' ;;
     *) channel='Stable release.' ;;
 esac
+changes=$(git log -1 --format=%s "$GITHUB_SHA")
+if [[ $VERSION == 0.1.0-rc.1 ]]; then
+    changes=$(cat ../deploy/release/0.1.0-rc.1.md)
+fi
 cat > RELEASE.md <<NOTES
 # ex-ui $VERSION
 
@@ -16,7 +20,7 @@ $channel
 
 ## Changes
 
-$(git log -1 --format=%s "$GITHUB_SHA")
+$changes
 
 [Changes at the selected revision](https://github.com/ekho/ex-ui/commits/$GITHUB_SHA/)
  · [Source tree](https://github.com/ekho/ex-ui/tree/$GITHUB_SHA)
@@ -32,6 +36,10 @@ Upgrade the master first and then one node at a time. If validation fails, stop 
 panels, preserve the failed state, restore the complete matching backup to clean
 storage and restart the previous image digests. Reconcile later writes first.
 [Upgrade guide](https://github.com/ekho/ex-ui/blob/$GITHUB_SHA/deploy/compose/README.md).
+
+This is an independent fork of [3x-ui](https://github.com/MHSanaei/3x-ui).
+Modified by ex-ui contributors on $(git log -1 --format=%as "$GITHUB_SHA").
+Distributed under GPLv3, without warranty. See the [license](https://github.com/ekho/ex-ui/blob/$GITHUB_SHA/LICENSE).
 
 The release assets include corresponding source and build instructions (source.tar.gz),
 THIRD_PARTY_NOTICES, per-platform SBOMs and provenance, release-manifest.json and SHA256SUMS.
