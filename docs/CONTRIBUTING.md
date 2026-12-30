@@ -21,6 +21,17 @@ Open [localhost:3000](http://localhost:3000). Run the remaining commands from `d
 - The homepage and installation guide use `components/tools/install-command-builder.tsx`. Test changes to `lib/xray/install.ts` with `pnpm test`. Compare copied commands with the [Compose configuration](../deploy/compose/) and the seven root README files. Test changed commands in a clean environment before publishing.
 - Generate API reference pages from `public/openapi.json`. Keep it identical to `../frontend/public/openapi.json` and run `pnpm gen:api` after updating it.
 
+## Keeping the guide current
+
+Update the affected pages in all four languages in the same change as the behavior they describe. Link to the corresponding locale and use English only for explicitly identified English resources.
+
+- **Installation and releases.** Keep the two command generators, Compose README, repository quick starts and installation guides in sync. Check the actual release assets and image tags before recommending them. A candidate build or an upstream release does not establish availability in ex-ui.
+- **Updates and recovery.** Use disposable projects, unused ports and independent volumes. Check first login and authenticated Xray status, save the image and data, rebuild, then restore into a separate project. Test SQLite and PostgreSQL separately. For native builds, verify the documented architecture and start the binary from its build directory as an unprivileged user.
+- **API and compatibility.** Edit the Go descriptions and example tags or the endpoint registry, run `make gen` at the repository root, copy `frontend/public/openapi.json` to `docs/public/openapi.json`, then run `pnpm gen:api` in `docs/`. Check the localized API pages too. Preserve protocol literals, cookie names, service paths and historical attribution. Use ex-ui links for installation, updates and support.
+- **Interface changes.** Check affected screenshots, alt text and controls in both themes and on narrow screens. Use synthetic data and exclude credentials, private URLs and QR codes.
+
+Record the tested revision, environment, commands, results and any skipped scenarios in the change description. After publishing, check the Pages deployment for that revision, then verify both English URL forms and the translated pages on the live domain. Keep logs containing initial passwords and rendered Compose configurations private.
+
 ## Scripts
 
 | Script           | Description                                           |

@@ -49,6 +49,8 @@ The panel sends an HTTPS `POST` with `Content-Type: application/json` and, when 
 }
 ```
 
+The `3x-ui` prefix in `text` matches the message sent by ex-ui.
+
 `type` is `event`, `report`, or `test`. For events, `event` is a selected event key; reports and tests use `report` and `test`. `occurred_at` preserves the event's occurrence time, falling back to send time only when no event time is available. `text` is plain UTF-8 text, at most 20,480 bytes.
 
 The receiver should verify authentication and version, durably enqueue with a uniqueness constraint on `id`, and return `2xx` after accepting responsibility for delivery. This acknowledges the gateway's receipt, not necessarily delivery to the final WeChat user. The receiver handles final delivery and further retries.

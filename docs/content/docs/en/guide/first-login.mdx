@@ -13,6 +13,8 @@ docker compose ps
 docker compose logs ex-ui
 ```
 
+If the container has just started and the line is missing, run `docker compose logs -f ex-ui` and wait for startup to finish. Press Ctrl+C to stop following the logs. The panel keeps running.
+
 Save the password in a password manager. Keep the logs private. Restarting with the same database does not generate another password. If you see a new account after an update, stop and check your project, volumes and database selection.
 
 ## Connect

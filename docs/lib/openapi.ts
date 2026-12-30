@@ -1,7 +1,6 @@
 import { createOpenAPI } from 'fumadocs-openapi/server';
 
-// The 3x-ui OpenAPI spec is committed at public/openapi.json (synced from
-// the upstream repo's frontend/public/openapi.json).
+// Keep this copy in sync with frontend/public/openapi.json in this repository.
 export const openapi = createOpenAPI({
   input: ['./public/openapi.json'],
 });
