@@ -1,13 +1,15 @@
-# Contributing
+# Contributing to ex-ui
 
-Thanks for taking the time to contribute to 3x-ui. This guide gets a development panel running locally and explains the conventions the project follows so changes land cleanly.
+For a working panel, use the [installation guide](https://ex-ui.ekho.name/docs/guide/installation/) or the [Compose instructions](deploy/compose/). The homepage and guide generate commands for the same source builds. The root Compose file, installer and built-in updater still target upstream 3x-ui.
+
+For changes to the site, start with [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md). The steps below set up a development panel.
 
 ## Prerequisites
 
-- **Go 1.27+** (the version pinned in `go.mod`)
+- **Go 1.27.5** (the version pinned in `go.mod`)
 - **Node.js 26** (the version pinned in `.nvmrc`) and npm 11+ (for the React frontend)
 - **Git**
-- **A C compiler** — required by the CGo SQLite driver (`github.com/mattn/go-sqlite3`). Linux and macOS already ship one; for Windows see below.
+- **A C compiler** — required by the CGo SQLite driver (`github.com/mattn/go-sqlite3`). Install `build-essential` on Debian or the Command Line Tools on macOS. For Windows see below.
 
 ### Windows: MinGW-w64
 
@@ -49,87 +51,42 @@ Cross-building the Linux SQLite target from Windows (or vice versa) requires a s
 
 ## First-time setup
 
+Use a fresh checkout. Build the frontend before compiling Go because the binary embeds `internal/web/dist/`. Run the following in a POSIX shell, stopping on any error.
+
 ```bash
-git clone https://github.com/MHSanaei/3x-ui.git
-cd 3x-ui
-
+git clone https://github.com/ekho/ex-ui.git
+cd ex-ui
 cp .env.example .env
-
-mkdir x-ui
-
+mkdir -p x-ui
+(cd frontend && npm ci && npm run build)
 go mod download
-
-cd frontend
-npm install
-npm run build
-cd ..
 ```
 
-`.env.example` ships with defaults that keep the database, logs, and xray binary inside the local `x-ui/` folder so nothing escapes the project directory:
+The root `.env` enables debug mode and points `XUI_DB_FOLDER`, `XUI_LOG_FOLDER` and `XUI_BIN_FOLDER` at the local `x-ui/` directory. Keep it separate from `deploy/compose/.env`. The Go module path still uses `github.com/mhsanaei/3x-ui/v3`.
 
-```
-XUI_DEBUG=true
-XUI_DB_FOLDER=x-ui
-XUI_LOG_FOLDER=x-ui
-XUI_BIN_FOLDER=x-ui
-XUI_INIT_WEB_BASE_PATH=/
-# XUI_PORT=8080
+### Prepare the runtime
+
+On **Debian 13 ARM64**, install `curl`, `ca-certificates`, `unzip` and `tar`. From the repository root, with an empty `build/bin/`, download Xray, mtg-multi and geodata and copy them to the development directory.
+
+```bash
+./DockerInit.sh arm64 && cp -R build/bin/. x-ui/
 ```
 
-Drop the xray binary (`xray-windows-amd64.exe` on Windows, `xray-linux-amd64` on Linux, etc.) plus the matching `geoip.dat` and `geosite.dat` files into `x-ui/`. The easiest source is a [released Xray-core build](https://github.com/XTLS/Xray-core/releases). On Windows, `wintun.dll` is also required for testing TUN inbounds.
+This script downloads Linux binaries. For other platforms, provide the matching [Xray-core build](https://github.com/XTLS/Xray-core/releases), `geoip.dat` and `geosite.dat` in `x-ui/`. Use the platform-specific executable name, such as `xray-windows-amd64.exe`. TUN on Windows also requires `wintun.dll`.
 
 ## Running
+
+Run as an ordinary user in an isolated environment. Restrict incoming connections first. The native panel can listen beyond localhost.
 
 ```bash
 go run .
 ```
 
-Open [http://localhost:2053](http://localhost:2053) and log in with the username and password the first start prints to the terminal (`No panel user existed, so one was generated…`). Lost them? Set new ones with `go run . setting -username <user> -password <pass>`.
+Open [the panel](http://127.0.0.1:2053/). On an empty database, the terminal prints the initial credentials once next to `No panel user existed`. Keep them private. [Check the Xray status](https://ex-ui.ekho.name/docs/guide/first-login/) after signing in. The panel can accept a login even when the Xray binary is missing.
 
 ### Inside VS Code
 
-The repo checks in two VS Code launch profiles in `.vscode/launch.json`: **Run 3x-ui (Debug)** for the default SQLite setup, and **Run 3x-ui (Postgres)** which points `XUI_DB_TYPE`/`XUI_DB_DSN` at a local PostgreSQL. The Postgres profile also prepends the PostgreSQL `bin` to `PATH` so the panel can find `pg_dump`/`pg_restore` (the `postgresql-client` tools used for DB backup/restore) — adjust the DSN and that path to your machine:
-
-```jsonc
-{
-  "$schema": "vscode://schemas/launch",
-  "version": "0.2.0",
-  "configurations": [
-    {
-      "name": "Run 3x-ui (Debug)",
-      "type": "go",
-      "request": "launch",
-      "mode": "auto",
-      "program": "${workspaceFolder}",
-      "cwd": "${workspaceFolder}",
-      "env": {
-        "XUI_DEBUG": "true",
-        "XUI_DB_FOLDER": "x-ui",
-        "XUI_LOG_FOLDER": "x-ui",
-        "XUI_BIN_FOLDER": "x-ui"
-      },
-      "console": "integratedTerminal"
-    },
-    {
-      "name": "Run 3x-ui (Postgres)",
-      "type": "go",
-      "request": "launch",
-      "mode": "auto",
-      "program": "${workspaceFolder}",
-      "cwd": "${workspaceFolder}",
-      "env": {
-        "XUI_DEBUG": "true",
-        "XUI_LOG_FOLDER": "x-ui",
-        "XUI_BIN_FOLDER": "x-ui",
-        "XUI_DB_TYPE": "postgres",
-        "XUI_DB_DSN": "postgres://xui:xuipass@127.0.0.1:5432/xui?sslmode=disable",
-        "PATH": "C:\\Program Files\\PostgreSQL\\18\\bin;${env:PATH}"
-      },
-      "console": "integratedTerminal"
-    }
-  ]
-}
-```
+The [launch profiles](.vscode/launch.json) retain their upstream names. **Run 3x-ui (Debug)** uses SQLite. **Run 3x-ui (Postgres)** requires a local test database. Adjust the DSN and, on Windows, the PostgreSQL client path for `pg_dump` and `pg_restore`. Keep credentials out of Git.
 
 ## Working on the frontend
 
@@ -155,14 +112,14 @@ Panel navigation happens client-side through React Router, and per-route code is
 
 ### i18n
 
-Locale strings live in `internal/web/translation/<locale>.json`, **not** under `frontend/`. The Go binary embeds the same JSON and serves it to both backend templates and `react-i18next` (initialized in `src/i18n/react.ts`). When a new English key is added it must also land in **every** non-English locale — missing keys do not break the build, they just render the raw key in the UI.
+Locale strings live in `internal/web/translation/<locale>.json`, **not** under `frontend/`. The Go binary embeds the same JSON and serves it to both backend templates and `react-i18next` (initialized in `src/i18n/react.ts`). When a new English key is added it must also land in **every** non-English locale and be referenced from Go or the frontend in the same commit. Run `npm test` from `frontend/` to check translations and unused keys. The [documentation translations](docs/CONTRIBUTING.md) are separate.
 
 ### Dev workflows
 
 | Goal | Command |
 |------|---------|
 | Iterate on UI changes with HMR | `cd frontend && npm run dev` (Vite on `:5173`, proxies `/panel/*` and the WebSocket to the Go panel on `:2053`). Start the Go panel first. |
-| Verify what end users actually see | `cd frontend && npm run build`, then `go run .`. The Go binary serves the built bundle — embedded in release mode, off disk in debug mode. |
+| Verify what end users actually see | `(cd frontend && npm run build)`, then restart `go run .` from the repository root. |
 | Develop/preview a reusable component in isolation | `cd frontend && npm run storybook` (Storybook workbench + autodocs on `:6006`). |
 
 The Vite dev proxy serves the admin SPA for any `/panel/*` URL — `bypassMigratedRoute` in `vite.config.js` rewrites those requests to `index.html` and lets React Router take over — while forwarding `/panel/api/*`, `/panel/api/setting/*`, `/panel/api/xray/*`, and the WebSocket to the Go panel. Because routing is now client-side, new panel routes need no proxy or allowlist changes.
@@ -259,12 +216,14 @@ Tests live next to the code (`foo.go` ↔ `foo_test.go`); frontend specs and gol
 
 | Goal | Command |
 |------|---------|
-| Standard run | `go test ./...` |
+| Standard run | `make test-go` (creates the embed directory on a fresh checkout) |
 | Hygiene — data races + order-dependence | `go test -race -shuffle=on -count=1 ./...` (`-race` needs the C compiler from Prerequisites) |
 | Coverage gaps | `go test -coverprofile=cov.out ./<pkg>/... && go tool cover -func=cov.out` |
 | Fuzz a parser briefly | `go test -run '^$' -fuzz 'FuzzName$' -fuzztime=30s ./<pkg>/...` |
 
-Frontend: `cd frontend && npm run test` (vitest), or `npm run test -- --coverage`.
+For direct Go test commands on a fresh checkout, run `make dist-stub` first. The stub only satisfies the embed directive. Build the real frontend before starting the panel.
+
+For frontend tests, run `npx playwright install --with-deps chromium` once from `frontend/`, then `npm test` or `npm run test -- --coverage`.
 
 Shell regression tests that exercise installer scripts require `bash`, `jq`, `tar`, `sha256sum`, and `awk`; they skip explicitly when a required tool is missing.
 
@@ -288,17 +247,14 @@ CI runs this for you nightly (and on demand) via `.github/workflows/mutation.yml
 
 ### CI
 
-`.github/workflows/ci.yml` runs per PR: `go-test` (with `-shuffle -count=1`), a `race` job (`-race -shuffle -count=1`), a `fuzz-smoke` job on the critical parsers, and the frontend `typecheck`/`lint`/`format:check`/`test`/`build`/`build-storybook`. Snapshots are regression guards — regenerate them (`npx vitest run -u`) only for intentional output changes, never to make a red test green.
+`.github/workflows/ci.yml` runs on matching changes. Jobs include `go-test` (with `-shuffle -count=1`), a `race` job (`-race -shuffle -count=1`), a `fuzz-smoke` job on the critical parsers, and the frontend `typecheck`/`lint`/`format:check`/`test`/`build`/`build-storybook`. Snapshots are regression guards — regenerate them (`npx vitest run -u`) only for intentional output changes, never to make a red test green.
 
 ## Sending a pull request
 
 1. Branch off `main` (e.g. `feat/short-description`).
 2. Keep the diff focused — separate refactors from feature work.
-3. Run the relevant checks before pushing:
-   - `go build ./...`
-   - `go test ./...` (when Go code changed)
-   - `cd frontend && npm run typecheck && npm run lint && npm run format:check && npm run test && npm run build && npm run build-storybook` (when the frontend changed; CI runs this same set on every PR via `.github/workflows/ci.yml`)
-4. Commit messages follow the existing pattern in `git log` — `<area>: short imperative summary`, then a body explaining the *why*. Conventional-commit prefixes (`feat`, `fix`, `refactor`, `chore`, `style`, `docs`) are encouraged.
+3. Run `make verify` from the repository root. For site changes, also run the [documentation checks](docs/CONTRIBUTING.md).
+4. Use Conventional Commits such as `docs(guide): explain the first login`. Explain the reason for the change in the commit body.
 5. Open the PR against `main` with a brief description of what changed and how to test it.
 
 ## Useful environment variables
@@ -318,11 +274,10 @@ CI runs this for you nightly (and on demand) via `.github/workflows/mutation.yml
 A valid `XUI_PORT` takes precedence over the database-backed `webPort` for the
 current process without changing the stored setting. Unset, empty, whitespace-only,
 malformed, or out-of-range values fall back to `webPort`; invalid configured values
-also produce a warning. With Docker bridge networking, the published container port
-must match the override, for example `XUI_PORT: "8080"` with `ports: ["8080:8080"]`.
+also produce a warning. For the [ex-ui Compose project](deploy/compose/), use `EX_UI_PORT` in
+`deploy/compose/.env` to change only the host port. Keep the listener inside the container on port 2053.
 
 ## Issues
 
-- Bug reports and feature requests: [GitHub Issues](https://github.com/MHSanaei/3x-ui/issues)
-
-Before filing a bug, include the OS, Go version, panel version (`/panel/api/server/status` or the dashboard footer), and the relevant excerpt from `x-ui/3xui.log`.
+Search [ex-ui issues](https://github.com/ekho/ex-ui/issues) before opening a report.
+Include steps to reproduce, expected and actual results, OS, architecture, installation method and the output of `git rev-parse HEAD`. Include only relevant, redacted logs. Remove credentials, tokens, private keys and subscription URLs.

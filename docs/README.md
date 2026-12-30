@@ -39,7 +39,7 @@ browser.
 
 ## What's inside
 
-The installation guide still targets upstream 3x-ui. The documentation covers:
+The [installation guide](https://ex-ui.ekho.name/docs/guide/installation/) covers ex-ui source builds. The homepage quick start and the full form in the guide share [one command generator](lib/xray/install.ts). It supports Docker Compose with SQLite or PostgreSQL 16 and native SQLite on Debian 13 ARM64.
 
 - **Getting Started** — installation, first login, and updating or uninstalling the panel.
 - **Configuration** — the panel, inbounds, REALITY, transports, clients, subscriptions, and share links.
@@ -49,8 +49,7 @@ The installation guide still targets upstream 3x-ui. The documentation covers:
 
 ## Interactive tools
 
-The site ships with in-browser helpers that generate configuration for you — **no data
-ever leaves your browser**:
+These tools generate configuration in your browser.
 
 | Tool                         | What it does                                            |
 | ---------------------------- | ------------------------------------------------------- |
@@ -75,12 +74,11 @@ ever leaves your browser**:
 
 ## Quick start
 
-This project uses **[pnpm](https://pnpm.io)** (npm lockfiles are gitignored). Run everything
-from the `docs/` directory:
+Use Node.js 26 and the [pnpm](https://pnpm.io) version in `docs/package.json`. Start at the repository root.
 
 ```bash
 cd docs
-pnpm install
+pnpm install --frozen-lockfile
 pnpm dev        # http://localhost:3000
 ```
 
@@ -102,7 +100,7 @@ See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for the full list and project convent
 app/             # Next.js App Router — layouts, home, docs, OG images, search, llms.txt
 components/      # React components — interactive tools, home sections, MDX bindings
 content/docs/    # MDX documentation, one folder per locale (en · fa · ru · zh)
-lib/             # source config, i18n, GitHub stats, and the unit-tested lib/xray logic
+lib/             # source config, i18n, installation messages, and the unit-tested lib/xray logic
 public/          # static assets — logos, favicon, openapi.json, CNAME
 scripts/         # build-time scripts (API reference generation)
 next.config.mjs  # Next.js config (static-export gating)
@@ -121,6 +119,8 @@ The site builds for two targets:
 
 - **Vercel / Node** — `pnpm build` (static search index + prerendered OG images).
 - **GitHub Pages (static export)** — `DEPLOY_TARGET=static pnpm build` → `out/`.
+
+The [deployment workflow](../.github/workflows/docs-deploy.yml) mirrors `out/en/` into `out/`, adds Storybook at `/storybook/` and publishes to [ex-ui.ekho.name](https://ex-ui.ekho.name/).
 
 ## Contributing
 

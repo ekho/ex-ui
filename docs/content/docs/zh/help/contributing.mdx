@@ -1,42 +1,28 @@
 ---
 title: 参与贡献
-description: 如何为 3x-ui 贡献代码并翻译本文档。
+description: 如何为 ex-ui 贡献代码并翻译本文档。
 icon: GitPullRequestArrow
 ---
 
-3x-ui 由社区驱动。我们欢迎你为面板和这些文档做出贡献。
+请先阅读[面板开发指南](https://github.com/ekho/ex-ui/blob/main/CONTRIBUTING.md)或[网站贡献指南](https://github.com/ekho/ex-ui/blob/main/docs/CONTRIBUTING.md)。每个拉取请求只处理一个问题，目标分支为 `main`，提交信息遵循 Conventional Commits。
 
-## 支持开发者
-
-3x-ui 是免费且开源的，完全在公开环境中构建与维护。如果它对你有帮助，欢迎
-考虑支持其持续开发：
-
-- 前往 [donate.sanaei.dev](https://donate.sanaei.dev/) **捐赠**——该页面会展示
-  当前的资金**目标与进度**，你可以一同助力达成。
-- 为[仓库](https://github.com/MHSanaei/3x-ui)点 **Star**，并分享这个
-  项目。
-- **加入** Telegram 频道 [@XrayUI](https://t.me/XrayUI)，关注最新动态并
-  帮助其他用户。
-
-## 为 3x-ui 贡献
-
-- 阅读[仓库](https://github.com/MHSanaei/3x-ui)中项目的 `CONTRIBUTING.md`。
-- 为 bug 和功能请求提交 issue，并附上清晰的复现步骤。
-- 使用 Conventional Commits，并保持 pull request 聚焦单一主题。
+请先搜索 [ex-ui 的现有问题](https://github.com/ekho/ex-ui/issues)。报告问题时，请注明提交、操作系统、架构、安装方式、复现步骤及预期结果。请从日志中删除密码、令牌和订阅链接。
 
 ## 翻译文档
 
-本站点专为翻译而设计。内容位于 `content/docs/<locale>/` 目录下
+本站点专为翻译而设计。内容位于 `docs/content/docs/<locale>/` 目录下
 （`en`、`fa`、`ru`、`zh`），未翻译的页面会**回退到英文**，因此你
 可以逐步翻译。
+
+首页文本位于 `docs/lib/site-i18n.ts`，安装命令生成器的界面文本位于 `docs/lib/install-i18n.ts`，面板翻译位于 `internal/web/translation/`。修改安装说明时，请同步更新七种语言的 README。
 
 <Steps>
 
 <Step>
 ### 复制页面
 
-将 `content/docs/en/...` 中的某个页面复制到你所用语言下的相同路径，例如
-`content/docs/fa/guide/installation.mdx`。
+将 `docs/content/docs/en/...` 中的某个页面复制到你所用语言下的相同路径，例如
+`docs/content/docs/fa/guide/installation.mdx`。
 </Step>
 
 <Step>

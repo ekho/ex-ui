@@ -1,4 +1,4 @@
-# 3x-ui frontend
+# ex-ui frontend
 
 React 19 + Ant Design 6 + TypeScript + Vite 8. Three SPA bundles —
 `index.html` (admin panel SPA, all `/panel/*` routes), `login.html`
@@ -13,14 +13,15 @@ shared Zod schema tree (see [Schemas](#schemas)).
 
 ## Dev
 
+Complete the [development setup](../CONTRIBUTING.md#first-time-setup) and start the Go panel from the repository root. In a separate terminal, run the following from `frontend/` with Node.js 26 and npm 11+.
+
 ```sh
-npm install
 npm run dev
 ```
 
 Vite serves on `http://localhost:5173/`. API calls and `/panel/*`
-routes proxy to the Go panel at `http://localhost:2053/`, so start
-the Go panel first (`go run main.go`) and then Vite. The proxy
+routes proxy to the Go panel at `http://localhost:2053/`, so keep
+`go run .` running while you work. The proxy
 auto-rewrites `/panel`, `/panel/settings`, `/panel/inbounds`,
 `/panel/xray` to the matching Vite-served HTML, so the sidebar's
 production-style links work without round-tripping through Go.
@@ -242,7 +243,7 @@ via `import.meta.glob`.
 frontend, and a workbench for its components. It is not part of the shipped
 panel — nothing here is embedded into the Go binary. The built Storybook is
 published with the docs site at
-[docs.sanaei.dev/storybook](https://docs.sanaei.dev/storybook/) by
+[ex-ui.ekho.name/storybook](https://ex-ui.ekho.name/storybook/) by
 `.github/workflows/docs-deploy.yml`.
 
 ```sh

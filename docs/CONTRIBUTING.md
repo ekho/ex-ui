@@ -1,16 +1,25 @@
-# Contributing to 3x-ui-docs
+# Contributing to the ex-ui documentation
 
-Thanks for helping improve the 3x-ui documentation and product site!
+For panel development, see the [repository guide](../CONTRIBUTING.md). Report documentation problems in [ex-ui issues](https://github.com/ekho/ex-ui/issues).
 
 ## Prerequisites
 
-This project uses **[pnpm](https://pnpm.io)** (not npm — `package-lock.json` is
-gitignored). Install dependencies and start the dev server:
+Use Node.js 26 and the pnpm version pinned in [package.json](package.json). Start the development server from the repository root.
 
 ```bash
-pnpm install
-pnpm dev        # http://localhost:3000
+cd docs
+pnpm install --frozen-lockfile
+pnpm dev
 ```
+
+Open [localhost:3000](http://localhost:3000). Run the remaining commands from `docs/`.
+
+## Translations
+
+- Use the same relative path under `content/docs/{en,fa,ru,zh}/`. English is the fallback. Translate the frontmatter title, description and prose. Preserve commands, identifiers and MDX components.
+- Keep homepage copy in `lib/site-i18n.ts`, installation controls in `lib/install-i18n.ts` and search labels in `lib/i18n-ui.ts`. Check both themes and Persian right-to-left layout. Shell commands must stay left-to-right.
+- The homepage and installation guide use `components/tools/install-command-builder.tsx`. Test changes to `lib/xray/install.ts` with `pnpm test`. Compare copied commands with the [Compose configuration](../deploy/compose/) and the seven root README files. Test changed commands in a clean environment before publishing.
+- Generate API reference pages from `public/openapi.json`. Keep it identical to `../frontend/public/openapi.json` and run `pnpm gen:api` after updating it.
 
 ## Scripts
 
@@ -25,8 +34,26 @@ pnpm dev        # http://localhost:3000
 | `pnpm test`      | Run unit tests (Vitest) for `lib/xray/*` pure logic   |
 | `pnpm gen:api`   | Generate the API reference from `public/openapi.json` |
 
-Before opening a pull request, please run `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, and
-`pnpm test` — these are the same checks that CI runs on every PR.
+## Verify the site
+
+```bash
+pnpm typecheck
+pnpm lint
+pnpm format:check
+pnpm test
+cmp ../frontend/public/openapi.json public/openapi.json
+pnpm gen:api
+git diff --exit-code -- content/docs/en/reference/api
+pnpm build
+```
+
+For a local preview of the [GitHub Pages layout](../.github/workflows/docs-deploy.yml), keep both English URL forms. Storybook is added separately in CI.
+
+```bash
+DEPLOY_TARGET=static pnpm build
+cp -a out/en/. out/
+python3 -m http.server 3000 --bind 127.0.0.1 --directory out
+```
 
 ## License
 

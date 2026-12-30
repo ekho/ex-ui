@@ -1,19 +1,17 @@
 ---
 title: FAQ
-description: Frequently asked questions about 3x-ui — licensing, supported systems, databases, and clients.
+description: Frequently asked questions about ex-ui — licensing, supported systems, databases, and clients.
 icon: CircleQuestionMark
 ---
 
-## Is 3x-ui free and open source?
+## Is ex-ui free and open source?
 
-Yes. 3x-ui is open source under the GPL-3.0 license. The source is on
-[GitHub](https://github.com/MHSanaei/3x-ui).
+Yes. ex-ui is open source under the GPL-3.0 license. The source is on
+[GitHub](https://github.com/ekho/ex-ui).
 
 ## What systems does it run on?
 
-Most major Linux distributions (Ubuntu, Debian, CentOS/RHEL and derivatives,
-Fedora, Arch, Alpine, and more) across `amd64`, `arm64`, and other architectures.
-It also runs as a Docker container. See [Installation](/docs/guide/installation).
+There are no prebuilt ex-ui releases yet. The [installation guide](/docs/guide/installation) covers Docker Compose on Linux with SQLite or PostgreSQL 16 and native SQLite on Debian 13 ARM64.
 
 ## SQLite or PostgreSQL?
 
@@ -27,11 +25,9 @@ Any Xray-compatible client — for example v2rayNG, Hiddify, and Clash/Mihomo.
 Import a client's share link or QR code, or use a
 [subscription](/docs/config/subscription).
 
-## How is 3x-ui different from x-ui?
+## How are ex-ui and 3x-ui related?
 
-3x-ui is an enhanced fork of the original X-UI project. It adds broader protocol
-support, improved stability, per-client traffic accounting, multi-node
-management, a 14-language UI, and many quality-of-life features.
+ex-ui is an independent fork of [3x-ui](https://github.com/MHSanaei/3x-ui). The executable is still called `x-ui`. The upstream installer and root `docker-compose.yml` target 3x-ui.
 
 ## How do I update?
 
@@ -39,7 +35,4 @@ Back up ex-ui and [rebuild from source](/docs/guide/update-uninstall). The upstr
 
 ## Where can I get help?
 
-Join the official Telegram channel [@XrayUI](https://t.me/XrayUI) for
-announcements and community support, or open an issue on
-[GitHub](https://github.com/MHSanaei/3x-ui/issues). For common problems, start
-with [Troubleshooting](/docs/help/troubleshooting).
+Start with [Troubleshooting](/docs/help/troubleshooting). Search [ex-ui issues](https://github.com/ekho/ex-ui/issues) before filing a new report.

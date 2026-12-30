@@ -1,6 +1,6 @@
 ---
 title: Troubleshooting
-description: Fix common 3x-ui problems — the panel won't start, 502 errors, certificate issues, and clients that can't connect.
+description: Fix common ex-ui problems — the panel won't start, 502 errors, certificate issues, and clients that can't connect.
 icon: Wrench
 ---
 
@@ -9,7 +9,7 @@ A checklist for the most common issues. When in doubt, raise the log level
 
 ## The panel won't start
 
-- Check the service status and logs (`x-ui` menu → status/logs).
+- In `deploy/compose`, run `docker compose ps -a` and `docker compose logs ex-ui`. For a native build, check the terminal. Redact the initial password before sharing logs.
 - Make sure the **panel port isn't already in use** by another service.
 - Verify the database path is writable (default `/etc/x-ui/x-ui.db`).
 
@@ -90,7 +90,7 @@ privileges under administrator control.
 
 <Callout type="info">
   Still stuck? Search the
-  [GitHub issues](https://github.com/MHSanaei/3x-ui/issues) — your symptom has
+  [GitHub issues](https://github.com/ekho/ex-ui/issues) — your symptom has
   probably been seen before.
 </Callout>
 
