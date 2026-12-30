@@ -14,7 +14,7 @@ import { openapi } from '@/lib/openapi';
 import type { Metadata } from 'next';
 import type { ComponentProps } from 'react';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { gitConfig } from '@/lib/shared';
+import { productRepoUrl } from '@/lib/shared';
 import { localeDirection } from '@/lib/i18n';
 
 export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>) {
@@ -24,7 +24,7 @@ export default async function Page(props: PageProps<'/[lang]/docs/[[...slug]]'>)
 
   const { body: MDX, toc } = await page.data.load();
   const markdownUrl = getPageMarkdownUrl(page).url;
-  const editUrl = `https://github.com/${gitConfig.user}/${gitConfig.repo}/blob/${gitConfig.branch}/${gitConfig.docsDir}/${page.path}`;
+  const editUrl = `${productRepoUrl}/blob/main/docs/content/docs/${page.path}`;
 
   // An untranslated page falls back to the English file and keeps English direction.
   const contentLang = page.path.split('/', 1)[0];

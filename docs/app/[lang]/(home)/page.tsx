@@ -1,27 +1,21 @@
 import Link from 'next/link';
-import { ArrowRight, BookOpen, Heart } from 'lucide-react';
-import { GitHubIcon, TelegramIcon } from '@/components/icons';
+import { ArrowRight, CircleDot, GitFork, Tag } from 'lucide-react';
+import { GitHubIcon } from '@/components/icons';
 import { Logo } from '@/components/logo';
 import { Features } from '@/components/home/features';
-import { GitHubStatsRow } from '@/components/home/github-stats';
-import { InstallCommand } from '@/components/home/install-command';
-import { getGitHubStats } from '@/lib/github-stats';
+import { CloneCommand } from '@/components/home/clone-command';
 import { i18n } from '@/lib/i18n';
-import { appName, productRepoUrl, deepWikiUrl, telegramChannelUrl, donateUrl } from '@/lib/shared';
+import { appName, productRepoUrl } from '@/lib/shared';
 import { getSiteMessages, type SiteMessages } from '@/lib/site-i18n';
 
 export function generateStaticParams() {
   return i18n.languages.map((lang) => ({ lang }));
 }
 
-const INSTALL_COMMAND =
-  'bash <(curl -Ls https://raw.githubusercontent.com/mhsanaei/3x-ui/master/install.sh)';
-
 export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   const { lang } = await params;
   const prefix = lang === 'en' ? '' : `/${lang}`;
   const m = getSiteMessages(lang);
-  const stats = await getGitHubStats();
 
   return (
     <main className="flex flex-1 flex-col">
@@ -59,18 +53,36 @@ export default async function HomePage({ params }: PageProps<'/[lang]'>) {
             </a>
           </div>
 
-          <InstallCommand
-            command={INSTALL_COMMAND}
+          <CloneCommand
+            command={`git clone ${productRepoUrl}.git`}
             copyLabel={m.copyCommand}
             copiedLabel={m.copied}
             className="mt-8 w-full max-w-2xl"
           />
 
-          {/* Build-time stats as the initial render; refreshed live on the client. */}
-          <GitHubStatsRow
-            initial={stats}
-            labels={{ stars: m.stars, forks: m.forks, latest: m.latest }}
-          />
+          <nav className="mt-8 flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm text-fd-muted-foreground">
+            <a
+              href={`${productRepoUrl}/issues`}
+              className="inline-flex items-center gap-2 hover:text-fd-foreground"
+            >
+              <CircleDot className="size-4 text-brand" aria-hidden />
+              GitHub Issues
+            </a>
+            <a
+              href="https://github.com/MHSanaei/3x-ui"
+              className="inline-flex items-center gap-2 hover:text-fd-foreground"
+            >
+              <GitFork className="size-4 text-brand" aria-hidden />
+              {m.fork} 3x-ui
+            </a>
+            <a
+              href={`${productRepoUrl}/blob/main/LICENSE`}
+              className="inline-flex items-center gap-2 hover:text-fd-foreground"
+            >
+              <Tag className="size-4 text-brand" aria-hidden />
+              GPL-3.0
+            </a>
+          </nav>
         </div>
       </section>
 
@@ -108,33 +120,6 @@ function Footer({ prefix, m }: { prefix: string; m: SiteMessages }) {
           >
             <GitHubIcon className="size-4" />
             GitHub
-          </a>
-          <a
-            href={deepWikiUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1.5 hover:text-fd-foreground"
-          >
-            <BookOpen className="size-4" />
-            DeepWiki
-          </a>
-          <a
-            href={telegramChannelUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1.5 hover:text-fd-foreground"
-          >
-            <TelegramIcon className="size-4" />
-            Telegram
-          </a>
-          <a
-            href={donateUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="inline-flex items-center gap-1.5 hover:text-fd-foreground"
-          >
-            <Heart className="size-4" />
-            {m.donate}
           </a>
         </nav>
       </div>

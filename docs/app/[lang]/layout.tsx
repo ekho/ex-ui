@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   applicationName: appName,
   openGraph: {
     siteName: appName,
+    images: '/social.png',
     type: 'website',
   },
   twitter: {

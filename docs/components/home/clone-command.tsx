@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { cn } from '@/lib/cn';
 
-export function InstallCommand({
+export function CloneCommand({
   command,
   className,
-  copyLabel = 'Copy install command',
+  copyLabel = 'Copy clone command',
   copiedLabel = 'Copied',
 }: {
   command: string;
