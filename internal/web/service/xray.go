@@ -1,6 +1,7 @@
 package service
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
@@ -1075,6 +1076,7 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 	// lets Xray bind an egress socket to it at all; this call only builds
 	// the Xray-side outbound/routing-rule half.
 	injectAmneziawgV6Egress(xrayConfig, inbounds)
+	xrayConfig.OutboundConfigs = protectFreedomEgress(xrayConfig.OutboundConfigs)
 
 	// Wire the panel's own HTTP traffic through the configured outbound, after
 	// the subscription merge so subscription outbound tags are valid targets.
@@ -1952,6 +1954,28 @@ func resolveXrayLogPaths(logCfg json_util.RawMessage) json_util.RawMessage {
 	return out
 }
 
+// V2Fly PRIVATE omits these special-use prefixes covered by the previous Docker image.
+func extendPrivateBlock(rule map[string]any) bool {
+	ips := readRuleIPs(rule["ip"])
+	if raw, ok := rule["ip"].([]any); ok && len(raw) != len(ips) {
+		return false
+	}
+	if !slices.ContainsFunc(ips, func(ip string) bool { return strings.EqualFold(ip, "geoip:private") }) {
+		return false
+	}
+	original := len(ips)
+	for _, cidr := range []string{
+		"192.31.196.0/24", "192.52.193.0/24", "64:ff9b::/96", "64:ff9b:1::/48", "100::/64",
+		"2001::/23", "2001:db8::/32", "2620:4f:8000::/48", "3fff::/20", "5f00::/16",
+	} {
+		if !slices.Contains(ips, cidr) {
+			ips = append(ips, cidr)
+		}
+	}
+	rule["ip"] = ips
+	return len(ips) != original
+}
+
 // stripDisabledRules removes routing rules marked `enabled: false` from the
 // generated runtime config and strips panel-only keys (`enabled`, `comment`)
 // from the rest, since xray-core has no such fields. The internal api rule is
@@ -1992,6 +2016,9 @@ func stripDisabledRules(routerCfg json_util.RawMessage) json_util.RawMessage {
 		}
 		if _, exists := rule["comment"]; exists {
 			delete(rule, "comment")
+			changed = true
+		}
+		if rule["outboundTag"] == "blocked" && extendPrivateBlock(rule) {
 			changed = true
 		}
 		activeRules = append(activeRules, rule)
@@ -3618,6 +3645,35 @@ func liftXhttpSessionIDKeys(stream map[string]any) bool {
 func upgradeLegacyOutbounds(raw json_util.RawMessage) json_util.RawMessage {
 	upgraded, _ := outboundcompat.UpgradeList(raw, outboundcompat.Upgrade)
 	return upgraded
+}
+
+func protectFreedomEgress(raw json_util.RawMessage) json_util.RawMessage {
+	var outbounds []map[string]any
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+	if decoder.Decode(&outbounds) != nil {
+		return raw
+	}
+	changed := false
+	for _, ob := range outbounds {
+		if ob["protocol"] != "freedom" {
+			continue
+		}
+		settings, _ := ob["settings"].(map[string]any)
+		rules, _ := settings["finalRules"].([]any)
+		for _, v := range rules {
+			rule, _ := v.(map[string]any)
+			if rule["action"] == "block" && extendPrivateBlock(rule) {
+				changed = true
+			}
+		}
+	}
+	if changed {
+		if data, err := json.Marshal(outbounds); err == nil {
+			return data
+		}
+	}
+	return raw
 }
 
 // healOutboundStreams applies every heal to each outbound's streamSettings, returning the

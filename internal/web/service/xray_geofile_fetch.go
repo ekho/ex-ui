@@ -117,7 +117,7 @@ func geofilesInstallIntoCoreAssets() bool {
 	if err != nil {
 		return false
 	}
-	panel, err := filepath.Abs(config.GetBinFolderPath())
+	panel, err := filepath.Abs(config.GetGeodataFolderPath())
 	return err == nil && core == panel
 }
 

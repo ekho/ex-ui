@@ -505,10 +505,10 @@ func TestUpdateGeofileRejectsNameOutsideAllowlist(t *testing.T) {
 
 func TestStandardGeodataSources(t *testing.T) {
 	want := []GeodataSource{
-		{URL: "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat", File: "geoip.dat"},
+		{URL: "https://github.com/v2fly/geoip/releases/latest/download/geoip.dat", File: "geoip.dat"},
 		{URL: "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geoip.dat", File: "geoip_IR.dat"},
 		{URL: "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat", File: "geoip_RU.dat"},
-		{URL: "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat", File: "geosite.dat"},
+		{URL: "https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat", File: "geosite.dat"},
 		{URL: "https://github.com/FDeghy/Iran-v2ray-rules/releases/latest/download/geosite.dat", File: "geosite_IR.dat"},
 		{URL: "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat", File: "geosite_RU.dat"},
 	}
@@ -1820,4 +1820,26 @@ func TestRealCoreStartsWithScheduledAndModernUnscheduledGeodata(t *testing.T) {
 			t.Fatalf("scheduled geoip_IR.dat missing: %v", err)
 		}
 	})
+}
+
+func TestUpdateGeofileKeepsBundledCopyAndUpdatesPersistentAssets(t *testing.T) {
+	srv, _ := geofileServer(t, []fakeUpstream{{repo: "dlc", assets: map[string]string{"dlc.dat": "updated domains"}}})
+	bin := geofileTestEnv(t, map[string]geofileEntry{"geosite.dat": {srv.URL + "/dlc", "dlc.dat", "geosite.dat"}})
+	dir := t.TempDir()
+	t.Setenv("XRAY_LOCATION_ASSET", dir)
+	t.Setenv("XUI_GEODATA_FOLDER", dir)
+	if err := os.WriteFile(filepath.Join(bin, "geosite.dat"), []byte("bundled"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var restarted bool
+	restartStub(t, &restarted)
+	if err := (&ServerService{}).UpdateGeofile("geosite.dat"); err != nil {
+		t.Fatal(err)
+	}
+	for folder, want := range map[string]string{bin: "bundled", dir: "updated domains"} {
+		got, err := os.ReadFile(filepath.Join(folder, "geosite.dat"))
+		if err != nil || string(got) != want {
+			t.Fatalf("%s: got %q (%v), want %q", folder, got, err, want)
+		}
+	}
 }

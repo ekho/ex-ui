@@ -1,3 +1,4 @@
+import GeodataAttribution from '@/components/geodata/GeodataAttribution';
 import { useEffect, useRef, useState, useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { z } from 'zod';
@@ -198,6 +199,7 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
       {messageContextHolder}
       <Spin aria-live="off" spinning={loading}>
         <Alert type="info" className="mb-12" title={t('pages.index.geodataHint')} showIcon />
+        <GeodataAttribution />
         <Form layout="vertical">
           <Form.Item
             htmlFor={`${uid}-cron`}

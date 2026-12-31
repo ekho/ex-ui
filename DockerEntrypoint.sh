@@ -1,5 +1,28 @@
 #!/bin/sh
 
+# Keep operator-managed asset directories untouched.
+if [ -z "${XRAY_LOCATION_ASSET:-}" ] && [ -z "$(printenv xray.location.asset)" ] && [ -z "${XUI_BIN_FOLDER:-}" ]; then
+    export XUI_GEODATA_FOLDER=/etc/x-ui/geodata
+    export XRAY_LOCATION_ASSET="$XUI_GEODATA_FOLDER"
+    (
+        set -eu
+        mkdir -p "$XUI_GEODATA_FOLDER"
+        cd "$XUI_GEODATA_FOLDER"
+        for src in /app/bin/*.dat; do
+            name=${src##*/}
+            if [ -e "$name" ]; then
+                test -f "$name" && test -s "$name" || { echo "Invalid geodata: $name" >&2; exit 1; }
+                continue
+            fi
+            tmp=$(mktemp .seed.XXXXXX)
+            cp "$src" "$tmp"
+            mv "$tmp" "$name"
+        done
+    )
+    status=$?
+    [ "$status" -eq 0 ] || exit "$status"
+fi
+
 # Start fail2ban with the 3x-ipl jail
 if [ "$XUI_ENABLE_FAIL2BAN" = "true" ]; then
     LOG_FOLDER="${XUI_LOG_FOLDER:-/var/log/x-ui}"

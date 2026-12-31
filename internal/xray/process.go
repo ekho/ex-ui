@@ -45,12 +45,12 @@ func GetConfigPath() string {
 
 // GetGeositePath returns the path to the geosite data file used by Xray.
 func GetGeositePath() string {
-	return config.GetBinFolderPath() + "/geosite.dat"
+	return config.GetGeodataFolderPath() + "/geosite.dat"
 }
 
 // GetGeoipPath returns the path to the geoip data file used by Xray.
 func GetGeoipPath() string {
-	return config.GetBinFolderPath() + "/geoip.dat"
+	return config.GetGeodataFolderPath() + "/geoip.dat"
 }
 
 // GetIPLimitLogPath returns the path to the IP limit log file.

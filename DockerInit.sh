@@ -66,6 +66,7 @@ download "mtg-$PLATFORM"
 mtg=$file
 download geoip
 download geosite
+mv "$stage/$file" "$stage/geosite.dat"
 
 # Keep the bundled licenses and documentation but use only the pinned geodata.
 mkdir "$stage/bin"

@@ -2034,10 +2034,14 @@ update_geofiles() {
             ;;
     esac
     local failed=0 http_code
+    local asset_dir="${xui_folder}/bin"
+    if [[ "${running_in_docker:-}" == true && -d /etc/x-ui/geodata && -z "${XUI_BIN_FOLDER:-}" && -z "${XRAY_LOCATION_ASSET:-}" ]]; then
+        asset_dir=/etc/x-ui/geodata
+    fi
     for dat in "${dat_files[@]}"; do
         # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
         remote_file="${dat%%_*}"
-        local dest="${xui_folder}/bin/${dat}.dat"
+        local dest="${asset_dir}/${dat}.dat"
         local temp_file="${dest}.tmp.$$"
         rm -f "$temp_file"
         # -z (against the live file, not the temp file) skips the download

@@ -1124,3 +1124,35 @@ func TestMergeSubscriptionOutboundsDeduplicatesDuplicateTags(t *testing.T) {
 		t.Fatalf("template tag altered: %v", tags)
 	}
 }
+
+func TestGetXrayConfigPreservesSpecialNetworksWithV2Fly(t *testing.T) {
+	setupConflictDB(t)
+	template := `{"routing":{"rules":[{"ip":["geoip:private"],"outboundTag":"direct"},{"ip":["geoip:private","100::/64"],"outboundTag":"blocked"},{"ip":"geoip:private","outboundTag":"blocked"}]},"outbounds":[{"protocol":"freedom","tag":"direct","settings":{"finalRules":[{"action":"block","ip":["geoip:private"]},{"action":"allow"}]}},{"protocol":"blackhole","tag":"blocked"}]}`
+	if err := (&SettingService{}).saveSetting("xrayTemplateConfig", template); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := (&XrayService{}).GetXrayConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	type rule struct{ IP []string }
+	var routing struct{ Rules []rule }
+	var obs []struct{ Settings struct{ FinalRules []rule } }
+	if err := json.Unmarshal(cfg.RouterConfig, &routing); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(cfg.OutboundConfigs, &obs); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(routing.Rules[0].IP, []string{"geoip:private"}) {
+		t.Fatalf("direct rule changed: %v", routing)
+	}
+	for _, ips := range [][]string{routing.Rules[1].IP, routing.Rules[2].IP, obs[0].Settings.FinalRules[0].IP} {
+		want := []string{"geoip:private", "192.31.196.0/24", "192.52.193.0/24", "64:ff9b::/96", "64:ff9b:1::/48", "100::/64", "2001::/23", "2001:db8::/32", "2620:4f:8000::/48", "3fff::/20", "5f00::/16"}
+		slices.Sort(ips)
+		slices.Sort(want)
+		if !slices.Equal(ips, want) {
+			t.Errorf("private block got %v, want %v", ips, want)
+		}
+	}
+}

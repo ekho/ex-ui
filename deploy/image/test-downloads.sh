@@ -23,7 +23,7 @@ echo original >mirror/xray
 echo mtg >mirror/mtg-multi-1.0.0-linux-amd64/mtg-multi
 tar -czf mirror/mtg-multi-1.0.0-linux-amd64.tar.gz -C mirror mtg-multi-1.0.0-linux-amd64
 echo geoip >mirror/geoip.dat
-echo geosite >mirror/geosite.dat
+echo geosite >mirror/dlc.dat
 lock=deploy/image/downloads.lock
 pin() {
     local digest
@@ -33,9 +33,9 @@ pin() {
 pin xray-amd64 Xray-linux-64.zip
 pin mtg-amd64 mtg-multi-1.0.0-linux-amd64.tar.gz
 pin geoip geoip.dat
-pin geosite geosite.dat
+pin geosite dlc.dat
 
-for file in Xray-linux-64.zip mtg-multi-1.0.0-linux-amd64.tar.gz geoip.dat geosite.dat; do
+for file in Xray-linux-64.zip mtg-multi-1.0.0-linux-amd64.tar.gz geoip.dat dlc.dat; do
     cp "mirror/$file" saved
     echo tampered >>"mirror/$file"
     if ./DockerInit.sh amd64 >log 2>&1 || ! grep -Fq "SHA256 mismatch: $file" log; then
@@ -50,7 +50,7 @@ done
 ./DockerInit.sh amd64
 cmp mirror/xray build/bin/xray-linux-amd64
 cmp mirror/mtg-multi-1.0.0-linux-amd64/mtg-multi build/bin/mtg-linux-amd64
-cmp mirror/geosite.dat build/bin/geosite.dat
+cmp mirror/dlc.dat build/bin/geosite.dat
 cmp mirror/geoip.dat build/bin/geoip.dat
 cmp mirror/LICENSE build/bin/LICENSE
 cmp mirror/LICENSE build/bin/mtg-multi-1.0.0-linux-amd64/LICENSE

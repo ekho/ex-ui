@@ -3085,8 +3085,8 @@ type geofileEntry struct {
 }
 
 var geofileAllowlist = map[string]geofileEntry{
-	"geoip.dat":      {"https://github.com/Loyalsoldier/v2ray-rules-dat", "geoip.dat", "geoip.dat"},
-	"geosite.dat":    {"https://github.com/Loyalsoldier/v2ray-rules-dat", "geosite.dat", "geosite.dat"},
+	"geoip.dat":      {"https://github.com/v2fly/geoip", "geoip.dat", "geoip.dat"},
+	"geosite.dat":    {"https://github.com/v2fly/domain-list-community", "dlc.dat", "geosite.dat"},
 	"geoip_IR.dat":   {"https://github.com/FDeghy/Iran-v2ray-rules", "geoip.dat", "geoip_IR.dat"},
 	"geosite_IR.dat": {"https://github.com/FDeghy/Iran-v2ray-rules", "geosite.dat", "geosite_IR.dat"},
 	"geoip_RU.dat":   {"https://github.com/runetfreedom/russia-v2ray-rules-dat", "geoip.dat", "geoip_RU.dat"},
@@ -3206,7 +3206,7 @@ func (s *ServerService) installGeofiles(wanted map[string]geofileEntry) (int, []
 	}
 	repos := slices.Sorted(maps.Keys(byRepo))
 
-	binFolder := config.GetBinFolderPath()
+	binFolder := config.GetGeodataFolderPath()
 	stageDir, err := os.MkdirTemp(binFolder, "geofile-")
 	if err != nil {
 		return 0, []string{fmt.Sprintf("Failed to create staging folder for Geofiles: %v", err)}
