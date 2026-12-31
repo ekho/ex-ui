@@ -241,7 +241,7 @@
       "geofilesUpdateAll": "すべて更新",
       "geofileUpdatePopover": "ジオファイルの更新が成功しました",
       "geodataTitle": "Geodata 自動更新",
-      "geodataHint": "Xray はスケジュールに従ってこれらのファイルをダウンロードし、再起動なしでホットリロードします。URL は HTTPS が必須です。各ファイルは事前に bin フォルダーに存在している必要があります。",
+      "geodataHint": "HTTPS のソースを保存し、Geofiles で更新するか、スケジュールを設定してください。パネルは Xray の再起動前に GeoIP と GeoSite を検証します。追加ファイルの定期更新は Xray が行います。",
       "geodataCron": "スケジュール (cron)",
       "geodataOutbound": "アウトバウンド経由でダウンロード（任意）",
       "geodataFile": "ファイル名",

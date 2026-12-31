@@ -241,7 +241,7 @@
       "geofilesUpdateAll": "Cập nhật tất cả",
       "geofileUpdatePopover": "Geofile đã được cập nhật thành công",
       "geodataTitle": "Tự động cập nhật Geodata",
-      "geodataHint": "Xray tải các tệp này theo lịch và nạp lại nóng mà không cần khởi động lại. URL phải là HTTPS. Mỗi tệp phải tồn tại sẵn trong thư mục bin thì Xray mới có thể cập nhật.",
+      "geodataHint": "Lưu nguồn HTTPS, sau đó cập nhật tệp trong Geofiles hoặc đặt lịch. Bảng điều khiển kiểm tra GeoIP và GeoSite trước khi khởi động lại Xray. Xray quản lý các tệp bổ sung.",
       "geodataCron": "Lịch cập nhật (cron)",
       "geodataOutbound": "Tải qua outbound (tùy chọn)",
       "geodataFile": "Tên tệp",

@@ -241,7 +241,7 @@
       "geofilesUpdateAll": "تحديث الكل",
       "geofileUpdatePopover": "تم تحديث ملف الجغرافيا بنجاح",
       "geodataTitle": "التحديث التلقائي لـ Geodata",
-      "geodataHint": "يقوم Xray بتنزيل هذه الملفات حسب الجدول الزمني وإعادة تحميلها دون إعادة تشغيل. يجب أن تكون الروابط HTTPS. يجب أن يكون كل ملف موجوداً مسبقاً في مجلد bin حتى يتمكن Xray من تحديثه.",
+      "geodataHint": "احفظ مصادر HTTPS ثم حدّث الملفات من Geofiles أو اضبط جدولًا. تتحقق اللوحة من GeoIP وGeoSite قبل إعادة تشغيل Xray. يتولى Xray تحديث الملفات الإضافية.",
       "geodataCron": "الجدولة (cron)",
       "geodataOutbound": "التنزيل عبر outbound (اختياري)",
       "geodataFile": "اسم الملف",

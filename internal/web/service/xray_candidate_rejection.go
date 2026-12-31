@@ -397,45 +397,7 @@ func xrayCandidateDependenciesWithUnscheduled(config *xray.Config, unscheduled [
 // scanXrayConfigFiles finds ordinary certificate and geo database dependencies. A database is
 // shipped when a geoip: or geosite: rule implies it: every build carries those two.
 func scanXrayConfigFiles(config *xray.Config, paths map[string]struct{}, asset func(name string, shipped bool)) {
-	if config == nil {
-		return
-	}
-	scan := func(raw []byte) {
-		var value any
-		if json.Unmarshal(raw, &value) == nil {
-			collectXrayCandidateFiles(value, paths, asset)
-		}
-	}
-	for _, raw := range [][]byte{config.RouterConfig, config.DNSConfig, config.Transport, config.OutboundConfigs} {
-		scan(raw)
-	}
-	for _, inbound := range config.InboundConfigs {
-		scan(inbound.StreamSettings)
-		// domainsExcluded and ipsExcluded take the same geo tokens as a routing rule.
-		scan(inbound.Sniffing)
-	}
-}
-
-func collectXrayCandidateFiles(value any, paths map[string]struct{}, asset func(name string, shipped bool)) {
-	switch value := value.(type) {
-	case map[string]any:
-		for name, field := range value {
-			// DNS hosts carry their domain rule in the key.
-			collectXrayCandidateFiles(name, paths, asset)
-			switch strings.ToLower(name) {
-			case "certificatefile", "keyfile":
-				if path, ok := field.(string); ok && path != "" {
-					paths[path] = struct{}{}
-				}
-			default:
-				collectXrayCandidateFiles(field, paths, asset)
-			}
-		}
-	case []any:
-		for _, entry := range value {
-			collectXrayCandidateFiles(entry, paths, asset)
-		}
-	case string:
+	visitConfigStrings(config, paths, func(value string) {
 		prefix, rule, found := strings.Cut(value, ":")
 		if !found {
 			return
@@ -451,6 +413,50 @@ func collectXrayCandidateFiles(value any, paths map[string]struct{}, asset func(
 		case "geosite":
 			asset("geosite.dat", true)
 		}
+	})
+}
+
+func visitConfigStrings(config *xray.Config, paths map[string]struct{}, visit func(string)) {
+	if config == nil {
+		return
+	}
+	scan := func(raw []byte) {
+		var value any
+		if json.Unmarshal(raw, &value) == nil {
+			collectXrayCandidateFiles(value, paths, visit)
+		}
+	}
+	for _, raw := range [][]byte{config.RouterConfig, config.DNSConfig, config.Transport, config.OutboundConfigs} {
+		scan(raw)
+	}
+	for _, inbound := range config.InboundConfigs {
+		scan(inbound.StreamSettings)
+		// domainsExcluded and ipsExcluded take the same geo tokens as a routing rule.
+		scan(inbound.Sniffing)
+	}
+}
+
+func collectXrayCandidateFiles(value any, paths map[string]struct{}, visit func(string)) {
+	switch value := value.(type) {
+	case map[string]any:
+		for name, field := range value {
+			// DNS hosts carry their domain rule in the key.
+			collectXrayCandidateFiles(name, paths, visit)
+			switch strings.ToLower(name) {
+			case "certificatefile", "keyfile":
+				if path, ok := field.(string); ok && path != "" {
+					paths[path] = struct{}{}
+				}
+			default:
+				collectXrayCandidateFiles(field, paths, visit)
+			}
+		}
+	case []any:
+		for _, entry := range value {
+			collectXrayCandidateFiles(entry, paths, visit)
+		}
+	case string:
+		visit(value)
 	}
 }
 
