@@ -1,3 +1,4 @@
+import GeodataAttribution from '@/components/geodata/GeodataAttribution';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -295,6 +296,7 @@ export default function GeoBrowserModal({
       cancelText={t('close')}
       className="geo-browser-modal"
     >
+      <GeodataAttribution />
       {filesQuery.isError && (
         <Alert
           type="error"

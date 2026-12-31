@@ -148,3 +148,31 @@ curl() {
 		})
 	}
 }
+
+func TestDockerGeofileUpdateWritesPersistentCopy(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range []string{"bin", "geodata"} {
+		if err := os.Mkdir(filepath.Join(root, dir), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	bundled := filepath.Join(root, "bin", "geoip.dat")
+	if err := os.WriteFile(bundled, []byte("bundled"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	driver := `running_in_docker=true
+ xui_folder=$PWD
+ curl() { printf '%s' "${!#}" >"$2" && printf 200; }
+` + strings.ReplaceAll(scriptFunction(t, "x-ui.sh", "update_geofiles"), "/etc/x-ui/geodata", "$PWD/geodata") + "update_geofiles main\n"
+	cmd := exec.Command(requireBash(t), "-c", driver)
+	cmd.Dir = root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
+	if data, err := os.ReadFile(bundled); err != nil || string(data) != "bundled" {
+		t.Fatalf("bundled copy changed: %q, %v", data, err)
+	}
+	if data, err := os.ReadFile(filepath.Join(root, "geodata", "geosite.dat")); err != nil || !strings.HasSuffix(string(data), "/geosite.dat") {
+		t.Fatalf("persistent geosite: %q, %v", data, err)
+	}
+}

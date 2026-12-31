@@ -7,11 +7,11 @@ import { HttpUtil, Msg } from '@/utils';
 
 const STANDARD_SOURCES = [
   {
-    url: 'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat',
+    url: 'https://github.com/v2fly/geoip/releases/latest/download/geoip.dat',
     file: 'geoip.dat',
   },
   {
-    url: 'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat',
+    url: 'https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat',
     file: 'geosite.dat',
   },
   {
@@ -57,6 +57,9 @@ describe('GeodataSection', () => {
 
     render(<GeodataSection active onBusy={vi.fn()} onClose={vi.fn()} />);
 
+    expect(screen.getByRole('link', { name: 'DB-IP' }).getAttribute('href')).toBe(
+      'https://db-ip.com/',
+    );
     await screen.findByRole('button', {
       name: 'Use standard sources',
     });

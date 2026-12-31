@@ -149,6 +149,14 @@ func GetBinFolderPath() string {
 	return binFolderPath
 }
 
+// GetGeodataFolderPath keeps managed downloads separate from the bundled binaries in Docker.
+func GetGeodataFolderPath() string {
+	if dir := os.Getenv("XUI_GEODATA_FOLDER"); dir != "" {
+		return dir
+	}
+	return GetBinFolderPath()
+}
+
 func getBaseDir() string {
 	exePath, err := os.Executable()
 	if err != nil {

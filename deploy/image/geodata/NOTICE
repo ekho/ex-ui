@@ -1,0 +1,20 @@
+Bundled routing databases (unmodified release assets)
+
+geoip.dat — V2Fly GeoIP, CC BY-SA 4.0
+https://github.com/v2fly/geoip/releases/tag/202612300344
+https://creativecommons.org/licenses/by-sa/4.0/
+IP Geolocation by DB-IP, https://db-ip.com/
+DB-IP Country Lite, CC BY 4.0, converted by V2Fly from MMDB.
+https://db-ip.com/db/download/ip-to-country-lite
+https://creativecommons.org/licenses/by/4.0/
+
+geosite.dat — V2Fly Domain List Community, MIT, renamed from dlc.dat
+https://github.com/v2fly/domain-list-community/releases/tag/20261231063245
+Copyright (c) 2018-2019 V2Ray. See DLC-MIT.txt.
+Talkatone rules by mottzz87, used in DLC with permission:
+https://github.com/mottzz87/crules/issues/2
+https://github.com/v2fly/domain-list-community/pull/2674
+China domain lists by Felix Yan (WTFPL v2):
+https://github.com/felixonmars/dnsmasq-china-list
+Dynamic DNS sources (Unlicense):
+https://github.com/alexandrosmagos/dyn-dns-list
