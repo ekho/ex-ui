@@ -1968,6 +1968,8 @@ func TestGeofileScheduledPairFailsClosedAcrossProviders(t *testing.T) {
 	}
 	var restarted bool
 	restartStub(t, &restarted)
+	stopped := isManuallyStopped.Swap(false)
+	t.Cleanup(func() { isManuallyStopped.Store(stopped) })
 	job := GeodataJob{}
 	now := time.Date(2026, 1, 1, 3, 59, 0, 0, time.UTC)
 	const assets = `"assets":[{"file":"geoip.dat"},{"file":"geosite.dat"}]}`
@@ -1982,7 +1984,15 @@ func TestGeofileScheduledPairFailsClosedAcrossProviders(t *testing.T) {
 	if _, ok := hits.Load("latest:ip"); ok {
 		t.Fatal("download before scheduled time")
 	}
-	if err := job.tick(now.Add(time.Minute)); err == nil || !strings.Contains(err.Error(), "checksum") {
+	isManuallyStopped.Store(true)
+	if err := job.tick(now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := hits.Load("latest:ip"); ok {
+		t.Fatal("scheduled download while manually stopped")
+	}
+	isManuallyStopped.Store(false)
+	if err := job.tick(now.Add(24*time.Hour + time.Minute)); err == nil || !strings.Contains(err.Error(), "checksum") {
 		t.Fatalf("checksum refusal: %v", err)
 	}
 	if _, ok := hits.Load("body:ip/geoip.dat"); !ok {
