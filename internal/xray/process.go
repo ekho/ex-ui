@@ -1234,6 +1234,21 @@ func preflightConfig(binaryPath string, cfg *Config, timeout time.Duration) erro
 }
 
 func checkConfig(parent context.Context, binaryPath string, cfg *Config, diagnostics bool) error {
+	return checkConfigInDir(parent, binaryPath, cfg, diagnostics, "")
+}
+
+func PreflightWithAssets(cfg *Config, dir string) error {
+	return checkConfigInDir(context.Background(), GetBinaryPath(), cfg, false, dir)
+}
+
+func checkConfigInDir(parent context.Context, binaryPath string, cfg *Config, diagnostics bool, dir string) error {
+	command := func(ctx context.Context, source string) *exec.Cmd {
+		cmd := exec.CommandContext(ctx, binaryPath, "run", "-test", "-c", source)
+		if dir != "" {
+			cmd.Env = append(os.Environ(), "xray.location.asset="+dir, "XRAY_LOCATION_ASSET="+dir)
+		}
+		return cmd
+	}
 	if parent == nil {
 		parent = context.Background()
 	}
@@ -1264,7 +1279,7 @@ func checkConfig(parent context.Context, binaryPath string, cfg *Config, diagnos
 		return fmt.Errorf("%w: %s", err, trimmed)
 	}
 	if cfg.OpenVPN != nil {
-		cmd := exec.CommandContext(ctx, binaryPath, "run", "-test", "-c", "stdin:")
+		cmd := command(ctx, "stdin:")
 		cmd.Stdin = bytes.NewReader(data)
 		if !diagnostics {
 			if err := cmd.Run(); err != nil {
@@ -1291,7 +1306,7 @@ func checkConfig(parent context.Context, binaryPath string, cfg *Config, diagnos
 	if err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, binaryPath, "run", "-test", "-c", file.Name())
+	cmd := command(ctx, file.Name())
 	if !diagnostics {
 		if err := cmd.Run(); err != nil {
 			return formatCheckErr(err, nil)

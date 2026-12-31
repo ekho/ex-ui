@@ -2007,6 +2007,10 @@ toggle_ping() {
 }
 
 update_all_geofiles() {
+    if [[ "${running_in_docker:-}" == true ]]; then
+        echo "Use Geofiles in the panel for validated updates and rollback in Docker."
+        return 1
+    fi
     local failed=0
     update_geofiles "main" || failed=1
     update_geofiles "IR" || failed=1
@@ -2015,6 +2019,10 @@ update_all_geofiles() {
 }
 
 update_geofiles() {
+    if [[ "${running_in_docker:-}" == true ]]; then
+        echo "Use Geofiles in the panel for validated updates and rollback in Docker."
+        return 1
+    fi
     case "${1}" in
         "main")
             dat_files=(geoip geosite)
@@ -2035,9 +2043,6 @@ update_geofiles() {
     esac
     local failed=0 http_code
     local asset_dir="${xui_folder}/bin"
-    if [[ "${running_in_docker:-}" == true && -d /etc/x-ui/geodata && -z "${XUI_BIN_FOLDER:-}" && -z "${XRAY_LOCATION_ASSET:-}" ]]; then
-        asset_dir=/etc/x-ui/geodata
-    fi
     for dat in "${dat_files[@]}"; do
         # Remove suffix for remote filename (e.g., geoip_IR -> geoip)
         remote_file="${dat%%_*}"
@@ -2090,6 +2095,10 @@ run_geo_update() {
 }
 
 update_geo() {
+    if [[ "${running_in_docker:-}" == true ]]; then
+        echo "Use Geofiles in the panel for validated updates and rollback in Docker."
+        return 1
+    fi
     echo -e "${green}\t1.${plain} Loyalsoldier (geoip.dat, geosite.dat)"
     echo -e "${green}\t2.${plain} FDeghy (geoip_IR.dat, geosite_IR.dat)"
     echo -e "${green}\t3.${plain} runetfreedom (geoip_RU.dat, geosite_RU.dat)"
@@ -4747,6 +4756,8 @@ if [[ $# -gt 0 ]]; then
             geo_updated=0
             if check_install 0 && update_all_geofiles 0; then
                 [[ $geo_updated -eq 0 ]] || restart 0
+            else
+                exit 1
             fi
             ;;
         "migrateDB")

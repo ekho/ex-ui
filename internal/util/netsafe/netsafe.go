@@ -70,6 +70,13 @@ var defaultDialer = &net.Dialer{Timeout: 10 * time.Second}
 const minDialAttempt = 2 * time.Second
 
 func SSRFGuardedDialContext(ctx context.Context, network, addr string) (net.Conn, error) {
+	return GuardedDial(ctx, network, addr, nil)
+}
+
+func GuardedDial(ctx context.Context, network, addr string, dial func(context.Context, string, string) (net.Conn, error)) (net.Conn, error) {
+	if dial == nil {
+		dial = defaultDialer.DialContext
+	}
 	host, port, err := net.SplitHostPort(addr)
 	if err != nil {
 		return nil, err
@@ -101,7 +108,7 @@ func SSRFGuardedDialContext(ctx context.Context, network, addr string) (net.Conn
 		}
 		attempt := max(remaining/time.Duration(len(ips)-i), min(minDialAttempt, remaining))
 		attemptCtx, attemptCancel := context.WithTimeout(ctx, attempt)
-		conn, derr := defaultDialer.DialContext(attemptCtx, network, net.JoinHostPort(ipAddr.IP.String(), port))
+		conn, derr := dial(attemptCtx, network, net.JoinHostPort(ipAddr.IP.String(), port))
 		attemptCancel()
 		if derr == nil {
 			return conn, nil

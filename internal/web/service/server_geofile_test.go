@@ -203,6 +203,9 @@ func geofileTestEnv(t *testing.T, entries map[string]geofileEntry) string {
 
 func restartStub(t *testing.T, called *bool) {
 	t.Helper()
+	oldCheck := validateGeofileUpdate
+	validateGeofileUpdate = func(*ServerService, string) error { return nil }
+	t.Cleanup(func() { validateGeofileUpdate = oldCheck })
 	original := restartXrayAfterGeofileUpdate
 	restartXrayAfterGeofileUpdate = func(*ServerService) error {
 		*called = true
@@ -1872,5 +1875,204 @@ func TestGeodataStatusRetainsInstalledVersionAfterFailedUpdate(t *testing.T) {
 	}
 	if got := GeodataStatus()[name]; got.Version != "" || got.Size != 8 {
 		t.Fatalf("stale metadata after external replacement: %+v", got)
+	}
+}
+
+func TestGeofileRestartFailureRestoresPair(t *testing.T) {
+	srv, _ := geofileServer(t, []fakeUpstream{{repo: "a", assets: map[string]string{"geoip.dat": "newIP", "geosite.dat": "newSite"}}})
+	entries := map[string]geofileEntry{}
+	for _, name := range []string{"geoip.dat", "geosite.dat"} {
+		entries[name] = geofileEntry{srv.URL + "/a", name, name}
+	}
+	dir := geofileTestEnv(t, entries)
+	for name := range entries {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("old"+name), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var restarted bool
+	restartStub(t, &restarted)
+	calls := 0
+	restartXrayAfterGeofileUpdate = func(*ServerService) error {
+		calls++
+		if calls == 1 {
+			return errors.New("startup refused")
+		}
+		return nil
+	}
+	err := (&ServerService{}).UpdateGeofile("")
+	if err == nil || !strings.Contains(err.Error(), "startup refused") {
+		t.Fatalf("restart failure lost: %v", err)
+	}
+	for name := range entries {
+		b, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil || string(b) != "old"+name {
+			t.Fatalf("rollback %s: %q %v", name, b, err)
+		}
+	}
+	if calls != 2 {
+		t.Fatalf("old core not restarted: %d attempts", calls)
+	}
+}
+
+func TestGeofileBlocksUnsafeCustomSource(t *testing.T) {
+	for _, url := range []string{"http://example.org/a", "https://user:token@example.org/x", "https://127.0.0.1/x"} {
+		err := checkTemplateGeodata([]byte(`{"assets":[{"file":"geoip.dat","url":"` + url + `"}]}`))
+		if err == nil || !strings.Contains(err.Error(), "HTTPS") || strings.Contains(err.Error(), "token") {
+			t.Fatalf("unsafe URL validation: %v", err)
+		}
+	}
+}
+
+func TestGeofileCandidateReportsEveryMissingReference(t *testing.T) {
+	dir := t.TempDir()
+	for name, db := range map[string]proto.Message{
+		"geoip.dat":   &xraygeodata.GeoIPList{Entry: []*xraygeodata.GeoIP{{Code: "RU", Cidr: []*xraygeodata.CIDR{{Ip: []byte{1, 2, 3, 4}, Prefix: 32}}}}},
+		"geosite.dat": &xraygeodata.GeoSiteList{Entry: []*xraygeodata.GeoSite{{Code: "GOOGLE", Domain: []*xraygeodata.Domain{{Value: "google.com"}}}}},
+	} {
+		data, err := proto.Marshal(db)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(filepath.Join(dir, name), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := &xray.Config{RouterConfig: []byte(`{"rules":[{"ip":["geoip:telegram","geoip:ru"],"domain":["geosite:gfw"]}]}`), DNSConfig: []byte(`{"hosts":{"ext:geosite.dat:google@cn":"127.0.0.1"}}`)}
+	err := checkGeoReferences(cfg, dir)
+	if err == nil || err.Error() != "missing geodata: ext:geosite.dat:google@cn, geoip:telegram, geosite:gfw" {
+		t.Fatalf("missing report: %v", err)
+	}
+	if err = os.WriteFile(filepath.Join(dir, "geoip.dat"), []byte("broken"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err = checkGeoReferences(&xray.Config{}, dir); err == nil || !strings.Contains(err.Error(), "invalid geoip.dat") {
+		t.Fatalf("corrupt unused database: %v", err)
+	}
+}
+
+func TestGeofileScheduleLeavesOnlyExtrasInCore(t *testing.T) {
+	cfg := &xray.Config{Geodata: []byte(`{"cron":"@daily","assets":[{"file":"geoip.dat","url":"https://example.org/a"},{"file":"other.dat","url":"https://example.org/b","extra":true}]}`)}
+	splitGeodataSchedule(cfg)
+	if strings.Contains(string(cfg.Geodata), "geoip.dat") || !strings.Contains(string(cfg.Geodata), `"extra":true`) || !strings.Contains(string(cfg.Geodata), "@daily") {
+		t.Fatalf("core schedule %s", cfg.Geodata)
+	}
+}
+
+func TestGeofileScheduledPairFailsClosedAcrossProviders(t *testing.T) {
+	srv, hits := geofileServer(t, []fakeUpstream{{repo: "ip", assets: map[string]string{"geoip.dat": "new"}}, {repo: "site", assets: map[string]string{"dlc.dat": "new"}, corrupt: map[string]bool{"dlc.dat": true}}})
+	dir := geofileTestEnv(t, map[string]geofileEntry{"geoip.dat": {srv.URL + "/ip", "geoip.dat", "geoip.dat"}, "geosite.dat": {srv.URL + "/site", "dlc.dat", "geosite.dat"}})
+	dst := filepath.Join(dir, "geoip.dat")
+	if err := os.WriteFile(dst, []byte("existing"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var restarted bool
+	restartStub(t, &restarted)
+	stopped := isManuallyStopped.Swap(false)
+	t.Cleanup(func() { isManuallyStopped.Store(stopped) })
+	job := GeodataJob{}
+	now := time.Date(2026, 1, 1, 3, 59, 0, 0, time.UTC)
+	const assets = `"assets":[{"file":"geoip.dat"},{"file":"geosite.dat"}]}`
+	writeTemplateGeodata(t, "{"+assets)
+	if err := job.tick(now); err != nil {
+		t.Fatal(err)
+	}
+	writeTemplateGeodata(t, `{"cron":"0 4 * * *",`+assets)
+	if err := job.tick(now); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := hits.Load("latest:ip"); ok {
+		t.Fatal("download before scheduled time")
+	}
+	isManuallyStopped.Store(true)
+	if err := job.tick(now.Add(time.Minute)); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := hits.Load("latest:ip"); ok {
+		t.Fatal("scheduled download while manually stopped")
+	}
+	isManuallyStopped.Store(false)
+	if err := job.tick(now.Add(24*time.Hour + time.Minute)); err == nil || !strings.Contains(err.Error(), "checksum") {
+		t.Fatalf("checksum refusal: %v", err)
+	}
+	if _, ok := hits.Load("body:ip/geoip.dat"); !ok {
+		t.Fatal("missing staged IP download")
+	}
+	if b, err := os.ReadFile(dst); err != nil || string(b) != "existing" || restarted {
+		t.Fatalf("partial update: %s %v restart=%v", b, err, restarted)
+	}
+}
+
+func TestRealCoreGeofilePreflightUsesIsolatedAssets(t *testing.T) {
+	binary := os.Getenv("XRAY_E2E_BINARY")
+	if binary == "" {
+		t.Skip("set XRAY_E2E_BINARY")
+	}
+	active := geofileTestEnv(t, nil)
+	t.Setenv("XRAY_LOCATION_ASSET", active)
+	if err := os.Symlink(binary, xray.GetBinaryPath()); err != nil {
+		t.Fatal(err)
+	}
+	stage := t.TempDir()
+	for dir, code := range map[string]string{active: "TELEGRAM", stage: "RU"} {
+		b, err := proto.Marshal(&xraygeodata.GeoIPList{Entry: []*xraygeodata.GeoIP{{Code: code, Cidr: []*xraygeodata.CIDR{{Ip: []byte{1, 2, 3, 4}, Prefix: 32}}}}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.WriteFile(filepath.Join(dir, "geoip.dat"), b, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	cfg := &xray.Config{RouterConfig: []byte(`{"rules":[{"type":"field","ip":["geoip:telegram"],"outboundTag":"direct"}]}`), OutboundConfigs: []byte(`[{"protocol":"freedom","tag":"direct"}]`)}
+	if err := xray.PreflightWithAssets(cfg, active); err != nil {
+		t.Fatal(err)
+	}
+	if err := xray.PreflightWithAssets(cfg, stage); err == nil || !strings.Contains(err.Error(), "exit status") {
+		t.Fatalf("candidate without telegram: %v", err)
+	}
+	if err := xray.PreflightConfig(cfg); err != nil {
+		t.Fatalf("live assets changed: %v", err)
+	}
+}
+
+func TestGeofileIdenticalVerifiedBodyDoesNotRestart(t *testing.T) {
+	srv, _ := geofileServer(t, []fakeUpstream{{repo: "a", assets: map[string]string{"geoip.dat": "unchanged"}}})
+	dir := geofileTestEnv(t, map[string]geofileEntry{"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat"}})
+	dst := filepath.Join(dir, "geoip.dat")
+	if err := os.WriteFile(dst, []byte("unchanged"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	var restarted bool
+	restartStub(t, &restarted)
+	if err := (&ServerService{}).UpdateGeofile(""); err != nil || restarted {
+		t.Fatalf("unchanged body: %v restart=%v", err, restarted)
+	}
+}
+
+func TestGeofileSuccessfulUpdateRetainsLastCompletePair(t *testing.T) {
+	srv, _ := geofileServer(t, []fakeUpstream{{repo: "a", assets: map[string]string{"geoip.dat": "second"}}, {repo: "b", assets: map[string]string{"geoip.dat": "third"}}})
+	dir := geofileTestEnv(t, map[string]geofileEntry{"geoip.dat": {srv.URL + "/a", "geoip.dat", "geoip.dat"}})
+	for name, body := range map[string]string{"geoip.dat": "first", "geosite.dat": "unchanged"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var restarted bool
+	restartStub(t, &restarted)
+	for _, repo := range []string{"a", "b"} {
+		geofileAllowlist["geoip.dat"] = geofileEntry{srv.URL + "/" + repo, "geoip.dat", "geoip.dat"}
+		if err := (&ServerService{}).UpdateGeofile("geoip.dat"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	dirs, err := filepath.Glob(filepath.Join(dir, ".ex-ui-geodata-previous-*"))
+	if err != nil || len(dirs) != 1 {
+		t.Fatalf("expected one backup, got %d: %v", len(dirs), err)
+	}
+	for name, want := range map[string]string{"geoip.dat": "second", "geosite.dat": "unchanged"} {
+		got, err := os.ReadFile(filepath.Join(dirs[0], name))
+		if err != nil || string(got) != want {
+			t.Fatalf("backup %s: %q, %v", name, got, err)
+		}
 	}
 }

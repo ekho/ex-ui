@@ -1101,6 +1101,7 @@ func (s *XrayService) buildXrayConfig(db *gorm.DB, requireComplete, redactOpenVP
 		}))
 	}
 
+	splitGeodataSchedule(xrayConfig)
 	xrayConfig.RouterConfig = dropRefusedScript(xrayConfig.RouterConfig, "routing", routingScriptRefused)
 	xrayConfig.DNSConfig = dropRefusedScript(xrayConfig.DNSConfig, "dns", dnsScriptRefused)
 	if excludedClients > 0 {
@@ -1123,9 +1124,13 @@ const panelEgressBasePort = 62790
 // entire injection is skipped. Generated state is hot-appliable and never
 // modifies the stored template or restarts the core.
 func injectPanelEgress(cfg *xray.Config, outboundTag string) {
+	injectEgress(cfg, outboundTag, PanelEgressInboundTag)
+}
+
+func injectEgress(cfg *xray.Config, outboundTag, bridge string) {
 	for i := range cfg.InboundConfigs {
-		if cfg.InboundConfigs[i].Tag == PanelEgressInboundTag {
-			logger.Warning("panel egress: inbound tag [", PanelEgressInboundTag, "] already exists, skipping injection")
+		if cfg.InboundConfigs[i].Tag == bridge {
+			logger.Warning("panel egress: inbound tag [", bridge, "] already exists, skipping injection")
 			return
 		}
 	}
@@ -1146,7 +1151,7 @@ func injectPanelEgress(cfg *xray.Config, outboundTag string) {
 	rules, _ := routing["rules"].([]any)
 	rule := map[string]any{
 		"type":       "field",
-		"inboundTag": []any{PanelEgressInboundTag},
+		"inboundTag": []any{bridge},
 	}
 	// The configured tag may name a routing balancer instead of a concrete
 	// outbound. A field rule can target either, so emit the matching key —
@@ -1182,7 +1187,7 @@ func injectPanelEgress(cfg *xray.Config, outboundTag string) {
 		Port:     port,
 		Protocol: "socks",
 		Settings: json_util.RawMessage(`{"auth":"noauth","udp":false}`),
-		Tag:      PanelEgressInboundTag,
+		Tag:      bridge,
 	})
 }
 

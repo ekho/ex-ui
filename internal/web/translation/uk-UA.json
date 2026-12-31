@@ -241,7 +241,7 @@
       "geofilesUpdateAll": "Оновити все",
       "geofileUpdatePopover": "Геофайл успішно оновлено",
       "geodataTitle": "Автооновлення Geodata",
-      "geodataHint": "Xray завантажує ці файли за розкладом і перезавантажує їх без перезапуску. URL мають бути HTTPS. Файл має вже існувати в теці bin, щоб Xray міг його оновлювати.",
+      "geodataHint": "Збережіть HTTPS-джерела, потім оновіть файли у Geofiles або задайте розклад. Панель перевірить GeoIP і GeoSite перед перезапуском Xray. Додаткові файли за розкладом оновлює Xray.",
       "geodataCron": "Розклад (cron)",
       "geodataOutbound": "Завантажувати через outbound (необов’язково)",
       "geodataFile": "Ім’я файлу",

@@ -156,6 +156,25 @@ describe('GeodataSection', () => {
     });
   });
 
+  it('schedules both displayed providers on a fresh install', async () => {
+    const saved = await saveGeodata({ outbounds: [] }, async (user) => {
+      await user.type(screen.getByPlaceholderText('0 4 * * *'), '@daily');
+    });
+    expect(saved.geodata).toEqual({
+      cron: '@daily',
+      assets: [
+        {
+          file: 'geoip.dat',
+          url: 'https://github.com/v2fly/geoip/releases/latest/download/geoip.dat',
+        },
+        {
+          file: 'geosite.dat',
+          url: 'https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat',
+        },
+      ],
+    });
+  });
+
   // Without assets the core still reloads the files on disk at that time.
   it('keeps a schedule that has no files', async () => {
     const saved = await saveGeodata({ outbounds: [], geodata: { cron: '0 5 * * *' } });

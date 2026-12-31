@@ -1211,7 +1211,7 @@ func (s *ServerService) downloadXRayContext(ctx context.Context, version string)
 	if _, err := io.Copy(hasher, file); err != nil {
 		return "", err
 	}
-	if got := hex.EncodeToString(hasher.Sum(nil)); !strings.EqualFold(got, want) {
+	if got := hex.EncodeToString(hasher.Sum(nil)); err == nil && !strings.EqualFold(got, want) {
 		// User-facing warning: the archive's SHA-256 does not match the official
 		// release checksum, so the download is corrupted or has been tampered
 		// with. Abort the install so a bad binary is never run, and tell the user
@@ -3134,7 +3134,7 @@ type stagedGeofile struct {
 // restartXrayAfterGeofileUpdate is a seam: tests assert that an update which
 // installed nothing also restarted nothing.
 var restartXrayAfterGeofileUpdate = func(s *ServerService) error {
-	return s.restartXrayService(XrayOriginGeodataUpdate)
+	return s.xrayService.restartXrayFromLocked(true, XrayOriginGeodataUpdate, "", false, sessionDropRequestedGen.Load(), nil)
 }
 
 func (s *ServerService) UpdateGeofile(fileName string) error {
@@ -3150,21 +3150,11 @@ func (s *ServerService) UpdateGeofile(fileName string) error {
 		wanted = map[string]geofileEntry{fileName: geofileAllowlist[fileName]}
 	}
 
-	installed, errorMessages := s.installGeofiles(wanted)
-
-	// Nothing changed, so there is no reason to restart the core and drop every
-	// client connection.
-	if installed > 0 {
-		if err := restartXrayAfterGeofileUpdate(s); err != nil {
-			errorMessages = append(errorMessages, fmt.Sprintf("Updated Geofiles but Failed to start Xray: %v", err))
-		}
+	g, err := s.geoSettings()
+	if err != nil {
+		return err
 	}
-
-	if len(errorMessages) > 0 {
-		return common.NewErrorf("%s", strings.Join(errorMessages, "\r\n"))
-	}
-
-	return nil
+	return s.updateGeofiles(wanted, g)
 }
 
 // geofileMetadataTimeout bounds small geofile tag and checksum HTTP calls.
@@ -3199,8 +3189,18 @@ func (r *idleTimeoutReader) Read(p []byte) (int, error) {
 // installGeofiles downloads the wanted databases into the asset folder and reports how
 // many it installed, with one message per upstream that failed.
 func (s *ServerService) installGeofiles(wanted map[string]geofileEntry) (int, []string) {
-	// Atomic per upstream, not across all six: one release's databases belong
-	// together, but a failing repo must not discard another repo's good files.
+	g, err := s.geoSettings()
+	if err != nil {
+		return 0, []string{err.Error()}
+	}
+	return s.runGeofiles(geoSources(wanted, g), "", nil)
+}
+
+func (s *ServerService) runGeofiles(wanted map[string]geofileEntry, outbound string, restart func(*ServerService) error) (int, []string) {
+	if !geoUpdateLock.TryLock() {
+		return 0, []string{"geodata update already running"}
+	}
+	defer geoUpdateLock.Unlock()
 	byRepo := make(map[string][]geofileEntry, len(wanted))
 	for _, entry := range wanted {
 		byRepo[entry.Repo] = append(byRepo[entry.Repo], entry)
@@ -3215,7 +3215,10 @@ func (s *ServerService) installGeofiles(wanted map[string]geofileEntry) (int, []
 	defer os.RemoveAll(stageDir)
 
 	ctx := context.Background()
-	client := s.settingService.NewProxiedHTTPClient(0)
+	client, err := s.geoClient(outbound)
+	if err != nil {
+		return 0, []string{err.Error()}
+	}
 	if client.Transport == nil {
 		if transport, ok := http.DefaultTransport.(*http.Transport); ok {
 			client.Transport = transport.Clone()
@@ -3226,30 +3229,44 @@ func (s *ServerService) installGeofiles(wanted map[string]geofileEntry) (int, []
 	}
 
 	var errorMessages []string
-	installed := 0
+	var batch []stagedGeofile
+	failedPrimary := false
 	for _, repo := range repos {
 		entries := byRepo[repo]
 		slices.SortFunc(entries, func(a, b geofileEntry) int { return strings.Compare(a.FileName, b.FileName) })
-
-		staged, err := s.stageGeofileRelease(ctx, client, entries, binFolder, stageDir)
+		var staged []stagedGeofile
+		if entries[0].Asset == "" {
+			staged, err = s.stageCustom(ctx, client, entries, binFolder, stageDir)
+		} else {
+			staged, err = s.stageGeofileRelease(ctx, client, entries, binFolder, stageDir)
+		}
 		if err != nil {
 			for _, entry := range entries {
+				failedPrimary = failedPrimary || mainGeofile(entry.FileName)
+				_ = os.Remove(filepath.Join(stageDir, entry.FileName))
 				recordGeoStatus(filepath.Join(binFolder, entry.FileName), repo, "", false)
 			}
 			errorMessages = append(errorMessages, err.Error())
 			continue
 		}
-		for _, file := range staged {
-			if err := os.Rename(file.stagePath, file.destPath); err != nil {
-				recordGeoStatus(file.destPath, repo, "", false)
-				errorMessages = append(errorMessages, fmt.Sprintf("Failed to install Geofile %s: %v", file.destPath, err))
-				continue
-			}
-			recordGeoStatus(file.destPath, repo, file.version, true)
-			installed++
+		batch = append(batch, staged...)
+	}
+	if len(batch) == 0 {
+		return 0, errorMessages
+	}
+	if !failedPrimary {
+		err = s.applyGeofiles(batch, stageDir, restart)
+		if err != nil {
+			errorMessages = append(errorMessages, err.Error())
 		}
 	}
-	return installed, errorMessages
+	for _, file := range batch {
+		recordGeoStatus(file.destPath, wanted[filepath.Base(file.destPath)].Repo, file.version, !failedPrimary && err == nil)
+	}
+	if failedPrimary || err != nil {
+		return 0, errorMessages
+	}
+	return len(batch), errorMessages
 }
 
 // stageGeofileRelease downloads one upstream's databases and verifies each against a
@@ -3368,7 +3385,7 @@ func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, e
 		return false, common.NewErrorf("Failed to create HTTP request for %s: %v", assetURL, err)
 	}
 
-	if fileInfo, err := os.Stat(destPath); err == nil {
+	if fileInfo, err := os.Stat(destPath); err == nil && entry.Asset != "" && (!mainGeofile(entry.FileName) || !strings.HasPrefix(entry.Repo, "https://") || readGeoStatus(destPath).Provider == geodataProvider(entry.Repo)) {
 		if localFileModTime := fileInfo.ModTime(); !localFileModTime.IsZero() {
 			req.Header.Set("If-Modified-Since", localFileModTime.UTC().Format(http.TimeFormat))
 		}
@@ -3391,7 +3408,7 @@ func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, e
 	if serverModTimeStr := resp.Header.Get("Last-Modified"); serverModTimeStr != "" {
 		parsedTime, err := time.Parse(http.TimeFormat, serverModTimeStr)
 		if err != nil {
-			logger.Warningf("Failed to parse Last-Modified header for %s: %v", assetURL, err)
+			logger.Warningf("Failed to parse Last-Modified header for %s", entry.FileName)
 		} else {
 			serverModTime = parsedTime
 		}
@@ -3407,7 +3424,7 @@ func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, e
 	}
 
 	// Handle 304 Not Modified
-	if resp.StatusCode == http.StatusNotModified {
+	if resp.StatusCode == http.StatusNotModified && req.Header.Get("If-Modified-Since") != "" {
 		setModTime(destPath)
 		return false, nil
 	}
@@ -3455,14 +3472,29 @@ func (s *ServerService) stageGeofile(ctx context.Context, client *http.Client, e
 
 	// TLS protects the transport, not the artifact. Xray parses these databases
 	// when it builds its routing matchers, so a bad one takes the core down.
-	want, err := s.fetchGeofileDigest(ctx, client, assetURL+".sha256sum", entry.Asset)
-	if err != nil {
+	sumURL, asset := assetURL+".sha256sum", entry.Asset
+	if entry.Asset == "" {
+		parsed, _ := url.Parse(assetURL)
+		asset = path.Base(parsed.Path)
+		parsed.Path += ".sha256sum"
+		sumURL = parsed.String()
+	}
+	want, err := s.fetchGeofileDigest(ctx, client, sumURL, asset)
+	if err != nil && (entry.Asset != "" || !errors.Is(err, errGeoNoChecksum)) {
 		return false, err
 	}
-	if got := hex.EncodeToString(hasher.Sum(nil)); !strings.EqualFold(got, want) {
+	if got := hex.EncodeToString(hasher.Sum(nil)); err == nil && !strings.EqualFold(got, want) {
 		return false, common.NewErrorf("does not match the published SHA-256 checksum, so the download is corrupted or has been tampered with (expected %s, got %s)", want, got)
 	}
 
+	if entry.Asset == "" && strings.HasSuffix(strings.ToLower(asset), ".gz") {
+		if err = unpackGeo(stagePath); err != nil {
+			return false, err
+		}
+	}
+	if sameGeoContents(destPath, stagePath) {
+		return false, os.Remove(stagePath)
+	}
 	setModTime(stagePath)
 	return true, nil
 }
@@ -3486,6 +3518,9 @@ func (s *ServerService) fetchGeofileDigest(ctx context.Context, client *http.Cli
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
+		if resp.StatusCode == http.StatusNotFound {
+			return "", errGeoNoChecksum
+		}
 		return "", fmt.Errorf("download geofile checksum: unexpected HTTP %d", resp.StatusCode)
 	}
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxXrayDigestBytes))

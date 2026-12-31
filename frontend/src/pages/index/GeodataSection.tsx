@@ -167,6 +167,14 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
     });
   }
 
+  function installedSource(file: string) {
+    const options = providerOptions(file);
+    return (
+      options.find((option) => option.label === statuses?.[file]?.provider)?.value ??
+      options[0].value
+    );
+  }
+
   function save() {
     if (!template) return;
     const assets = rows
@@ -189,6 +197,9 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
     }
     const cronValue = cron.trim();
     const stored = (template.geodata ?? {}) as { cron?: unknown; assets?: unknown[] };
+    if (cronValue && !stored.cron && !stored.assets?.length && !assets.length) {
+      for (const file of primaryFiles) assets.push({ file, url: installedSource(file) });
+    }
     // With no files the core still reloads the ones on disk, so such a schedule is kept.
     const scheduleOnly = Boolean(stored.cron && !stored.assets?.length && cronValue);
     if ((assets.length > 0 || scheduleOnly) && cronValue && !looksLikeSchedule(cronValue)) {
@@ -242,9 +253,7 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
             const row = rows.find((r) => r.file === file);
             const selected = row
               ? (options.find((o) => o.value === row.url)?.value ?? '')
-              : item?.provider === 'Loyalsoldier'
-                ? options[1].value
-                : options[0].value;
+              : installedSource(file);
             const label = file === 'geoip.dat' ? 'GeoIP' : 'GeoSite';
             return (
               <Form.Item

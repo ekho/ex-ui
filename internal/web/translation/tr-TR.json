@@ -241,7 +241,7 @@
       "geofilesUpdateAll": "Tümünü Güncelle",
       "geofileUpdatePopover": "Geofile başarıyla güncellendi",
       "geodataTitle": "Geodata Otomatik Güncelleme",
-      "geodataHint": "Xray bu dosyaları zamanlamaya göre indirir ve yeniden başlatmadan canlı yükler. URL'ler HTTPS olmalıdır. Xray'in güncelleyebilmesi için her dosyanın bin klasöründe önceden mevcut olması gerekir.",
+      "geodataHint": "HTTPS kaynaklarını kaydedin ve Geofiles bölümünden güncelleyin veya zamanlama ayarlayın. Panel, Xray yeniden başlatılmadan önce GeoIP ve GeoSite dosyalarını doğrular. Ek dosyaları Xray günceller.",
       "geodataCron": "Zamanlama (cron)",
       "geodataOutbound": "Outbound üzerinden indir (isteğe bağlı)",
       "geodataFile": "Dosya adı",

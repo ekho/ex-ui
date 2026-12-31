@@ -371,13 +371,16 @@ func (a *ServerController) updateGeofile(c *gin.Context) {
 	fileName := c.Param("fileName")
 
 	if fileName != "" && !a.serverService.IsValidGeofileName(fileName) {
-		jsonMsg(c, I18nWeb(c, "pages.index.geofileUpdatePopover"),
+		jsonMsg(c, I18nWeb(c, "fail"),
 			fmt.Errorf("invalid filename: contains unsafe characters or path traversal patterns"))
 		return
 	}
 
-	err := a.serverService.UpdateGeofile(fileName)
-	jsonMsg(c, I18nWeb(c, "pages.index.geofileUpdatePopover"), err)
+	if err := a.serverService.UpdateGeofile(fileName); err != nil {
+		jsonMsg(c, I18nWeb(c, "fail"), err)
+		return
+	}
+	jsonMsg(c, I18nWeb(c, "pages.index.geofileUpdatePopover"), nil)
 }
 
 // stopXrayService stops the Xray service.

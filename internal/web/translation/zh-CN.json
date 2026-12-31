@@ -241,7 +241,7 @@
       "geofilesUpdateAll": "全部更新",
       "geofileUpdatePopover": "地理文件更新成功",
       "geodataTitle": "Geodata 自动更新",
-      "geodataHint": "Xray 会按计划下载这些文件并热重载，无需重启。URL 必须为 HTTPS。文件必须已存在于 bin 目录中，Xray 才能对其更新。",
+      "geodataHint": "保存 HTTPS 来源后，在 Geofiles 中更新文件或设置计划。面板会在重启 Xray 前检查 GeoIP 和 GeoSite。其他文件由 Xray 定时更新。",
       "geodataCron": "更新计划 (cron)",
       "geodataOutbound": "通过出站下载（可选）",
       "geodataFile": "文件名",
