@@ -22,6 +22,26 @@ interface GeodataSectionProps {
 }
 
 const DEFAULT_CRON = '0 4 * * *';
+const primaryFiles = ['geoip.dat', 'geosite.dat'] as const;
+const providerOptions = (file: string) => [
+  {
+    label: 'V2Fly',
+    value:
+      file === 'geoip.dat'
+        ? 'https://github.com/v2fly/geoip/releases/latest/download/geoip.dat'
+        : 'https://github.com/v2fly/domain-list-community/releases/latest/download/dlc.dat',
+  },
+  {
+    label: 'Loyalsoldier',
+    value: 'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/' + file,
+  },
+  {
+    label: 'RunetFreedom',
+    value:
+      'https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/' + file,
+  },
+  { label: 'HTTPS URL', value: '' },
+];
 // Xray resolves `file` inside its asset directory; since 26.10.29 a scheduled one must be .dat.
 const FILE_NAME_PATTERN = /^[A-Za-z0-9._-]+\.dat$/i;
 
@@ -47,9 +67,11 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
   const [modal, modalContextHolder] = Modal.useModal();
   const [messageApi, messageContextHolder] = message.useMessage();
   const [loading, setLoading] = useState(false);
-  const [cron, setCron] = useState(DEFAULT_CRON);
+  const [cron, setCron] = useState('');
   const [outbound, setOutbound] = useState<string | undefined>(undefined);
   const [rows, setRows] = useState<GeodataAssetRow[]>([]);
+  const [statuses, setStatuses] =
+    useState<z.infer<typeof XrayConfigPayloadSchema>['geodataStatus']>();
   const [standardSources, setStandardSources] = useState<GeodataAssetRow[]>([]);
   const [outboundTags, setOutboundTags] = useState<string[]>([]);
   const [template, setTemplate] = useState<Record<string, unknown> | null>(null);
@@ -85,10 +107,11 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
             .filter((a): a is Record<string, unknown> => !!a && typeof a === 'object')
             .map((a) => ({ url: String(a.url ?? ''), file: String(a.file ?? '') })),
         );
-        setCron(typeof geodata.cron === 'string' && geodata.cron ? geodata.cron : DEFAULT_CRON);
+        setCron(typeof geodata.cron === 'string' && geodata.cron ? geodata.cron : '');
         setOutbound(
           typeof geodata.outbound === 'string' && geodata.outbound ? geodata.outbound : undefined,
         );
+        setStatuses(parsed.success ? parsed.data.geodataStatus : undefined);
         setStandardSources(payload.geodataSources ?? []);
 
         // Download outbound candidates: template outbounds + subscription outbounds.
@@ -123,6 +146,14 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
     setRows((prev) => prev.map((r, i) => (i === index ? { ...r, ...patch } : r)));
   }
 
+  function selectProvider(file: string, url: string) {
+    setRows((prev) =>
+      prev.some((r) => r.file === file)
+        ? prev.map((r) => (r.file === file ? { ...r, url } : r))
+        : [...prev, { file, url }],
+    );
+  }
+
   function onUrlBlur(index: number) {
     setRows((prev) =>
       prev.map((r, i) => (i === index && !r.file ? { ...r, file: fileNameFromUrl(r.url) } : r)),
@@ -141,6 +172,10 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
     const assets = rows
       .map((r) => ({ url: r.url.trim(), file: r.file.trim() }))
       .filter((r) => r.url || r.file);
+    if (new Set(assets.map((a) => a.file.toLowerCase())).size !== assets.length) {
+      messageApi.error(t('pages.index.geodataInvalidFile'));
+      return;
+    }
     for (const a of assets) {
       // Xray's geodata downloader accepts HTTPS URLs only.
       if (!/^https:\/\/\S+$/i.test(a.url)) {
@@ -201,6 +236,47 @@ export default function GeodataSection({ active, onBusy, onClose }: GeodataSecti
         <Alert type="info" className="mb-12" title={t('pages.index.geodataHint')} showIcon />
         <GeodataAttribution />
         <Form layout="vertical">
+          {primaryFiles.map((file) => {
+            const item = statuses?.[file];
+            const options = providerOptions(file);
+            const row = rows.find((r) => r.file === file);
+            const selected = row
+              ? (options.find((o) => o.value === row.url)?.value ?? '')
+              : item?.provider === 'Loyalsoldier'
+                ? options[1].value
+                : options[0].value;
+            const label = file === 'geoip.dat' ? 'GeoIP' : 'GeoSite';
+            return (
+              <Form.Item
+                key={file}
+                label={label}
+                htmlFor={uid + file}
+                extra={
+                  item && (
+                    <Typography.Text type="secondary">
+                      {item.provider || '—'} {item.version} · {item.size.toLocaleString()} B ·{' '}
+                      {t('pages.inbounds.updatedAt')}{' '}
+                      {item.updated ? new Date(item.updated * 1000).toLocaleString() : '—'} ·{' '}
+                      {t('status')}{' '}
+                      {item.result === 'success'
+                        ? t('success')
+                        : item.result === 'fail'
+                          ? t('fail')
+                          : '—'}
+                    </Typography.Text>
+                  )
+                }
+              >
+                <Select
+                  id={uid + file}
+                  aria-label={label}
+                  options={options}
+                  value={selected}
+                  onChange={(value: string) => selectProvider(file, value)}
+                />
+              </Form.Item>
+            );
+          })}
           <Form.Item
             htmlFor={`${uid}-cron`}
             label={t('pages.index.geodataCron')}

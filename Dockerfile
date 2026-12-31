@@ -51,6 +51,7 @@ WORKDIR /app
 RUN --mount=type=bind,source=deploy/image,target=/inputs sh /inputs/install-apk.sh /inputs/runtime.apk.lock
 
 COPY LICENSE /app/LICENSE
+COPY deploy/image/downloads.lock /app/licenses/geodata/downloads.lock
 COPY deploy/image/geodata/ /app/licenses/geodata/
 COPY --from=builder /app/build/ /app/
 COPY --from=builder /app/DockerEntrypoint.sh /app/

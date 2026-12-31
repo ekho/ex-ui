@@ -81,6 +81,18 @@ export const XrayConfigPayloadSchema = z
     subscriptionOutboundTags: z.array(z.string()).optional(),
     // How many of subscriptionOutbounds the core places before the template's outbounds.
     subscriptionPrependCount: z.number().optional(),
+    geodataStatus: z
+      .record(
+        z.string(),
+        z.object({
+          size: z.number(),
+          provider: z.string(),
+          version: z.string(),
+          updated: z.number(),
+          result: z.string(),
+        }),
+      )
+      .optional(),
     geodataSources: z.array(z.object({ url: z.string(), file: z.string() })).optional(),
   })
   .loose();

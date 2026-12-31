@@ -1843,3 +1843,34 @@ func TestUpdateGeofileKeepsBundledCopyAndUpdatesPersistentAssets(t *testing.T) {
 		}
 	}
 }
+
+func TestGeodataStatusRetainsInstalledVersionAfterFailedUpdate(t *testing.T) {
+	srv, _ := geofileServer(t, []fakeUpstream{{repo: "dlc", assets: map[string]string{"dlc.dat": "domains"}}, {repo: "bad", assets: map[string]string{"dlc.dat": "broken"}, corrupt: map[string]bool{"dlc.dat": true}}})
+	const name = "geosite.dat"
+	dir := geofileTestEnv(t, map[string]geofileEntry{name: {srv.URL + "/dlc", "dlc.dat", name}})
+	t.Setenv("XRAY_LOCATION_ASSET", dir)
+	var restarted bool
+	restartStub(t, &restarted)
+	s := new(ServerService)
+	if err := s.UpdateGeofile(name); err != nil {
+		t.Fatal(err)
+	}
+	before := GeodataStatus()[name]
+	if before.Version != "v1" || before.Size != 7 || before.Updated == 0 || before.Result != "success" {
+		t.Fatalf("installed = %+v", before)
+	}
+	geofileAllowlist[name] = geofileEntry{srv.URL + "/bad", "dlc.dat", name}
+	if err := s.UpdateGeofile(name); err == nil || !strings.Contains(err.Error(), "checksum") {
+		t.Fatalf("expected checksum refusal, got %v", err)
+	}
+	after := GeodataStatus()[name]
+	if after.Version != "v1" || after.Result != "fail" || after.Updated != before.Updated {
+		t.Fatalf("after refusal = %+v", after)
+	}
+	if err := os.WriteFile(filepath.Join(dir, name), []byte("external"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := GeodataStatus()[name]; got.Version != "" || got.Size != 8 {
+		t.Fatalf("stale metadata after external replacement: %+v", got)
+	}
+}

@@ -137,6 +137,7 @@ func (a *XraySettingController) getXraySetting(c *gin.Context) {
 		"openvpnStatuses":   a.XrayService.OpenVPNManager().Statuses(),
 		"outboundTestUrl":   outboundTestUrl,
 		"geodataSources":    service.StandardGeodataSources(),
+		"geodataStatus":     service.GeodataStatus(),
 	}
 
 	// Surface subscription outbounds (and their tags) so the frontend can:
