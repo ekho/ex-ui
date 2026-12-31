@@ -3128,6 +3128,7 @@ func (entry geofileEntry) branchURL() string {
 type stagedGeofile struct {
 	destPath  string
 	stagePath string
+	version   string
 }
 
 // restartXrayAfterGeofileUpdate is a seam: tests assert that an update which
@@ -3232,14 +3233,19 @@ func (s *ServerService) installGeofiles(wanted map[string]geofileEntry) (int, []
 
 		staged, err := s.stageGeofileRelease(ctx, client, entries, binFolder, stageDir)
 		if err != nil {
+			for _, entry := range entries {
+				recordGeoStatus(filepath.Join(binFolder, entry.FileName), repo, "", false)
+			}
 			errorMessages = append(errorMessages, err.Error())
 			continue
 		}
 		for _, file := range staged {
 			if err := os.Rename(file.stagePath, file.destPath); err != nil {
+				recordGeoStatus(file.destPath, repo, "", false)
 				errorMessages = append(errorMessages, fmt.Sprintf("Failed to install Geofile %s: %v", file.destPath, err))
 				continue
 			}
+			recordGeoStatus(file.destPath, repo, file.version, true)
 			installed++
 		}
 	}
@@ -3287,7 +3293,8 @@ func (s *ServerService) stageGeofiles(ctx context.Context, client *http.Client, 
 			return nil, fmt.Errorf("Error downloading Geofile '%s': %w", entry.FileName, err)
 		}
 		if changed {
-			staged = append(staged, stagedGeofile{destPath: destPath, stagePath: stagePath})
+			tag, _ := geofileTagFromLocation(assetURL(entry))
+			staged = append(staged, stagedGeofile{destPath: destPath, stagePath: stagePath, version: tag})
 		}
 	}
 	return staged, nil

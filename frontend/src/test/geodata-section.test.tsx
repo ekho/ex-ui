@@ -109,7 +109,10 @@ describe('GeodataSection', () => {
     expect(post).toHaveBeenCalledTimes(1);
   });
 
-  async function saveGeodata(xraySetting: Record<string, unknown>) {
+  async function saveGeodata(
+    xraySetting: Record<string, unknown>,
+    edit?: (user: ReturnType<typeof userEvent.setup>) => Promise<void>,
+  ) {
     const post = vi
       .spyOn(HttpUtil, 'post')
       .mockImplementation(async (url) =>
@@ -122,6 +125,7 @@ describe('GeodataSection', () => {
     const saveButton = () =>
       screen.getByRole('button', { name: 'Save & Restart Xray' }) as HTMLButtonElement;
     await waitFor(() => expect(saveButton().disabled).toBe(false));
+    await edit?.(user);
     await user.click(saveButton());
     await user.click(await screen.findByRole('button', { name: 'Confirm' }));
     await waitFor(() =>
@@ -130,6 +134,27 @@ describe('GeodataSection', () => {
     const [, sent] = post.mock.calls.find(([url]) => url === '/panel/api/xray/update') ?? [];
     return JSON.parse((sent as { xraySetting: string }).xraySetting);
   }
+
+  it('switches GeoIP independently without enabling cron or losing the other files', async () => {
+    const site = { file: 'geosite.dat', url: 'https://example.org/private.dat' };
+    const saved = await saveGeodata(
+      { outbounds: [], geodata: { assets: [site, CUSTOM_SOURCE] } },
+      async (user) => {
+        await user.click(screen.getByRole('combobox', { name: 'GeoIP' }));
+        await user.click(await screen.findByText('Loyalsoldier'));
+      },
+    );
+    expect(saved.geodata).toEqual({
+      assets: [
+        site,
+        CUSTOM_SOURCE,
+        {
+          file: 'geoip.dat',
+          url: 'https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geoip.dat',
+        },
+      ],
+    });
+  });
 
   // Without assets the core still reloads the files on disk at that time.
   it('keeps a schedule that has no files', async () => {
