@@ -27,16 +27,29 @@
 
 ## شروع سریع
 
-در `deploy/compose` پنل ex-ui را از کد منبع بسازید. اسکریپت `install.sh` این مخزن به بایگانی انتشار ex-ui و فایل جمع کنترلی نیاز دارد که هنوز منتشر نشده‌اند. پنل را دستی به‌روز کنید.
+برای آزمایش روی Linux amd64 و arm64 فقط پیش‌انتشار [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1) در دسترس است. نسخهٔ پایدار و بایگانی نصب بومی موجود نیست. مولد فرمان از ساخت با کد منبع هم پشتیبانی می‌کند.
 
 اگر **PostgreSQL 16**، درگاه دیگری یا کامیت مشخصی می‌خواهید، پیش از اجرا از [مولد دستورها](https://ex-ui.ekho.name/fa/docs/guide/installation/) استفاده کنید. برای راه‌اندازی PostgreSQL به OpenSSL نیاز دارید. فایل `deploy/compose/.env` را محرمانه نگه دارید. با تغییر پروژه داده‌ها بین پایگاه‌های داده منتقل نمی‌شوند.
 
-برای نصب تازه با SQLite روی لینوکس، ابتدا Git و Docker Compose نسخهٔ ۲ یا بالاتر را نصب کنید و این دستورها را در پوشه‌ای خالی اجرا کنید.
+برای SQLite روی میزبان تازه در پوشه‌ای خالی از curl، sed، grep و Docker Compose نسخهٔ ۲ یا بالاتر استفاده کنید.
 
 ```bash
-git clone https://github.com/ekho/ex-ui.git &&
+mkdir ex-ui &&
+mkdir -p ex-ui/deploy/compose &&
 cd ex-ui/deploy/compose &&
-docker compose up -d --build
+base=https://raw.githubusercontent.com/ekho/ex-ui/ex-v0.1.0-rc.1/deploy/compose &&
+curl -fsSLo template.yaml "$base/compose.yaml" &&
+sed 's|^    build: ../..$|    image: ${EX_UI_IMAGE:?Set EX_UI_IMAGE}|' template.yaml > compose.yaml &&
+grep -q '^    image:' compose.yaml &&
+(
+  set -eC
+  umask 077
+  {
+    echo EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1
+  } > .env
+) &&
+docker compose pull &&
+docker compose up -d --no-build
 ```
 
 [ساخت بومی](https://ex-ui.ekho.name/fa/docs/guide/installation/) روی Debian 13 ARM64 با SQLite، ‏Node.js 26، ‏Go 1.27.5 و کامپایلر C آزمایش شده است. پیش از اجرا اتصال‌های ورودی را محدود کنید.
@@ -53,7 +66,7 @@ docker compose logs ex-ui
 
 ### [به‌روزرسانی و بازگشت](https://ex-ui.ekho.name/fa/docs/guide/update-uninstall/)
 
-قبل از ساخت مجدد، از ایمیج، پایگاه داده، والیوم‌ها و تنظیمات نسخهٔ پشتیبان بگیرید. از همان پروژه و محیط Compose استفاده کنید. برای بازگشت، ایمیج و داده‌های متناظر را در پروژه‌ای جداگانه بازیابی کنید. دستور `docker compose down -v` والیوم‌ها را حذف می‌کند.
+قبل از به‌روزرسانی، از ایمیج، پایگاه داده، والیوم‌ها و تنظیمات نسخهٔ پشتیبان بگیرید. از همان پروژه و محیط Compose استفاده کنید. برای بازگشت، ایمیج و داده‌های متناظر را در پروژه‌ای جداگانه بازیابی کنید. دستور `docker compose down -v` والیوم‌ها را حذف می‌کند.
 
 ## ویژگی‌ها
 

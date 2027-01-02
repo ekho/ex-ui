@@ -1,18 +1,20 @@
 ---
-title: Install ex-ui from source
-description: Build ex-ui with Docker Compose and SQLite or PostgreSQL 16, or run a native build on Debian 13 ARM64.
+title: Install ex-ui
+description: Run the GHCR image with Docker Compose or build from source.
 icon: Download
 ---
 
-Start with **Docker Compose and SQLite** on a clean Linux host. Keep existing databases separate. Until ex-ui publishes a release, build from source using the commands below.
+Only the preview [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1) is available. For isolated testing on Linux amd64 or arm64, use `ghcr.io/ekho/ex-ui:0.1.0-rc.1`. There is no stable release. Do not use `stable` or `latest`.
 
-The [ex-ui installer](https://github.com/ekho/ex-ui/blob/main/install.sh) looks for `x-ui-linux-<arch>.tar.gz` and its `.sha256` file in [ekho/ex-ui releases](https://github.com/ekho/ex-ui/releases). It stops if it cannot verify the archive. It does not build the checkout. The installer and images from MHSanaei provide 3x-ui. See [differences from 3x-ui](/docs/guide/differences).
+Select the GHCR image and SQLite or PostgreSQL 16. In an empty directory on a clean host, run the generated commands with Docker Compose v2+, curl, sed and grep. PostgreSQL also needs OpenSSL. The commands download Compose files from the release tag, replace the local build with the image and pin its version in `.env`. No Git checkout or local build is needed.
 
-Use the generator with Git in an empty directory, or follow the manual steps below. Do not run both.
+For a new installation only. A new directory can still reuse the named volumes of an existing `ex-ui` or `ex-ui-postgres` project. Check `docker compose ls -a` first. Protect `.env` and keep the database password. After startup, stay in `ex-ui/deploy/compose` and continue to [first login](/docs/guide/first-login).
 
 <InstallCommandBuilder />
 
-## Get the source
+## Alternative · build from source
+
+Skip the remaining build steps if you used the image. This RC has no native archives for `install.sh`. Upstream images install 3x-ui.
 
 Install Git and make sure you have network access. Record the commit ID printed below. Choose one of the two build methods.
 
@@ -22,7 +24,7 @@ cd ex-ui
 git rev-parse HEAD
 ```
 
-## Docker Compose
+## Docker Compose · local build
 
 Install Docker with Compose v2 or newer. You need Docker access. The build supplies Node.js and Go. Run the following commands in **`deploy/compose`**. The root `docker-compose.yml` starts a different deployment.
 

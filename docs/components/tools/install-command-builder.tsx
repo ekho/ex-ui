@@ -6,7 +6,7 @@ import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { ArrowRight, Check, Copy, SlidersHorizontal, Terminal } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { getInstallMessages } from '@/lib/install-i18n';
-import { buildInstallCommand } from '@/lib/xray/install';
+import { buildInstallCommand, imageVersion, type InstallOptions } from '@/lib/xray/install';
 
 const accent = 'text-cyan-800 dark:text-cyan-300';
 const field =
@@ -17,14 +17,16 @@ export function InstallCommandBuilder({ compact = false }: { compact?: boolean }
   const m = getInstallMessages(locale);
   const guide = (locale === 'en' ? '' : '/' + locale) + '/docs/guide/';
   const [expanded, setExpanded] = useState(!compact);
-  const [native, setNative] = useState(false);
+  const [method, setMethod] = useState<InstallOptions['method']>('image');
+  const native = method === 'native';
+  const image = method === 'image';
   const [postgres, setPostgres] = useState(false);
   const [port, setPort] = useState('2053');
   const [pinned, setPinned] = useState(false);
   const [sha, setSha] = useState('');
   const [feedback, setFeedback] = useState('');
   const { command, error } = buildInstallCommand({
-    method: native ? 'native' : 'compose',
+    method,
     database: postgres ? 'postgres' : 'sqlite',
     port,
     commit: pinned ? sha : undefined,
@@ -54,10 +56,11 @@ export function InstallCommandBuilder({ compact = false }: { compact?: boolean }
         {m.method}
         <select
           className={field}
-          value={native ? 'native' : 'compose'}
-          onChange={(e) => setNative(e.target.value === 'native')}
+          value={method}
+          onChange={(e) => setMethod(e.target.value as InstallOptions['method'])}
         >
-          <option value="compose">Docker Compose</option>
+          <option value="image">{m.image}</option>
+          <option value="compose">{m.source}</option>
           <option value="native">{m.native}</option>
         </select>
       </label>
@@ -77,9 +80,11 @@ export function InstallCommandBuilder({ compact = false }: { compact?: boolean }
         {m.revision}
         <select
           className={field}
-          value={pinned ? 'commit' : 'main'}
+          disabled={image}
+          value={image ? 'rc' : pinned ? 'commit' : 'main'}
           onChange={(e) => setPinned(e.target.value === 'commit')}
         >
+          {image && <option value="rc">{imageVersion}</option>}
           <option value="main">main</option>
           <option value="commit">{m.commit}</option>
         </select>
@@ -96,7 +101,7 @@ export function InstallCommandBuilder({ compact = false }: { compact?: boolean }
           aria-invalid={error === 'invalidPort'}
         />
       </label>
-      {pinned && (
+      {!image && pinned && (
         <label className="col-span-full">
           SHA
           <input
@@ -199,9 +204,20 @@ export function InstallCommandBuilder({ compact = false }: { compact?: boolean }
             )}
           </div>
           {compact && fields}
-          {(native || postgres) && (
+          {(image || native || postgres) && (
             <p className="mx-4 mt-3 text-[13px] leading-5 text-fd-muted-foreground">
-              {native ? m.requirements : m.postgres}{' '}
+              {image && (
+                <>
+                  <a
+                    href={'https://github.com/ekho/ex-ui/releases/tag/ex-v' + imageVersion}
+                    className={cn(accent, 'underline')}
+                  >
+                    {imageVersion}
+                  </a>{' '}
+                  {m.preview}{' '}
+                </>
+              )}
+              {native ? m.requirements : postgres && m.postgres}{' '}
               {compact && (
                 <Link className={cn(accent, 'underline')} href={guide + 'installation'}>
                   {m.guide}

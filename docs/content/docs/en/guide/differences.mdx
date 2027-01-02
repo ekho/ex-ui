@@ -10,8 +10,8 @@ ex-ui is an independent fork of [3x-ui](https://github.com/MHSanaei/3x-ui). It h
 
 | Task | In ex-ui |
 | --- | --- |
-| New installation | [Build from source](/docs/guide/installation). Use `deploy/compose` for SQLite or PostgreSQL 16. The root Compose file uses different services and storage. |
-| Update | [Back up and rebuild](/docs/guide/update-uninstall) on each host. The panel and API cannot install updates locally or on a node. |
+| New installation | [Install ex-ui](/docs/guide/installation) · Docker Compose (GHCR / Git), SQLite / PostgreSQL 16. |
+| Update | [Back up and update each host manually](/docs/guide/update-uninstall). |
 | Move from 3x-ui | Keep the original data separate. The ex-ui installer refuses an existing 3x-ui installation. See [migration](/docs/help/migration). |
 
 The executable is still `x-ui`, the SQLite file is `x-ui.db` and panel variables use `XUI_*`. A matching filename does not establish database compatibility.
@@ -34,6 +34,6 @@ On the Nodes page, older peers may report only `panelVersion`. Do not compare it
 
 By default the panel checks [ex-ui releases](https://github.com/ekho/ex-ui/releases) for stable versions. Turn on **Include release candidates (RC)** to include numbered candidates as well. The old Dev setting does not enable RC.
 
-`ex-v0.1.0` and `ex-v0.1.0-rc.1` illustrate the tag format. No ex-ui release has been published yet. An empty list means no release matched the channel. A failed check means the panel could not retrieve a valid list. Neither changes the running build. For source installations, record the Git commit and follow the manual update guide.
+Only the preview [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1) is available. For isolated testing on Linux amd64 or arm64, use `ghcr.io/ekho/ex-ui:0.1.0-rc.1`. There is no stable release. Do not use `stable` or `latest`. Choose a non-prerelease version once one exists for normal use. Stable notifications exclude RCs.
 
 A development build can show a published version for reference, but the panel does not mark a Git commit as out of date by comparing it with a release tag.

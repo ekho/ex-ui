@@ -27,16 +27,29 @@ ex-ui es una bifurcación independiente de [3x-ui](https://github.com/MHSanaei/3
 
 ## Inicio Rápido
 
-Compila ex-ui desde el código fuente en `deploy/compose`. El script `install.sh` de este repositorio necesita un archivo de versión de ex-ui y su suma de verificación. Aún no se han publicado. Actualiza el panel manualmente.
+Solo está disponible la versión preliminar [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1) para pruebas en Linux amd64 y arm64. No hay versión estable ni archivos de instalación nativos. El generador también permite compilar desde el código fuente.
 
 Si prefieres **PostgreSQL 16**, otro puerto o un commit concreto, usa el [generador de comandos](https://ex-ui.ekho.name/docs/guide/installation/) antes de empezar. PostgreSQL requiere OpenSSL para la configuración inicial. Protege el archivo `deploy/compose/.env`. Cambiar de proyecto no migra los datos entre bases de datos.
 
-Para una instalación nueva con SQLite en Linux, instala Git y Docker Compose v2 o posterior y ejecuta estos comandos en un directorio vacío.
+Para SQLite en un equipo nuevo, usa un directorio vacío con curl, sed, grep y Docker Compose v2 o posterior.
 
 ```bash
-git clone https://github.com/ekho/ex-ui.git &&
+mkdir ex-ui &&
+mkdir -p ex-ui/deploy/compose &&
 cd ex-ui/deploy/compose &&
-docker compose up -d --build
+base=https://raw.githubusercontent.com/ekho/ex-ui/ex-v0.1.0-rc.1/deploy/compose &&
+curl -fsSLo template.yaml "$base/compose.yaml" &&
+sed 's|^    build: ../..$|    image: ${EX_UI_IMAGE:?Set EX_UI_IMAGE}|' template.yaml > compose.yaml &&
+grep -q '^    image:' compose.yaml &&
+(
+  set -eC
+  umask 077
+  {
+    echo EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1
+  } > .env
+) &&
+docker compose pull &&
+docker compose up -d --no-build
 ```
 
 La [compilación nativa](https://ex-ui.ekho.name/docs/guide/installation/) se probó en Debian 13 ARM64 con SQLite, Node.js 26, Go 1.27.5 y un compilador de C. Restringe las conexiones entrantes antes del arranque.
@@ -53,7 +66,7 @@ Abre el [panel](http://127.0.0.1:2053/) en el mismo equipo o usa el túnel SSH d
 
 ### [Actualización y reversión](https://ex-ui.ekho.name/docs/guide/update-uninstall/)
 
-Guarda la imagen, la base de datos, los volúmenes y la configuración antes de recompilar. Conserva el proyecto y el entorno de Compose. Para volver a la versión anterior, restaura la imagen y sus datos en otro proyecto. El comando `docker compose down -v` elimina los volúmenes.
+Guarda la imagen, la base de datos, los volúmenes y la configuración antes de actualizar. Conserva el proyecto y el entorno de Compose. Para volver a la versión anterior, restaura la imagen y sus datos en otro proyecto. El comando `docker compose down -v` elimina los volúmenes.
 
 ## Características
 

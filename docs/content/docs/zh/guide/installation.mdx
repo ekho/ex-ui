@@ -1,18 +1,20 @@
 ---
-title: 从源码安装 ex-ui
-description: 使用 Docker Compose 配合 SQLite 或 PostgreSQL 16 构建 ex-ui，也可以在 Debian 13 ARM64 上原生构建。
+title: 安装 ex-ui
+description: 使用 Docker Compose 运行 GHCR 镜像，或从源码构建。
 icon: Download
 ---
 
-首次安装建议在干净的 Linux 环境中使用 **Docker Compose 和 SQLite**。请单独保留已有数据库。ex-ui 尚未发布版本，请按照下文从源码构建。
+目前仅提供预发布版 [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1)。请在独立的 Linux amd64 或 arm64 测试环境使用 `ghcr.io/ekho/ex-ui:0.1.0-rc.1`。尚无稳定版，也没有 `stable` 或 `latest` 标签。
 
-[ex-ui 安装脚本](https://github.com/ekho/ex-ui/blob/main/install.sh)会在 [ekho/ex-ui 发布页](https://github.com/ekho/ex-ui/releases)查找 `x-ui-linux-<arch>.tar.gz` 及其 `.sha256` 校验文件。无法验证归档时，安装会停止。脚本不会从源码构建面板。MHSanaei 的安装脚本和镜像用于 3x-ui。参见[与 3x-ui 的区别](/zh/docs/guide/differences)。
+选择 GHCR 镜像和 SQLite 或 PostgreSQL 16。在干净主机的空目录中运行生成的命令。需要 Docker Compose v2 或更高版本、curl、sed 和 grep。PostgreSQL 还需 OpenSSL。命令从发布标签下载 Compose 文件，用镜像替换本地构建，并在 `.env` 中固定版本。无需 Git。
 
-请先安装 Git。在空目录中运行生成的命令，或按下方步骤手动安装。两种方式任选其一。
+仅适用于全新安装。即使在新目录中，Compose 也可能复用已有 `ex-ui` 或 `ex-ui-postgres` 项目的卷。请先检查 `docker compose ls -a`，保护 `.env` 并保存数据库密码。启动后留在 `ex-ui/deploy/compose` 目录，参阅 [首次登录](/zh/docs/guide/first-login).
 
 <InstallCommandBuilder />
 
-## 获取源码
+## 其他方式 — 从源码构建
+
+已使用镜像时请跳过以下构建步骤。此 RC 未提供原生安装包，无法使用 `install.sh`. 上游镜像安装的是 3x-ui。
 
 准备好 Git 和网络连接，记下以下命令输出的提交 ID。选择下列一种构建方式即可。
 
@@ -22,7 +24,7 @@ cd ex-ui
 git rev-parse HEAD
 ```
 
-## Docker Compose
+## Docker Compose · 本地构建
 
 安装 Docker 和 Compose v2 或更高版本，并确保有权使用 Docker。构建过程会提供 Node.js 和 Go。请在 **`deploy/compose`** 目录中执行命令。仓库根目录的 `docker-compose.yml` 会启动另一套部署。
 

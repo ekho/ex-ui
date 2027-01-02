@@ -1,14 +1,14 @@
 ---
 title: به‌روزرسانی، بازگشت و حذف
-description: ایمیج و داده‌های ex-ui را ذخیره کنید، پنل را دوباره بسازید و در صورت نیاز نسخهٔ قبلی را در پروژه‌ای جداگانه بازیابی کنید.
+description: پشتیبان‌گیری، به‌روزرسانی و بازیابی ex-ui همراه پایگاه دادهٔ سازگار.
 icon: RefreshCw
 ---
 
-روی هر میزبان جداگانه بسازید. هر دو مسیر `updatePanel` حتی با دسترسی `node-admin` نصب را رد می‌کنند. [کانال‌های پایدار و RC](/fa/docs/guide/differences) فقط اعلان‌ها را تغییر می‌دهند. فرمان `x-ui update` به بایگانی منتشرشده نیاز دارد و مخصوص نصب با اسکریپت است. برای Compose و ساخت مستقیم از منبع مراحل زیر را دنبال کنید.
+هر دو مسیر `updatePanel` حتی با دسترسی `node-admin` نصب را رد می‌کنند. [کانال‌های پایدار و RC](/fa/docs/guide/differences) فقط اعلان‌ها را تغییر می‌دهند. فرمان `x-ui update` به بایگانی منتشرشده نیاز دارد و مخصوص نصب با اسکریپت است. برای Compose و ساخت مستقیم از منبع مراحل زیر را دنبال کنید.
 
 ## ذخیرهٔ نسخهٔ فعلی
 
-برای نصب استاندارد، در شاخهٔ `main` و پوشهٔ `deploy/compose` از Bash استفاده کنید. خروجی `git status --short`، نام پروژه و `docker compose ps` را بررسی کنید. تنظیمات سفارشی را جداگانه نگه دارید. در صورت خطا ادامه ندهید.
+در پوشهٔ اصلی `deploy/compose` از Bash استفاده کنید. خروجی نام پروژه و `docker compose ps` را بررسی کنید. تنظیمات سفارشی را جداگانه نگه دارید. در صورت خطا ادامه ندهید.
 
 دستورهای زیر **پنل را متوقف می‌کنند** و ایمیج، پیکربندی، داده‌های پنل، گواهی‌ها و وضعیت ACME را ذخیره می‌کنند. SQLite همراه والیوم پنل ذخیره می‌شود. ایمیج پنل `pg_dump` ندارد، بنابراین برای PostgreSQL از کانتینر پایگاه داده استفاده می‌شود.
 
@@ -18,8 +18,9 @@ icon: RefreshCw
   umask 077
   dest=$(mktemp -d "$HOME/ex-ui-backup.XXXXXXXX")
   echo "$dest"
-  git rev-parse HEAD > "$dest/revision"
-  cp compose.yaml compose.postgres.yaml "$dest/"
+  if [ -e ../../.git ]; then git rev-parse HEAD > "$dest/revision"; fi
+  cp compose.yaml "$dest/"
+  if [ -f compose.postgres.yaml ]; then cp compose.postgres.yaml "$dest/"; fi
   if [ -f .env ]; then cp .env "$dest/"; fi
   cid=$(docker compose ps -q ex-ui)
   image=$(docker inspect -f '{{.Image}}' "$cid")
@@ -40,7 +41,21 @@ icon: RefreshCw
 
 مسیر چاپ‌شده در ابتدای اجرا را یادداشت کنید. نسخهٔ پشتیبان حاوی گذرواژه‌ها و کلیدهاست. آن را محافظت کنید و یک کپی خارج از میزبان نگه دارید. وجود فایل `complete` را بررسی و بازیابی را آزمایش کنید. دیدن فهرست فایل‌ها به‌تنهایی کافی نیست.
 
-## ساخت مجدد
+## به‌روزرسانی تصویر GHCR
+
+در `.env` اصلی فقط `EX_UI_IMAGE` را با برچسب تصویر (`version`) و شناسهٔ ایندکس (`digest`) از `release-manifest.json` انتشار منتخب جایگزین کنید. پروژه، پورت و تنظیمات پایگاه داده را نگه دارید. این نمونه تنها RC موجود را دوباره اجرا می‌کند. ارتقا بین دو انتشار هنوز آزمایش نشده است.
+
+```dotenv
+EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1@sha256:2ff43e9443e50e267fe47602108fe5d9311175b442cf94a8d4cfc12ed4cec48f
+```
+
+```bash
+docker compose pull ex-ui &&
+docker compose up -d --no-build --force-recreate ex-ui &&
+docker compose ps
+```
+
+## ساخت مجدد (فقط از منبع)
 
 در همان پوشه با همان `.env` و نام پروژه اجرا کنید:
 
@@ -61,23 +76,34 @@ docker compose ps
 docker compose stop ex-ui
 ```
 
-در **ترمینال جدید** به پوشهٔ پشتیبان بروید. نام پروژه و پورتی آزاد انتخاب کنید. نتیجهٔ `docker compose config --services` را با نوع پایگاه دادهٔ قبلی مقایسه کنید. برای PostgreSQL هر دو فایل `.env` و `db.dump` لازم‌اند. از والیوم‌های تازه استفاده کنید.
+در **ترمینال جدید** به پوشهٔ پشتیبان بروید. نام پروژه و پورتی آزاد انتخاب کنید. نتیجهٔ `docker compose config --services` را با نوع پایگاه دادهٔ قبلی مقایسه کنید. برای PostgreSQL هر دو فایل `.env` و `db.dump` لازم‌اند. از والیوم‌های تازه استفاده کنید. روی یک کپی کار کنید. پوشهٔ بازیابی چاپ‌شده و `.env` آن را برای فرمان‌های بعدی نگه دارید.
 
 ```bash
 export COMPOSE_PROJECT_NAME=exui-restore-$(date +%Y%m%d%H%M%S)
 export EX_UI_PORT=12054
-docker compose config --services
+test -f complete &&
+restore=$(mktemp -d "$HOME/ex-ui-restore.XXXXXXXX") &&
+cp -R . "$restore/" && cd "$restore" &&
+pwd && docker compose config --services
 ```
 
 ```bash
 (
   set -eu
+  test "$PWD" = "$restore"
   test -f complete
   test -n "$COMPOSE_PROJECT_NAME"
   volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")
   test -z "$volumes"
   docker image load -i image.tar
-  docker image tag "$(cat image.id)" "$COMPOSE_PROJECT_NAME-ex-ui:latest"
+  saved="$COMPOSE_PROJECT_NAME-ex-ui"
+  docker image tag "$(cat image.id)" "$saved"
+  umask 077
+  touch .env
+  sed '/^EX_UI_IMAGE=/d; /^EX_UI_PORT=/d; /^COMPOSE_PROJECT_NAME=/d' .env > .env.new
+  printf '\nCOMPOSE_PROJECT_NAME=%s\nEX_UI_PORT=%s\nEX_UI_IMAGE=%s\n' \
+    "$COMPOSE_PROJECT_NAME" "$EX_UI_PORT" "$saved" >> .env.new
+  mv .env.new .env
   services=$(docker compose config --services)
   if grep -qx postgres <<< "$services"; then
     test -s db.dump
@@ -87,7 +113,7 @@ docker compose config --services
     test ! -e db.dump
   fi
   docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < state.tar
-  docker compose up -d --no-build
+  docker compose up -d --no-build --pull never
 )
 ```
 

@@ -1,14 +1,14 @@
 ---
 title: 更新、回滚与卸载
-description: 保存可用的 ex-ui 镜像和数据，重新构建面板，并在需要时通过独立项目恢复旧版本。
+description: 备份、更新并恢复 ex-ui 及匹配的数据库。
 icon: RefreshCw
 ---
 
-在每台主机上重新构建。即使有 `node-admin` 权限，两个 `updatePanel` 接口也会拒绝安装。[稳定版和 RC 渠道](/zh/docs/guide/differences)仅影响通知。`x-ui update` 适用于通过发布脚本安装的实例，需要已发布的归档。Compose 和原生源码构建请按下文操作。
+即使有 `node-admin` 权限，两个 `updatePanel` 接口也会拒绝安装。[稳定版和 RC 渠道](/zh/docs/guide/differences)仅影响通知。`x-ui update` 适用于通过发布脚本安装的实例，需要已发布的归档。Compose 和原生源码构建请按下文操作。
 
 ## 保存当前版本
 
-标准部署请在 `main` 分支的 `deploy/compose` 目录下使用 Bash。检查 `git status --short`、项目名和 `docker compose ps`。另行保存自定义配置。任何一步出错都应停止。
+在原来的 `deploy/compose` 目录中使用 Bash。检查 项目名和 `docker compose ps`。另行保存自定义配置。任何一步出错都应停止。
 
 以下操作会**停止面板**，保存镜像、配置、面板数据卷、证书和 ACME 状态。SQLite 随面板卷一起备份。面板镜像不含 `pg_dump`，因此 PostgreSQL 备份在数据库容器内执行。
 
@@ -18,8 +18,9 @@ icon: RefreshCw
   umask 077
   dest=$(mktemp -d "$HOME/ex-ui-backup.XXXXXXXX")
   echo "$dest"
-  git rev-parse HEAD > "$dest/revision"
-  cp compose.yaml compose.postgres.yaml "$dest/"
+  if [ -e ../../.git ]; then git rev-parse HEAD > "$dest/revision"; fi
+  cp compose.yaml "$dest/"
+  if [ -f compose.postgres.yaml ]; then cp compose.postgres.yaml "$dest/"; fi
   if [ -f .env ]; then cp .env "$dest/"; fi
   cid=$(docker compose ps -q ex-ui)
   image=$(docker inspect -f '{{.Image}}' "$cid")
@@ -40,7 +41,21 @@ icon: RefreshCw
 
 记下开始时输出的目录。备份包含密码和密钥，请妥善保管并在另一台设备上保留副本。确认存在 `complete` 文件并测试恢复。仅列出归档内容无法验证能否恢复。
 
-## 重新构建
+## 更新 GHCR 镜像
+
+只修改原 `.env` 中的 `EX_UI_IMAGE`，使用所选版本 `release-manifest.json` 中的镜像标签（`version`）和索引摘要（`digest`）。保留项目名、端口和数据库设置。示例重新部署当前唯一的 RC，尚未验证跨版本升级。
+
+```dotenv
+EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1@sha256:2ff43e9443e50e267fe47602108fe5d9311175b442cf94a8d4cfc12ed4cec48f
+```
+
+```bash
+docker compose pull ex-ui &&
+docker compose up -d --no-build --force-recreate ex-ui &&
+docker compose ps
+```
+
+## 重新构建 (仅限源码)
 
 使用原来的目录、`.env` 和项目名：
 
@@ -61,23 +76,34 @@ docker compose ps
 docker compose stop ex-ui
 ```
 
-打开**新终端**，进入备份目录。使用未占用的项目名和端口。确认 `docker compose config --services` 的结果与原数据库类型一致。PostgreSQL 需要 `.env` 和 `db.dump`。请使用全新的卷。
+打开**新终端**，进入备份目录。使用未占用的项目名和端口。确认 `docker compose config --services` 的结果与原数据库类型一致。PostgreSQL 需要 `.env` 和 `db.dump`。请使用全新的卷。 请在副本中操作。保留输出的恢复目录及其中的 `.env`，供后续命令使用。
 
 ```bash
 export COMPOSE_PROJECT_NAME=exui-restore-$(date +%Y%m%d%H%M%S)
 export EX_UI_PORT=12054
-docker compose config --services
+test -f complete &&
+restore=$(mktemp -d "$HOME/ex-ui-restore.XXXXXXXX") &&
+cp -R . "$restore/" && cd "$restore" &&
+pwd && docker compose config --services
 ```
 
 ```bash
 (
   set -eu
+  test "$PWD" = "$restore"
   test -f complete
   test -n "$COMPOSE_PROJECT_NAME"
   volumes=$(docker volume ls -q --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")
   test -z "$volumes"
   docker image load -i image.tar
-  docker image tag "$(cat image.id)" "$COMPOSE_PROJECT_NAME-ex-ui:latest"
+  saved="$COMPOSE_PROJECT_NAME-ex-ui"
+  docker image tag "$(cat image.id)" "$saved"
+  umask 077
+  touch .env
+  sed '/^EX_UI_IMAGE=/d; /^EX_UI_PORT=/d; /^COMPOSE_PROJECT_NAME=/d' .env > .env.new
+  printf '\nCOMPOSE_PROJECT_NAME=%s\nEX_UI_PORT=%s\nEX_UI_IMAGE=%s\n' \
+    "$COMPOSE_PROJECT_NAME" "$EX_UI_PORT" "$saved" >> .env.new
+  mv .env.new .env
   services=$(docker compose config --services)
   if grep -qx postgres <<< "$services"; then
     test -s db.dump
@@ -87,7 +113,7 @@ docker compose config --services
     test ! -e db.dump
   fi
   docker compose run --rm --no-deps -T --entrypoint tar ex-ui -C / -xf - < state.tar
-  docker compose up -d --no-build
+  docker compose up -d --no-build --pull never
 )
 ```
 

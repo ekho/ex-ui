@@ -60,3 +60,25 @@ describe('ex-ui source installation', () => {
     execFileSync('bash', ['-n'], { input: command });
   });
 });
+
+describe('published image installation', () => {
+  it.each(['sqlite', 'postgres'] as const)('pins the RC without building for %s', (database) => {
+    const { command } = buildInstallCommand({
+      method: 'image',
+      database,
+      port: '12553',
+      commit: 'inactive',
+    });
+    expect(command).toContain('ghcr.io/ekho/ex-ui:0.1.0-rc.1');
+    expect(command).toContain('EX_UI_PORT=12553');
+    expect(command).toContain('docker compose up -d --no-build');
+    expect(command).not.toMatch(/git clone|--build|:(latest|stable)\b/);
+    if (database === 'postgres') {
+      expect(command).toContain('compose.postgres.yaml');
+      expect(command).toContain('openssl rand -hex 32');
+    } else {
+      expect(command).not.toContain('postgres');
+    }
+    execFileSync('bash', ['-n'], { input: command });
+  });
+});
