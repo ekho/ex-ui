@@ -8,7 +8,7 @@ icon: DatabaseBackup
 
 ## Docker Compose
 
-在 `deploy/compose` 中按[保存当前版本和回滚](/zh/docs/guide/update-uninstall)的步骤操作。保留整个备份目录，包括 `.env`（如有）、`image.tar`、`image.id`、两个 Compose 文件和 `state.tar`（面板数据、证书和 ACME）。PostgreSQL 还需要数据库容器导出的 `db.dump`。另行保存外部密钥和自定义挂载目录。
+在 `deploy/compose` 中按[保存当前版本和回滚](/zh/docs/guide/update-uninstall)的步骤操作。保留整个备份目录，包括 `.env`（如有）、`image.tar`、`image.id`、使用的 Compose 文件和 `state.tar`（面板数据、证书和 ACME）。PostgreSQL 还需要数据库容器导出的 `db.dump`。另行保存外部密钥和自定义挂载目录。
 
 确认 `complete` 存在。若只做备份，运行 `docker compose start ex-ui` 恢复服务。在服务器外保存加密副本。用新项目和空卷测试恢复，阻止测试环境连接生产节点和机器人。检查登录、客户端、Xray 和证书。
 

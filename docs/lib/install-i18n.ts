@@ -6,6 +6,10 @@ const en = {
   configure: 'Configure',
   collapse: 'Collapse',
   method: 'Installation',
+  image: 'Compose · GHCR image',
+  source: 'Compose · build from source',
+  preview:
+    'Preview for testing. Linux amd64 or arm64, Docker Compose v2+, curl, sed and grep. Use an empty directory on a fresh host.',
   native: 'Native',
   database: 'Database',
   revision: 'Revision',
@@ -31,6 +35,10 @@ const messages: Record<Locale, typeof en> = {
     configure: 'Настроить',
     collapse: 'Свернуть',
     method: 'Установка',
+    image: 'Compose · образ GHCR',
+    source: 'Compose · из исходников',
+    preview:
+      'Предварительный выпуск для тестирования. Нужны Linux amd64 или arm64, Docker Compose v2+, curl, sed и grep. Запускайте в пустом каталоге на чистом сервере.',
     native: 'Нативная',
     database: 'База данных',
     revision: 'Ревизия',
@@ -53,6 +61,10 @@ const messages: Record<Locale, typeof en> = {
     configure: '配置',
     collapse: '收起',
     method: '安装方式',
+    image: 'Compose · GHCR 镜像',
+    source: 'Compose · 源码构建',
+    preview:
+      '预发布版，仅供测试。请在 Linux amd64 或 arm64 上安装 Docker Compose v2+、curl、sed 和 grep，在新主机的空目录中运行。',
     native: '原生安装',
     database: '数据库',
     revision: '代码版本',
@@ -75,6 +87,10 @@ const messages: Record<Locale, typeof en> = {
     configure: 'تنظیمات',
     collapse: 'جمع کردن',
     method: 'روش نصب',
+    image: 'Compose · تصویر GHCR',
+    source: 'Compose · ساخت از منبع',
+    preview:
+      'نسخهٔ آزمایشی برای Linux amd64 یا arm64. به Docker Compose v2+، curl، sed و grep نیاز دارید. در پوشه‌ای خالی روی میزبان تازه اجرا کنید.',
     native: 'نصب بومی',
     database: 'پایگاه داده',
     revision: 'نسخهٔ کد',

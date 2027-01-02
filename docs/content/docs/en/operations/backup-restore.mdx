@@ -8,7 +8,7 @@ icon: DatabaseBackup
 
 ## Docker Compose
 
-Follow [Save the working version and roll back](/docs/guide/update-uninstall) from `deploy/compose`. Keep the whole backup directory, including `.env` if present, `image.tar`, `image.id`, both Compose files and `state.tar` (panel, certificates and ACME). PostgreSQL also needs `db.dump` from the database container. Save external keys and custom mounts separately.
+Follow [Save the working version and roll back](/docs/guide/update-uninstall) from `deploy/compose`. Keep the whole backup directory, including `.env` if present, `image.tar`, `image.id`, the Compose files in use and `state.tar` (panel, certificates and ACME). PostgreSQL also needs `db.dump` from the database container. Save external keys and custom mounts separately.
 
 Check `complete`. For a backup without an update, resume with `docker compose start ex-ui`. Keep an encrypted copy off the host. Test the saved image and data in a new project with fresh volumes and outbound access to production nodes and bots blocked. Verify login, clients, Xray and certificates.
 

@@ -27,16 +27,29 @@ ex-ui is an independent fork of [3x-ui](https://github.com/MHSanaei/3x-ui). The 
 
 ## Quick Start
 
-Build ex-ui from source in `deploy/compose`. This repository’s `install.sh` requires a published ex-ui archive and checksum. None are available yet. Panel updates are manual.
+Only the preview [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1) is available for testing on Linux amd64 and arm64. There is no stable release or native installer archive. The generator also supports source builds.
 
 For **PostgreSQL 16**, a custom port or a specific commit, use the [command generator](https://ex-ui.ekho.name/docs/guide/installation/) **before** starting. PostgreSQL setup requires OpenSSL. Keep `deploy/compose/.env` private. Switching database projects does not migrate data.
 
-For a fresh Linux installation with SQLite, run these commands in an empty directory with Git and Docker Compose v2 or later.
+For SQLite on a fresh host, start in an empty directory with curl, sed, grep and Docker Compose v2+.
 
 ```bash
-git clone https://github.com/ekho/ex-ui.git &&
+mkdir ex-ui &&
+mkdir -p ex-ui/deploy/compose &&
 cd ex-ui/deploy/compose &&
-docker compose up -d --build
+base=https://raw.githubusercontent.com/ekho/ex-ui/ex-v0.1.0-rc.1/deploy/compose &&
+curl -fsSLo template.yaml "$base/compose.yaml" &&
+sed 's|^    build: ../..$|    image: ${EX_UI_IMAGE:?Set EX_UI_IMAGE}|' template.yaml > compose.yaml &&
+grep -q '^    image:' compose.yaml &&
+(
+  set -eC
+  umask 077
+  {
+    echo EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1
+  } > .env
+) &&
+docker compose pull &&
+docker compose up -d --no-build
 ```
 
 [Native build](https://ex-ui.ekho.name/docs/guide/installation/) tested on Debian 13 ARM64 with SQLite, Node.js 26, Go 1.27.5 and a C compiler. Restrict incoming connections before startup.
@@ -53,7 +66,7 @@ Open [the panel](http://127.0.0.1:2053/) on the same host or use the SSH tunnel 
 
 ### [Updates and rollback](https://ex-ui.ekho.name/docs/guide/update-uninstall/)
 
-Save the image, database, volumes and configuration before rebuilding. Keep the same Compose project and environment. Restore the matching image and data in a separate project for rollback. `docker compose down -v` deletes the volumes.
+Save the image, database, volumes and configuration before updating. Keep the same Compose project and environment. Restore the matching image and data in a separate project for rollback. `docker compose down -v` deletes the volumes.
 
 ## Features
 

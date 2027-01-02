@@ -27,16 +27,29 @@
 
 ## البدء السريع
 
-ابنِ ex-ui من المصدر في `deploy/compose`. يتطلب سكربت `install.sh` في هذا المستودع أرشيف إصدار ex-ui وملف التحقق منه، وهما غير متاحين بعد. حدّث اللوحة يدويًا.
+يتوفر فقط الإصدار التجريبي [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1) للاختبار على Linux بمعماريتي amd64 وarm64. لا يوجد إصدار مستقر أو أرشيف تثبيت أصلي. يدعم مولّد الأوامر البناء من المصدر أيضًا.
 
 إذا أردت استخدام **PostgreSQL 16** أو منفذ آخر أو مراجعة محددة، فاستخدم [مولّد الأوامر](https://ex-ui.ekho.name/docs/guide/installation/) قبل البدء. يتطلب إعداد PostgreSQL وجود OpenSSL. احتفظ بملف `deploy/compose/.env` في مكان آمن. لا يؤدي تبديل المشروع إلى نقل البيانات بين قاعدتي البيانات.
 
-للتثبيت من الصفر باستخدام SQLite على لينكس، ثبّت Git وDocker Compose بالإصدار الثاني أو أحدث، ثم نفّذ الأوامر التالية في مجلد فارغ.
+لتثبيت SQLite على جهاز جديد، استخدم مجلدًا فارغًا مع curl وsed وgrep وDocker Compose بالإصدار الثاني أو أحدث.
 
 ```bash
-git clone https://github.com/ekho/ex-ui.git &&
+mkdir ex-ui &&
+mkdir -p ex-ui/deploy/compose &&
 cd ex-ui/deploy/compose &&
-docker compose up -d --build
+base=https://raw.githubusercontent.com/ekho/ex-ui/ex-v0.1.0-rc.1/deploy/compose &&
+curl -fsSLo template.yaml "$base/compose.yaml" &&
+sed 's|^    build: ../..$|    image: ${EX_UI_IMAGE:?Set EX_UI_IMAGE}|' template.yaml > compose.yaml &&
+grep -q '^    image:' compose.yaml &&
+(
+  set -eC
+  umask 077
+  {
+    echo EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1
+  } > .env
+) &&
+docker compose pull &&
+docker compose up -d --no-build
 ```
 
 اختُبر [البناء المباشر](https://ex-ui.ekho.name/docs/guide/installation/) على Debian 13 ARM64 باستخدام SQLite وNode.js 26 وGo 1.27.5 ومترجم C. قيّد الاتصالات الواردة قبل التشغيل.
@@ -53,7 +66,7 @@ docker compose logs ex-ui
 
 ### [التحديث والرجوع إلى الإصدار السابق](https://ex-ui.ekho.name/docs/guide/update-uninstall/)
 
-احفظ نسخة احتياطية من الصورة وقاعدة البيانات ووحدات التخزين والإعدادات قبل إعادة البناء. استخدم مشروع Compose نفسه وبيئته. للرجوع إلى الإصدار السابق، استعد الصورة والبيانات المطابقة لها في مشروع مستقل. يحذف الأمر `docker compose down -v` وحدات التخزين.
+احفظ نسخة احتياطية من الصورة وقاعدة البيانات ووحدات التخزين والإعدادات قبل التحديث. استخدم مشروع Compose نفسه وبيئته. للرجوع إلى الإصدار السابق، استعد الصورة والبيانات المطابقة لها في مشروع مستقل. يحذف الأمر `docker compose down -v` وحدات التخزين.
 
 ## الميزات
 

@@ -27,16 +27,29 @@ ex-ui 是 [3x-ui](https://github.com/MHSanaei/3x-ui) 的独立分支。可执行
 
 ## 快速开始
 
-请在 `deploy/compose` 中从源码构建 ex-ui。本仓库的 `install.sh` 需要已发布的 ex-ui 归档及校验文件，目前尚未提供。请手动更新面板。
+目前只有适用于 Linux amd64 和 arm64 的预发布测试版 [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1)。尚无稳定版或原生安装包。命令生成器也支持源码构建。
 
 如果需要 **PostgreSQL 16**、自定义端口或指定提交，请在启动前使用[命令生成器](https://ex-ui.ekho.name/zh/docs/guide/installation/)。配置 PostgreSQL 需要 OpenSSL。请妥善保管 `deploy/compose/.env`。切换项目不会迁移数据库中的数据。
 
-在 Linux 上全新安装并使用 SQLite 时，请先安装 Git 和 Docker Compose v2 或更高版本，然后在空目录中运行以下命令。
+在全新主机的空目录中安装 SQLite 版本，需要 curl、sed、grep 和 Docker Compose v2 或更高版本。
 
 ```bash
-git clone https://github.com/ekho/ex-ui.git &&
+mkdir ex-ui &&
+mkdir -p ex-ui/deploy/compose &&
 cd ex-ui/deploy/compose &&
-docker compose up -d --build
+base=https://raw.githubusercontent.com/ekho/ex-ui/ex-v0.1.0-rc.1/deploy/compose &&
+curl -fsSLo template.yaml "$base/compose.yaml" &&
+sed 's|^    build: ../..$|    image: ${EX_UI_IMAGE:?Set EX_UI_IMAGE}|' template.yaml > compose.yaml &&
+grep -q '^    image:' compose.yaml &&
+(
+  set -eC
+  umask 077
+  {
+    echo EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1
+  } > .env
+) &&
+docker compose pull &&
+docker compose up -d --no-build
 ```
 
 [原生构建](https://ex-ui.ekho.name/zh/docs/guide/installation/)已在 Debian 13 ARM64 上使用 SQLite、Node.js 26、Go 1.27.5 和 C 编译器验证。启动前请限制入站连接。
@@ -53,7 +66,7 @@ docker compose logs ex-ui
 
 ### [更新与回滚](https://ex-ui.ekho.name/zh/docs/guide/update-uninstall/)
 
-重新构建前请备份镜像、数据库、卷和配置。沿用原有的 Compose 项目和环境。回滚时，请在独立项目中恢复镜像及对应的数据。`docker compose down -v` 会删除数据卷。
+更新前请备份镜像、数据库、卷和配置。沿用原有的 Compose 项目和环境。回滚时，请在独立项目中恢复镜像及对应的数据。`docker compose down -v` 会删除数据卷。
 
 ## 功能特性
 

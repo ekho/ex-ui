@@ -27,16 +27,29 @@ ex-ui, [3x-ui](https://github.com/MHSanaei/3x-ui) projesinin bağımsız bir ça
 
 ## Hızlı Başlangıç
 
-ex-ui’yi `deploy/compose` dizininde kaynak koddan derleyin. Bu depodaki `install.sh` için ex-ui sürüm arşivi ve sağlama toplamı dosyası gerekir. Bu dosyalar henüz yayımlanmadı. Paneli elle güncelleyin.
+Linux amd64 ve arm64 üzerinde test için yalnızca [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1) ön sürümü mevcut. Kararlı sürüm ve yerel kurulum arşivi yok. Komut oluşturucu kaynak koddan derlemeyi de destekler.
 
 **PostgreSQL 16**, farklı bir bağlantı noktası veya belirli bir commit için başlamadan önce [komut oluşturucuyu](https://ex-ui.ekho.name/docs/guide/installation/) kullanın. PostgreSQL kurulumu için OpenSSL gerekir. `deploy/compose/.env` dosyasını gizli tutun. Projeyi değiştirmek verileri diğer veritabanına taşımaz.
 
-Linux üzerinde SQLite ile yeni bir kurulum için Git ve Docker Compose v2 veya daha yeni bir sürümünü yükleyin. Aşağıdaki komutları boş bir dizinde çalıştırın.
+Yeni bir sunucuda SQLite için boş bir dizinde curl, sed, grep ve Docker Compose v2 veya üstünü kullanın.
 
 ```bash
-git clone https://github.com/ekho/ex-ui.git &&
+mkdir ex-ui &&
+mkdir -p ex-ui/deploy/compose &&
 cd ex-ui/deploy/compose &&
-docker compose up -d --build
+base=https://raw.githubusercontent.com/ekho/ex-ui/ex-v0.1.0-rc.1/deploy/compose &&
+curl -fsSLo template.yaml "$base/compose.yaml" &&
+sed 's|^    build: ../..$|    image: ${EX_UI_IMAGE:?Set EX_UI_IMAGE}|' template.yaml > compose.yaml &&
+grep -q '^    image:' compose.yaml &&
+(
+  set -eC
+  umask 077
+  {
+    echo EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1
+  } > .env
+) &&
+docker compose pull &&
+docker compose up -d --no-build
 ```
 
 [Yerel derleme](https://ex-ui.ekho.name/docs/guide/installation/) Debian 13 ARM64 üzerinde SQLite, Node.js 26, Go 1.27.5 ve C derleyicisiyle test edildi. Başlatmadan önce gelen bağlantıları kısıtlayın.
@@ -53,7 +66,7 @@ Aynı makinede [paneli](http://127.0.0.1:2053/) açın veya kılavuzdaki SSH tü
 
 ### [Güncelleme ve geri alma](https://ex-ui.ekho.name/docs/guide/update-uninstall/)
 
-Yeniden derlemeden önce imajı, veritabanını, birimleri ve yapılandırmayı yedekleyin. Aynı Compose projesini ve ortamını kullanın. Geri almak için imajı ve ilgili verileri ayrı bir projede geri yükleyin. `docker compose down -v` komutu birimleri siler.
+Güncellemeden önce imajı, veritabanını, birimleri ve yapılandırmayı yedekleyin. Aynı Compose projesini ve ortamını kullanın. Geri almak için imajı ve ilgili verileri ayrı bir projede geri yükleyin. `docker compose down -v` komutu birimleri siler.
 
 ## Özellikler
 

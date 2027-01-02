@@ -27,16 +27,29 @@ ex-ui — независимый форк [3x-ui](https://github.com/MHSanaei/3x
 
 ## Быстрый старт
 
-Соберите ex-ui из исходников в `deploy/compose`. Скрипту `install.sh` из этого репозитория нужны опубликованный архив ex-ui и файл контрольной суммы. Их пока нет. Обновляйте панель вручную.
+Для тестирования на Linux amd64 и arm64 доступен только предварительный выпуск [0.1.0-rc.1](https://github.com/ekho/ex-ui/releases/tag/ex-v0.1.0-rc.1). Стабильной версии и нативных архивов нет. В генераторе также можно выбрать сборку из исходников.
 
 Если нужны **PostgreSQL 16**, другой порт или конкретный коммит, **до запуска** воспользуйтесь [генератором команд](https://ex-ui.ekho.name/ru/docs/guide/installation/). Для PostgreSQL нужен OpenSSL. Храните `deploy/compose/.env` в секрете. Переключение проектов не переносит данные между базами.
 
-Для новой установки с SQLite на Linux понадобятся Git и Docker Compose v2 или новее. Выполните команды в пустом каталоге.
+Для SQLite на чистом сервере выполните команды в пустом каталоге. Нужны curl, sed, grep и Docker Compose v2 или новее.
 
 ```bash
-git clone https://github.com/ekho/ex-ui.git &&
+mkdir ex-ui &&
+mkdir -p ex-ui/deploy/compose &&
 cd ex-ui/deploy/compose &&
-docker compose up -d --build
+base=https://raw.githubusercontent.com/ekho/ex-ui/ex-v0.1.0-rc.1/deploy/compose &&
+curl -fsSLo template.yaml "$base/compose.yaml" &&
+sed 's|^    build: ../..$|    image: ${EX_UI_IMAGE:?Set EX_UI_IMAGE}|' template.yaml > compose.yaml &&
+grep -q '^    image:' compose.yaml &&
+(
+  set -eC
+  umask 077
+  {
+    echo EX_UI_IMAGE=ghcr.io/ekho/ex-ui:0.1.0-rc.1
+  } > .env
+) &&
+docker compose pull &&
+docker compose up -d --no-build
 ```
 
 [Нативная сборка](https://ex-ui.ekho.name/ru/docs/guide/installation/) проверена на Debian 13 ARM64 с SQLite, Node.js 26, Go 1.27.5 и компилятором C. До запуска ограничьте входящие подключения.
@@ -53,7 +66,7 @@ docker compose logs ex-ui
 
 ### [Обновление и откат](https://ex-ui.ekho.name/ru/docs/guide/update-uninstall/)
 
-Перед пересборкой сохраните образ, базу, тома и конфигурацию. Используйте тот же проект Compose и его настройки. Для отката восстановите образ и соответствующие данные в отдельном проекте. Команда `docker compose down -v` удаляет тома.
+Перед обновлением сохраните образ, базу, тома и конфигурацию. Используйте тот же проект Compose и его настройки. Для отката восстановите образ и соответствующие данные в отдельном проекте. Команда `docker compose down -v` удаляет тома.
 
 ## Возможности
 

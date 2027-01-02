@@ -41,7 +41,7 @@ try {
         const builder = page.locator('section.not-prose');
         await builder.getByRole('button', { name: 'Copy', exact: true }).click();
         await page.waitForFunction(async () =>
-          (await navigator.clipboard.readText()).includes('ekho/ex-ui'),
+          (await navigator.clipboard.readText()).includes('ghcr.io/ekho/ex-ui:'),
         );
         assert.equal(
           await page.evaluate(() => navigator.clipboard.readText()),
@@ -70,7 +70,7 @@ try {
   await page.getByRole('button', { name: /English/ }).click();
   await page.getByText('Русский', { exact: true }).filter({ visible: true }).first().click();
   await page.waitForURL('**/ru/docs/guide/installation/');
-  await page.getByRole('heading', { name: 'Установка ex-ui из исходников' }).waitFor();
+  await page.getByRole('heading', { name: 'Установка ex-ui', exact: true }).waitFor();
   const axePath = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
   for (const lang of Object.keys(queries)) {
     for (const width of [360, 1280]) {
